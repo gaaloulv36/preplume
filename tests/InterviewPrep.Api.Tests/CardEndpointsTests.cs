@@ -1,0 +1,95 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using Microsoft.Extensions.Time.Testing;
+
+namespace InterviewPrep.Api.Tests;
+
+public class CardEndpointsTests
+{
+    private static StringContent Body(string json) => new(json, Encoding.UTF8, "application/json");
+
+    private static async Task<List<string>> DueIds(HttpClient client, string query = "")
+    {
+        var due = await client.GetFromJsonAsync<JsonElement>("/api/cards/due" + query);
+        return due.EnumerateArray().Select(e => e.GetProperty("id").GetString()!).ToList();
+    }
+
+    [Test]
+    public async Task Review_ThenDue_CardNoLongerDueToday()
+    {
+        await using var factory = new ApiFactory();
+        factory.Time.SetUtcNow(new DateTimeOffset(2026, 12, 2, 10, 0, 0, TimeSpan.Zero));
+        using var client = factory.CreateClient();
+
+        Assert.That(await DueIds(client), Is.EqualTo(new[] { "cs-async-await", "cs-value-vs-reference" }));
+
+        var res = await client.PostAsync("/api/cards/cs-async-await/review", Body("""{"grade":"Good"}"""));
+        Assert.That(res.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        var state = await res.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.That(state.GetProperty("intervalDays").GetInt32(), Is.EqualTo(1));
+        Assert.That(state.GetProperty("dueDate").GetString(), Is.EqualTo("2026-12-03"));
+
+        Assert.That(await DueIds(client), Is.EqualTo(new[] { "cs-value-vs-reference" }));
+
+        factory.Time.Advance(TimeSpan.FromDays(1));
+        Assert.That(await DueIds(client), Is.EqualTo(new[] { "cs-async-await", "cs-value-vs-reference" }));
+
+        var all = await client.GetFromJsonAsync<JsonElement>("/api/cards?topicId=csharp-language");
+        var reviewed = all.EnumerateArray().Single(e => e.GetProperty("id").GetString() == "cs-async-await");
+        Assert.That(reviewed.GetProperty("dueDate").GetString(), Is.EqualTo("2026-12-03"));
+        var unseen = all.EnumerateArray().Single(e => e.GetProperty("id").GetString() == "cs-value-vs-reference");
+        Assert.That(unseen.GetProperty("dueDate").ValueKind, Is.EqualTo(JsonValueKind.Null));
+    }
+
+    [Test]
+    public async Task Due_OrdersByDueDateThenId_AndRespectsLimit()
+    {
+        await using var factory = new ApiFactory();
+        factory.Time.SetUtcNow(new DateTimeOffset(2026, 12, 2, 10, 0, 0, TimeSpan.Zero));
+        using var client = factory.CreateClient();
+
+        await client.PostAsync("/api/cards/cs-async-await/review", Body("""{"grade":"Good"}"""));
+        factory.Time.Advance(TimeSpan.FromDays(2));
+
+        // reviewed card due 12-03 sorts before unseen (due today = 12-04)
+        Assert.That(await DueIds(client), Is.EqualTo(new[] { "cs-async-await", "cs-value-vs-reference" }));
+        Assert.That(await DueIds(client, "?limit=1"), Is.EqualTo(new[] { "cs-async-await" }));
+        Assert.That((await DueIds(client, "?limit=0")).Count, Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task ListCards_FiltersByTopicAndKind()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+
+        var concept = await client.GetFromJsonAsync<JsonElement>("/api/cards?kind=Concept");
+        Assert.That(concept.EnumerateArray().Select(e => e.GetProperty("id").GetString()),
+            Is.EqualTo(new[] { "cs-value-vs-reference" }));
+        var none = await client.GetFromJsonAsync<JsonElement>("/api/cards?topicId=kubernetes");
+        Assert.That(none.GetArrayLength(), Is.EqualTo(0));
+    }
+
+    [Test]
+    public async Task Review_UnknownCard_404()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        var res = await client.PostAsync("/api/cards/nope/review", Body("""{"grade":"Good"}"""));
+        Assert.That(res.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+    }
+
+    [TestCase("""{"grade":"Banana"}""")]
+    [TestCase("""{"grade":2}""")]
+    [TestCase("""{}""")]
+    [TestCase("""{"grade":null}""")]
+    public async Task Review_InvalidGrade_400(string json)
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        var res = await client.PostAsync("/api/cards/cs-async-await/review", Body(json));
+        Assert.That(res.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+    }
+}

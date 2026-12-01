@@ -57,6 +57,7 @@ app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
 
 app.MapMatchEndpoints();
 app.MapProblemEndpoints();
+app.MapCardEndpoints();
 
 app.Run();
 

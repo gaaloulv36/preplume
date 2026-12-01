@@ -10,3 +10,13 @@ public class Submission
     public RunStatus Status { get; set; }
     public DateTime CreatedUtc { get; set; }
 }
+
+public class ReviewStateEntity
+{
+    public string CardId { get; set; } = "";
+    public double EaseFactor { get; set; }
+    public int Repetitions { get; set; }
+    public int IntervalDays { get; set; }
+    public DateOnly DueDate { get; set; }
+    public DateTime LastReviewedUtc { get; set; }
+}
