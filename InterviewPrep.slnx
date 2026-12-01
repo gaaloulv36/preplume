@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/InterviewPrep.Api/InterviewPrep.Api.csproj" />
+    <Project Path="src/InterviewPrep.Compilation/InterviewPrep.Compilation.csproj" />
+    <Project Path="src/InterviewPrep.Core/InterviewPrep.Core.csproj" />
+    <Project Path="src/InterviewPrep.Infrastructure/InterviewPrep.Infrastructure.csproj" />
+    <Project Path="src/InterviewPrep.Runner/InterviewPrep.Runner.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/InterviewPrep.Api.Tests/InterviewPrep.Api.Tests.csproj" />
+    <Project Path="tests/InterviewPrep.Content.Tests/InterviewPrep.Content.Tests.csproj" />
+    <Project Path="tests/InterviewPrep.Core.Tests/InterviewPrep.Core.Tests.csproj" />
+    <Project Path="tests/InterviewPrep.Runner.Tests/InterviewPrep.Runner.Tests.csproj" />
+  </Folder>
+</Solution>
