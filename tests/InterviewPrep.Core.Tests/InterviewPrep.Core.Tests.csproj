@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -23,6 +23,11 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\InterviewPrep.Core\InterviewPrep.Core.csproj" />
     <ProjectReference Include="..\..\src\InterviewPrep.Infrastructure\InterviewPrep.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="TestContent/**" />
+    <None Include="TestContent\**\*" CopyToOutputDirectory="PreserveNewest" LinkBase="TestContent" />
   </ItemGroup>
 
 </Project>

@@ -1,5 +1,4 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace InterviewPrep.Api.Tests;
 
@@ -8,7 +7,7 @@ public class HealthTests
     [Test]
     public async Task Health_ReturnsOk()
     {
-        await using var factory = new WebApplicationFactory<Program>();
+        await using var factory = new ApiFactory();
         using var client = factory.CreateClient();
 
         var response = await client.GetAsync("/api/health");

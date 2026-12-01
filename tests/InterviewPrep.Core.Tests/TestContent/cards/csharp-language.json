@@ -1,0 +1,4 @@
+[
+  { "id": "cs-value-vs-reference", "kind": "Concept", "question": "What is the difference between a value type and a reference type?", "answerMarkdown": "Value types hold their data directly; reference types hold a reference to a heap object.", "tags": ["types"], "difficulty": "Easy" },
+  { "id": "cs-async-await", "kind": "Technical", "question": "What does await do?", "answerMarkdown": "It suspends the method until the awaited task completes, without blocking the thread.", "tags": ["async"], "difficulty": "Medium" }
+]
