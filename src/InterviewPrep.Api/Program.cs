@@ -4,7 +4,11 @@ using InterviewPrep.Api.Endpoints;
 using InterviewPrep.Core.Content;
 using InterviewPrep.Core.Matching;
 using InterviewPrep.Infrastructure.Content;
+using InterviewPrep.Infrastructure.Data;
+using InterviewPrep.Infrastructure.Execution;
 using Microsoft.AspNetCore.Http.Json;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,14 +28,35 @@ builder.Services.AddSingleton(sp =>
 
 builder.Services.AddSingleton(sp => new JobMatcher(sp.GetRequiredService<ContentCatalog>().Topics));
 
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<ICodeExecutionService, ProcessCodeExecutionService>();
+
+builder.Services.AddDbContext<AppDbContext>((sp, o) =>
+{
+    var config = sp.GetRequiredService<IConfiguration>();
+    var env = sp.GetRequiredService<IHostEnvironment>();
+    var connectionString = config.GetConnectionString("Default") ?? "Data Source=../../data/interviewprep.db";
+    var csb = new SqliteConnectionStringBuilder(connectionString);
+    if (!string.IsNullOrEmpty(csb.DataSource) && csb.DataSource != ":memory:" && !csb.DataSource.StartsWith("file:"))
+    {
+        csb.DataSource = Path.GetFullPath(csb.DataSource, env.ContentRootPath);
+        Directory.CreateDirectory(Path.GetDirectoryName(csb.DataSource)!);
+    }
+    o.UseSqlite(csb.ToString());
+});
+
 var app = builder.Build();
 
 // Fail fast: load and validate content eagerly so bad content stops startup.
 _ = app.Services.GetRequiredService<ContentCatalog>();
 
+using (var scope = app.Services.CreateScope())
+    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureCreated();
+
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
 
 app.MapMatchEndpoints();
+app.MapProblemEndpoints();
 
 app.Run();
 

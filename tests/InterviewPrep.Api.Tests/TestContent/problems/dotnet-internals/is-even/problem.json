@@ -1,0 +1,12 @@
+{
+  "title": "Is Even",
+  "pattern": "math",
+  "difficulty": "Easy",
+  "tags": ["math"],
+  "methodName": "IsEven",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "even", "args": [4], "expected": true, "hidden": false },
+    { "name": "odd", "args": [7], "expected": false, "hidden": false }
+  ]
+}

@@ -1,6 +1,6 @@
 bin/
 obj/
-data/
+/data/
 node_modules/
 web/dist/
 .angular/

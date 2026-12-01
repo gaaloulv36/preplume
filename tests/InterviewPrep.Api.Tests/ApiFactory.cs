@@ -1,14 +1,34 @@
+using InterviewPrep.Infrastructure.Data;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace InterviewPrep.Api.Tests;
 
 public class ApiFactory : WebApplicationFactory<Program>
 {
+    private readonly SqliteConnection _connection = new("DataSource=:memory:");
+
     public static string TestContentRoot => Path.Combine(AppContext.BaseDirectory, "TestContent");
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("Content:Root", TestContentRoot);
+        _connection.Open();
+        builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<DbContextOptions<AppDbContext>>();
+            services.RemoveAll<AppDbContext>();
+            services.AddDbContext<AppDbContext>(o => o.UseSqlite(_connection));
+        });
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing) _connection.Dispose();
     }
 }

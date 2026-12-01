@@ -1,0 +1,50 @@
+using System.Diagnostics;
+using System.Text.Json;
+using InterviewPrep.Core.Execution;
+using InterviewPrep.Infrastructure.Execution;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace InterviewPrep.Api.Tests;
+
+public class ExecutionServiceTests
+{
+    private static RunRequest Req(string body, int timeoutMs = 5000)
+    {
+        var one = JsonDocument.Parse("1").RootElement.Clone();
+        return new RunRequest(
+            $"public class Solution {{ public int F(int n) {{ {body} }} }}",
+            "F",
+            [new Core.Content.TestCase("t", [one], one, false)],
+            false,
+            timeoutMs);
+    }
+
+    [Test]
+    public async Task Execution_InfiniteLoop_TimeLimitExceeded()
+    {
+        await using var factory = new ApiFactory();
+        var svc = factory.Services.GetRequiredService<ICodeExecutionService>();
+        var sw = Stopwatch.StartNew();
+        var result = await svc.RunAsync(Req("while(true){}", 1000), CancellationToken.None);
+        Assert.That(result.Status, Is.EqualTo(RunStatus.TimeLimitExceeded));
+        Assert.That(sw.Elapsed.TotalSeconds, Is.LessThan(5));
+    }
+
+    [Test]
+    public async Task Execution_StackOverflow_Crashed()
+    {
+        await using var factory = new ApiFactory();
+        var svc = factory.Services.GetRequiredService<ICodeExecutionService>();
+        var result = await svc.RunAsync(Req("return F(n + 1) + 1;"), CancellationToken.None);
+        Assert.That(result.Status, Is.EqualTo(RunStatus.Crashed));
+    }
+
+    [Test]
+    public async Task Execution_CorrectCode_Passed()
+    {
+        await using var factory = new ApiFactory();
+        var svc = factory.Services.GetRequiredService<ICodeExecutionService>();
+        var result = await svc.RunAsync(Req("return n;"), CancellationToken.None);
+        Assert.That(result.Status, Is.EqualTo(RunStatus.Passed));
+    }
+}
