@@ -112,4 +112,92 @@ public class Solution
         Assert.That(r.Stdout.Length, Is.EqualTo(65536));
         Assert.That(Console.Out, Is.SameAs(original));
     }
+
+    private static RunResult One(string code, string method, string[] args, string expected, bool order = false) =>
+        Judge.Run(new RunRequest(code, method, [T("a", args, expected)], order));
+
+    [Test]
+    public void Run_AsyncTaskOfInt_Passed()
+    {
+        var r = One("public class Solution { public async Task<int> F(int x) { await Task.Delay(1); return x * 2; } }", "F", ["3"], "6");
+        Assert.That(r.Status, Is.EqualTo(RunStatus.Passed));
+    }
+
+    [Test]
+    public void Run_ValueTaskOfInt_Passed()
+    {
+        var r = One("public class Solution { public async ValueTask<int> F(int x) { await Task.Yield(); return x + 1; } }", "F", ["3"], "4");
+        Assert.That(r.Status, Is.EqualTo(RunStatus.Passed));
+    }
+
+    [Test]
+    public void Run_PlainTask_Passed()
+    {
+        var r = One("public class Solution { public async Task F(int x) { await Task.Yield(); } }", "F", ["3"], "null");
+        Assert.That(r.Status, Is.EqualTo(RunStatus.Passed));
+    }
+
+    [Test]
+    public void Run_AsyncThrows_RuntimeErrorWithType()
+    {
+        var r = One("public class Solution { public async Task<int> F(int x) { await Task.Yield(); throw new InvalidOperationException(\"boom\"); } }", "F", ["3"], "1");
+        Assert.That(r.Status, Is.EqualTo(RunStatus.RuntimeError));
+        Assert.That(r.Tests[0].Error, Does.Contain("InvalidOperationException").And.Contain("boom"));
+    }
+
+    [Test]
+    public void Run_IListAndJaggedArrayArgs_Work()
+    {
+        const string code = "public class Solution { public int F(IList<int> a, int[][] g) => a.Sum() + g.Sum(r => r.Sum()); }";
+        var r = One(code, "F", ["[1,2]", "[[3],[4,5]]"], "15");
+        Assert.That(r.Status, Is.EqualTo(RunStatus.Passed));
+    }
+
+    [Test]
+    public void Run_RecordArgAndResult_CaseInsensitiveCamelCase()
+    {
+        const string code = "public record P(int X, string Name); public class Solution { public P F(P p) => new P(p.X + 1, p.Name + \"!\"); }";
+        var r = One(code, "F", ["{\"x\":1,\"NAME\":\"a\"}"], "{\"x\":2,\"name\":\"a!\"}");
+        Assert.That(r.Status, Is.EqualTo(RunStatus.Passed), r.Tests.FirstOrDefault()?.Error ?? r.Tests.FirstOrDefault()?.ActualJson);
+    }
+
+    [Test]
+    public void Run_NullResult_SerializesAsNull()
+    {
+        var r = One("public class Solution { public string? F(int x) => null; }", "F", ["1"], "null");
+        Assert.That(r.Status, Is.EqualTo(RunStatus.Passed));
+        Assert.That(r.Tests[0].ActualJson, Is.EqualTo("null"));
+    }
+
+    [Test]
+    public void Run_ObjectReturnType_UsesRuntimeType()
+    {
+        var r = One("public class Solution { public object F(int x) => new[] { x, x }; }", "F", ["2"], "[2,2]");
+        Assert.That(r.Status, Is.EqualTo(RunStatus.Passed));
+    }
+
+    [Test]
+    public void Run_ConsoleOutRestoredAfterRuntimeError()
+    {
+        var original = Console.Out;
+        var r = One("public class Solution { public int F(int x) { Console.Write(\"hi\"); throw new Exception(\"x\"); } }", "F", ["1"], "1");
+        Assert.That(r.Status, Is.EqualTo(RunStatus.RuntimeError));
+        Assert.That(r.Stdout, Is.EqualTo("hi"));
+        Assert.That(Console.Out, Is.SameAs(original));
+    }
+
+    [Test]
+    public void Run_CompileError_ReportsColumn()
+    {
+        const string code = "public class Solution\n{\n    public int F(int x) { return \"s\"; }\n}";
+        var r = One(code, "F", ["1"], "1");
+        Assert.That(r.Diagnostics[0].Column, Is.EqualTo(34));
+    }
+
+    [Test]
+    public void Run_UnsafePointerCode_Compiles()
+    {
+        const string code = "public class Solution { public unsafe int F(int x) { int y = x; int* p = &y; return *p + 1; } }";
+        Assert.That(One(code, "F", ["1"], "2").Status, Is.EqualTo(RunStatus.Passed));
+    }
 }

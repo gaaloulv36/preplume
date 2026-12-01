@@ -52,8 +52,17 @@ public static class Judge
         var alc = new AssemblyLoadContext("judge-" + Guid.NewGuid().ToString("N"), isCollectible: true);
         try
         {
-            var assembly = alc.LoadFromStream(new MemoryStream(assemblyBytes));
-            var solutionType = assembly.GetType("Solution");
+            Type? solutionType;
+            try
+            {
+                var assembly = alc.LoadFromStream(new MemoryStream(assemblyBytes));
+                solutionType = assembly.GetType("Solution");
+            }
+            catch (Exception ex)
+            {
+                return AllFailed(request, "Could not load your code: " + Describe(ex));
+            }
+
             if (solutionType is null || !solutionType.IsPublic || !solutionType.IsClass)
                 return AllFailed(request, "No `public class Solution` was found in your code.");
 
@@ -111,7 +120,18 @@ public static class Judge
             }
 
             var returnType = method.ReturnType;
+            try
+            {
+                (result, returnType) = Await(result, returnType);
+            }
+            catch (Exception ex)
+            {
+                var inner = ex is AggregateException { InnerExceptions.Count: 1 } agg ? agg.InnerExceptions[0] : ex;
+                return new TestOutcome(test.Name, false, test.Hidden, null, null, Describe(inner), sw.ElapsedMilliseconds);
+            }
+
             if (returnType == typeof(void)) result = null;
+            if (result is not null && returnType == typeof(object)) returnType = result.GetType();
             JsonNode? actual = result is null ? null : JsonSerializer.SerializeToNode(result, returnType, JsonOptions);
             JsonNode? expected = JsonNode.Parse(test.Expected.GetRawText());
 
@@ -129,6 +149,35 @@ public static class Judge
         {
             return new TestOutcome(test.Name, false, test.Hidden, null, null, Describe(ex), sw.ElapsedMilliseconds);
         }
+    }
+
+    // Blocks on Task / Task<T> / ValueTask / ValueTask<T> results; returns the inner value and its type.
+    private static (object? Value, Type Type) Await(object? result, Type returnType)
+    {
+        if (result is null) return (null, returnType);
+
+        if (result is Task task)
+        {
+            task.GetAwaiter().GetResult();
+            return returnType.IsGenericType
+                ? (returnType.GetProperty("Result")!.GetValue(task), returnType.GetGenericArguments()[0])
+                : (null, typeof(void));
+        }
+
+        if (returnType == typeof(ValueTask))
+        {
+            ((ValueTask)result).AsTask().GetAwaiter().GetResult();
+            return (null, typeof(void));
+        }
+
+        if (returnType.IsGenericType && returnType.GetGenericTypeDefinition() == typeof(ValueTask<>))
+        {
+            var asTask = (Task)returnType.GetMethod("AsTask")!.Invoke(result, null)!;
+            asTask.GetAwaiter().GetResult();
+            return (asTask.GetType().GetProperty("Result")!.GetValue(asTask), returnType.GetGenericArguments()[0]);
+        }
+
+        return (result, returnType);
     }
 
     private static JsonArray Sorted(JsonArray array) =>
