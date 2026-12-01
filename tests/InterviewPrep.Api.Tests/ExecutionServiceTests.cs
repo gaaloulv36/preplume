@@ -47,4 +47,16 @@ public class ExecutionServiceTests
         var result = await svc.RunAsync(Req("return n;"), CancellationToken.None);
         Assert.That(result.Status, Is.EqualTo(RunStatus.Passed));
     }
+
+    [Test]
+    public async Task Execution_CallerCancellation_ReturnsPromptlyAndThrows()
+    {
+        await using var factory = new ApiFactory();
+        var svc = factory.Services.GetRequiredService<ICodeExecutionService>();
+        using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(1500));
+        var sw = Stopwatch.StartNew();
+        Assert.CatchAsync<OperationCanceledException>(
+            async () => await svc.RunAsync(Req("while(true){}", 60000), cts.Token));
+        Assert.That(sw.Elapsed.TotalSeconds, Is.LessThan(10));
+    }
 }

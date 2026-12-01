@@ -44,25 +44,44 @@ public sealed class ProcessCodeExecutionService(IConfiguration configuration) : 
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeoutCts.CancelAfter(request.TimeoutMs + GraceMs);
 
+        var timedOut = false;
         try
         {
-            var input = JsonSerializer.Serialize(request, ExecutionJson.Options);
-            await process.StandardInput.WriteAsync(input.AsMemory(), timeoutCts.Token);
-            process.StandardInput.Close();
+            try
+            {
+                var input = JsonSerializer.Serialize(request, ExecutionJson.Options);
+                await process.StandardInput.WriteAsync(input.AsMemory(), timeoutCts.Token);
+                process.StandardInput.Close();
+            }
+            catch (IOException)
+            {
+                // Child closed stdin early; fall through and wait (bounded) for it to exit.
+            }
+
             await process.WaitForExitAsync(timeoutCts.Token);
-        }
-        catch (IOException)
-        {
-            // Child died before reading stdin; handled via exit code below.
-            await process.WaitForExitAsync(CancellationToken.None);
         }
         catch (OperationCanceledException)
         {
-            Kill(process);
             ct.ThrowIfCancellationRequested();
-            return new RunResult(RunStatus.TimeLimitExceeded, [], [],
-                $"Time limit exceeded ({request.TimeoutMs} ms)");
+            timedOut = true;
         }
+        finally
+        {
+            if (!process.HasExited)
+            {
+                Kill(process);
+                // Observe the exit and pipe readers (briefly) so nothing is left unobserved.
+                try
+                {
+                    await Task.WhenAll(process.WaitForExitAsync(CancellationToken.None), stdoutTask, stderrTask)
+                        .WaitAsync(TimeSpan.FromSeconds(2));
+                }
+                catch (Exception) { /* best effort */ }
+            }
+        }
+
+        if (timedOut)
+            return new RunResult(RunStatus.TimeLimitExceeded, [], [], $"Time limit exceeded ({request.TimeoutMs} ms)");
 
         var stdout = await stdoutTask;
         var stderr = await stderrTask;
