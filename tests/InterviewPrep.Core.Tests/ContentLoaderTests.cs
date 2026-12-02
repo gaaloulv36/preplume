@@ -97,6 +97,91 @@ public class ContentLoaderTests
         Assert.That(ex.Reason, Does.Contain("section"));
     }
 
+    private string ProblemJson => Path.Combine(_temp, "problems", "algorithms", "two-sum", "problem.json");
+
+    private void RewriteProblemTests(string testsJson) =>
+        File.WriteAllText(ProblemJson, $$"""
+            { "title": "Two Sum", "pattern": "hash-map", "difficulty": "Easy", "tags": [], "methodName": "TwoSum",
+              "orderInsensitive": true, "tests": {{testsJson}} }
+            """);
+
+    [Test]
+    public void Load_TestCaseMissingExpected_Throws()
+    {
+        RewriteProblemTests("""[ { "name": "a", "args": [[1, 2], 3], "hidden": false } ]""");
+
+        var ex = Assert.Throws<ContentValidationException>(() => ContentLoader.Load(_temp))!;
+
+        Assert.That(ex.FilePath, Does.EndWith("problem.json"));
+        Assert.That(ex.Reason, Does.Contain("expected"));
+    }
+
+    [Test]
+    public void Load_TestCaseWithNullExpected_IsAllowed()
+    {
+        RewriteProblemTests("""[ { "name": "a", "args": [[1, 2], 3], "expected": null, "hidden": false } ]""");
+
+        var catalog = ContentLoader.Load(_temp);
+
+        Assert.That(catalog.Problems[0].Tests[0].Expected.ValueKind, Is.EqualTo(System.Text.Json.JsonValueKind.Null));
+    }
+
+    [Test]
+    public void Load_TestCaseMissingHidden_Throws()
+    {
+        RewriteProblemTests("""[ { "name": "a", "args": [[1, 2], 3], "expected": [0, 1] } ]""");
+
+        var ex = Assert.Throws<ContentValidationException>(() => ContentLoader.Load(_temp))!;
+
+        Assert.That(ex.FilePath, Does.EndWith("problem.json"));
+        Assert.That(ex.Reason, Does.Contain("hidden"));
+    }
+
+    [Test]
+    public void Load_ProblemMissingDifficulty_Throws()
+    {
+        File.WriteAllText(ProblemJson, """
+            { "title": "Two Sum", "pattern": "hash-map", "tags": [], "methodName": "TwoSum", "orderInsensitive": true,
+              "tests": [ { "name": "a", "args": [[1, 2], 3], "expected": [0, 1], "hidden": false } ] }
+            """);
+
+        var ex = Assert.Throws<ContentValidationException>(() => ContentLoader.Load(_temp))!;
+
+        Assert.That(ex.FilePath, Does.EndWith("problem.json"));
+        Assert.That(ex.Reason, Does.Contain("difficulty"));
+    }
+
+    [TestCase("kind")]
+    [TestCase("difficulty")]
+    public void Load_CardMissingRequiredEnum_Throws(string field)
+    {
+        var kind = field == "kind" ? "" : "\"kind\": \"Concept\",";
+        var difficulty = field == "difficulty" ? "" : ", \"difficulty\": \"Easy\"";
+        File.WriteAllText(Path.Combine(_temp, "cards", "kubernetes.json"),
+            $$"""[ { "id": "k8s-01", {{kind}} "question": "q", "answerMarkdown": "a", "tags": [] {{difficulty}} } ]""");
+
+        var ex = Assert.Throws<ContentValidationException>(() => ContentLoader.Load(_temp))!;
+
+        Assert.That(ex.FilePath, Does.EndWith("kubernetes.json"));
+        Assert.That(ex.Reason, Does.Contain(field));
+    }
+
+    [Test]
+    public void Load_TopicMissingProfileWeight_Throws()
+    {
+        File.WriteAllText(Path.Combine(_temp, "topics.json"), """
+            [
+              { "id": "csharp-language", "name": "C# Language", "category": "dotnet", "synonyms": ["c#"], "profileWeight": 3 },
+              { "id": "kubernetes", "name": "Kubernetes", "category": "devops", "synonyms": ["k8s"] }
+            ]
+            """);
+
+        var ex = Assert.Throws<ContentValidationException>(() => ContentLoader.Load(_temp))!;
+
+        Assert.That(ex.FilePath, Does.EndWith("topics.json"));
+        Assert.That(ex.Reason, Does.Contain("profileWeight"));
+    }
+
     [Test]
     public void Message_CombinesPathAndReason()
     {

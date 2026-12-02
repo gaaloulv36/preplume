@@ -15,12 +15,18 @@ public static class ContentLoader
         ReadCommentHandling = JsonCommentHandling.Skip,
     };
 
+    // DTOs use nullable members so a missing field is detected explicitly (no silent defaults).
+    private sealed record TopicDto(string? Id, string? Name, string? Category, string[]? Synonyms, int? ProfileWeight);
+
     private sealed record CardDto(
-        string? Id, CardKind Kind, string? Question, string? AnswerMarkdown, string[]? Tags, Difficulty Difficulty);
+        string? Id, CardKind? Kind, string? Question, string? AnswerMarkdown, string[]? Tags, Difficulty? Difficulty);
+
+    // A missing "expected" deserializes to a JsonElement with ValueKind Undefined; an explicit null is allowed.
+    private sealed record TestCaseDto(string? Name, JsonElement[]? Args, JsonElement Expected, bool? Hidden);
 
     private sealed record ProblemDto(
-        string? Title, string? Pattern, Difficulty Difficulty, string[]? Tags, string? MethodName,
-        bool OrderInsensitive, TestCase[]? Tests);
+        string? Title, string? Pattern, Difficulty? Difficulty, string[]? Tags, string? MethodName,
+        bool OrderInsensitive, TestCaseDto[]? Tests);
 
     public static ContentCatalog Load(string contentRoot)
     {
@@ -35,15 +41,16 @@ public static class ContentLoader
 
     private static List<Topic> LoadTopics(string path)
     {
-        var raw = ReadJson<Topic[]>(path);
+        var raw = ReadJson<TopicDto[]>(path);
         var topics = new List<Topic>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var t in raw)
         {
             if (string.IsNullOrWhiteSpace(t?.Id)) throw new ContentValidationException(path, "topic missing id");
             if (string.IsNullOrWhiteSpace(t.Name)) throw new ContentValidationException(path, $"topic '{t.Id}' missing name");
+            if (t.ProfileWeight is not { } weight) throw new ContentValidationException(path, $"topic '{t.Id}' missing profileWeight");
             if (!seen.Add(t.Id)) throw new ContentValidationException(path, $"duplicate id '{t.Id}'");
-            topics.Add(t with { Category = t.Category ?? "", Synonyms = t.Synonyms ?? [] });
+            topics.Add(new Topic(t.Id, t.Name, t.Category ?? "", t.Synonyms ?? [], weight));
         }
         return topics;
     }
@@ -66,9 +73,11 @@ public static class ContentLoader
                 if (dto is null || string.IsNullOrWhiteSpace(dto.Id)) throw new ContentValidationException(file, "card missing id");
                 if (string.IsNullOrWhiteSpace(dto.Question)) throw new ContentValidationException(file, $"card '{dto.Id}' missing question");
                 if (string.IsNullOrWhiteSpace(dto.AnswerMarkdown)) throw new ContentValidationException(file, $"card '{dto.Id}' missing answerMarkdown");
+                if (dto.Kind is not { } kind) throw new ContentValidationException(file, $"card '{dto.Id}' missing kind");
+                if (dto.Difficulty is not { } difficulty) throw new ContentValidationException(file, $"card '{dto.Id}' missing difficulty");
                 if (!seen.Add(dto.Id)) throw new ContentValidationException(file, $"duplicate id '{dto.Id}'");
-                cards.Add(new QuestionCard(dto.Id, topic.Id, dto.Kind, dto.Question, dto.AnswerMarkdown,
-                    dto.Tags ?? [], dto.Difficulty));
+                cards.Add(new QuestionCard(dto.Id, topic.Id, kind, dto.Question, dto.AnswerMarkdown,
+                    dto.Tags ?? [], difficulty));
             }
         }
         return cards;
@@ -95,20 +104,31 @@ public static class ContentLoader
 
                 if (string.IsNullOrWhiteSpace(dto.Title)) throw new ContentValidationException(jsonPath, "missing title");
                 if (string.IsNullOrWhiteSpace(dto.MethodName)) throw new ContentValidationException(jsonPath, "missing methodName");
+                if (dto.Difficulty is not { } difficulty) throw new ContentValidationException(jsonPath, "missing difficulty");
                 if (dto.Tests is null || dto.Tests.Length == 0) throw new ContentValidationException(jsonPath, "problem has no tests");
-                if (dto.Tests.Any(t => t is null || string.IsNullOrWhiteSpace(t.Name) || t.Args is null))
-                    throw new ContentValidationException(jsonPath, "test case missing name or args");
+                var tests = dto.Tests.Select(t => ToTestCase(t, jsonPath)).ToArray();
                 if (!seen.Add(id)) throw new ContentValidationException(problemDir, $"duplicate id '{id}'");
 
                 problems.Add(new CodingProblem(
-                    id, dto.Title, section, dto.Pattern ?? "", dto.Difficulty, dto.Tags ?? [], dto.MethodName,
-                    dto.OrderInsensitive, dto.Tests,
+                    id, dto.Title, section, dto.Pattern ?? "", difficulty, dto.Tags ?? [], dto.MethodName,
+                    dto.OrderInsensitive, tests,
                     ReadText(Path.Combine(problemDir, "description.md")),
                     ReadText(Path.Combine(problemDir, "starter.cs")),
                     ReadText(Path.Combine(problemDir, "solution.cs"))));
             }
         }
         return problems;
+    }
+
+    private static TestCase ToTestCase(TestCaseDto? t, string jsonPath)
+    {
+        if (t is null || string.IsNullOrWhiteSpace(t.Name) || t.Args is null)
+            throw new ContentValidationException(jsonPath, "test case missing name or args");
+        if (t.Expected.ValueKind == JsonValueKind.Undefined)
+            throw new ContentValidationException(jsonPath, $"test case '{t.Name}' missing expected");
+        if (t.Hidden is not { } hidden)
+            throw new ContentValidationException(jsonPath, $"test case '{t.Name}' missing hidden");
+        return new TestCase(t.Name, t.Args, t.Expected, hidden);
     }
 
     private static string[] Sorted(string[] paths)
