@@ -1,0 +1,9 @@
+.head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; h1 { margin: 0; } }
+.controls { display: flex; gap: 0.75rem; align-items: center; }
+.toggle button { cursor: pointer; &.active { font-weight: 700; } }
+.meta { display: flex; gap: 1rem; color: var(--muted); font-size: 0.85rem; margin-bottom: 0.5rem; }
+.question { font-size: 1.3rem; font-weight: 600; }
+.grades { display: flex; gap: 0.5rem; margin-top: 1rem; }
+kbd { opacity: 0.7; font-size: 0.8em; }
+.muted { color: var(--muted); }
+.error { color: var(--warn); }
