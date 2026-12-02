@@ -1,6 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using InterviewPrep.Core.Execution;
+using InterviewPrep.Infrastructure.Data;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace InterviewPrep.Api.Tests;
 
@@ -11,6 +14,14 @@ public class SessionEndpointsTests
         var res = await client.PostAsJsonAsync("/api/sessions", body);
         Assert.That(res.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         return await res.Content.ReadFromJsonAsync<JsonElement>();
+    }
+
+    private static async Task Seed(ApiFactory factory, Action<AppDbContext> seed)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        seed(db);
+        await db.SaveChangesAsync();
     }
 
     private static async Task<int> Streak(HttpClient client) =>
@@ -64,6 +75,7 @@ public class SessionEndpointsTests
 
         var detail = await client.GetFromJsonAsync<JsonElement>($"/api/sessions/{id}");
         Assert.That(detail.GetProperty("answers").GetArrayLength(), Is.EqualTo(1));
+        Assert.That(detail.GetProperty("topicIds").EnumerateArray().Select(t => t.GetString()), Is.EqualTo(new[] { "csharp-language" }));
         Assert.That(detail.GetProperty("averageScore").GetDouble(), Is.EqualTo(3.0));
         Assert.That((await client.GetAsync($"/api/sessions/{Guid.NewGuid()}")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
@@ -122,9 +134,21 @@ public class SessionEndpointsTests
         Assert.That(cs.GetProperty("avgSelfScore").GetDouble(), Is.EqualTo(4.0));
         Assert.That(topics["kubernetes"].GetProperty("avgSelfScore").ValueKind, Is.EqualTo(JsonValueKind.Null));
 
+        await Seed(factory, db =>
+        {
+            var now = factory.Time.GetUtcNow().UtcDateTime;
+            db.Submissions.AddRange(
+                new Submission { ProblemId = "two-sum", Code = "x", Status = RunStatus.Failed, CreatedUtc = now },
+                new Submission { ProblemId = "two-sum", Code = "x", Status = RunStatus.Passed, CreatedUtc = now },
+                new Submission { ProblemId = "two-sum", Code = "y", Status = RunStatus.Passed, CreatedUtc = now },
+                new Submission { ProblemId = "is-even", Code = "x", Status = RunStatus.Failed, CreatedUtc = now });
+        });
+        p = await client.GetFromJsonAsync<JsonElement>("/api/progress");
         var sections = p.GetProperty("problems").EnumerateArray().ToDictionary(e => e.GetProperty("section").GetString()!);
         Assert.That(sections["algorithms"].GetProperty("total").GetInt32(), Is.EqualTo(1));
-        Assert.That(sections["algorithms"].GetProperty("solved").GetInt32(), Is.EqualTo(0));
+        Assert.That(sections["algorithms"].GetProperty("solved").GetInt32(), Is.EqualTo(1));
+        Assert.That(sections["dotnet-internals"].GetProperty("total").GetInt32(), Is.EqualTo(1));
+        Assert.That(sections["dotnet-internals"].GetProperty("solved").GetInt32(), Is.EqualTo(0));
     }
 
     [Test]
@@ -151,5 +175,20 @@ public class SessionEndpointsTests
         // gap breaks it
         factory.Time.Advance(TimeSpan.FromDays(2));
         Assert.That(await Streak(client), Is.EqualTo(0));
+    }
+
+    [Test]
+    public async Task Progress_StreakCombinesReviewAndSubmission()
+    {
+        await using var factory = new ApiFactory();
+        factory.Time.SetUtcNow(new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero));
+        using var client = factory.CreateClient();
+        await client.PostAsJsonAsync("/api/cards/cs-async-await/review", new { grade = "Good" });
+        factory.Time.Advance(TimeSpan.FromDays(1));
+        await Seed(factory, db => db.Submissions.Add(new Submission
+        {
+            ProblemId = "two-sum", Code = "x", Status = RunStatus.Failed, CreatedUtc = factory.Time.GetUtcNow().UtcDateTime,
+        }));
+        Assert.That(await Streak(client), Is.EqualTo(2));
     }
 }

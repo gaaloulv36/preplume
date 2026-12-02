@@ -33,7 +33,7 @@ public class SessionPlannerTests
     public void Pick_FewerAvailable_ReturnsAll()
     {
         var picked = SessionPlanner.Pick(Cards(), ["a", "b", "c"], 30, new Random(3));
-        Assert.That(picked.Count, Is.EqualTo(6));
+        Assert.That(picked.Select(c => c.Id), Is.EquivalentTo(new[] { "a1", "a2", "a3", "b1", "b2", "c1" }));
     }
 
     [Test]

@@ -24,7 +24,7 @@ public record SessionAnswerDto(
     string CardId, string AnswerText, int SelfScore, bool Late, DateTime AnsweredUtc, string? TopicId);
 
 public record SessionDetailDto(
-    Guid Id, DateTime StartedUtc, DateTime EndsUtc, SessionQuestionDto[] Questions,
+    Guid Id, DateTime StartedUtc, DateTime EndsUtc, string[] TopicIds, SessionQuestionDto[] Questions,
     SessionAnswerDto[] Answers, double? AverageScore);
 
 public static class SessionEndpoints
@@ -58,6 +58,7 @@ public static class SessionEndpoints
                 StartedUtc = now,
                 EndsUtc = now.AddMinutes(minutes),
                 JobDescription = jd,
+                TopicIdsCsv = string.Join(',', topicIds.Distinct(StringComparer.OrdinalIgnoreCase)),
                 Questions = picked.Select((c, i) => new SessionQuestion { Order = i, CardId = c.Id }).ToList(),
             };
             db.Sessions.Add(session);
@@ -97,7 +98,14 @@ public static class SessionEndpoints
                 AnsweredUtc = now,
                 Late = now > session.EndsUtc,
             });
-            await db.SaveChangesAsync(ct);
+            try
+            {
+                await db.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateException)
+            {
+                return Results.Conflict(new { error = "This question was already answered." });
+            }
             return Results.Ok(new AnswerResponse(card.AnswerMarkdown));
         });
 
@@ -127,7 +135,8 @@ public static class SessionEndpoints
                 .Select(a => new SessionAnswerDto(a.CardId, a.AnswerText, a.SelfScore, a.Late, Utc(a.AnsweredUtc),
                     catalog.FindCard(a.CardId)?.TopicId))
                 .ToArray();
-            return Results.Ok(new SessionDetailDto(s.Id, Utc(s.StartedUtc), Utc(s.EndsUtc), questions, answers,
+            return Results.Ok(new SessionDetailDto(s.Id, Utc(s.StartedUtc), Utc(s.EndsUtc),
+                s.TopicIdsCsv.Split(',', StringSplitOptions.RemoveEmptyEntries), questions, answers,
                 Average(s.Answers)));
         });
 

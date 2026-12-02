@@ -27,6 +27,8 @@ public class InterviewSession
     public DateTime StartedUtc { get; set; }
     public DateTime EndsUtc { get; set; }
     public string? JobDescription { get; set; }
+    /// <summary>Comma-joined topic ids the session was built from.</summary>
+    public string TopicIdsCsv { get; set; } = "";
     public List<SessionQuestion> Questions { get; set; } = [];
     public List<SessionAnswer> Answers { get; set; } = [];
 }
