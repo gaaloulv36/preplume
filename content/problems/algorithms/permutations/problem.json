@@ -1,0 +1,17 @@
+{
+  "title": "Permutations",
+  "pattern": "backtracking",
+  "difficulty": "Medium",
+  "tags": ["backtracking", "recursion"],
+  "methodName": "Permute",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "three values", "args": [[1, 2, 3]], "expected": [[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]], "hidden": false },
+    { "name": "two values", "args": [[0, 1]], "expected": [[0, 1], [1, 0]], "hidden": false },
+    { "name": "single value", "args": [[1]], "expected": [[1]], "hidden": false },
+    { "name": "empty input", "args": [[]], "expected": [[]], "hidden": true },
+    { "name": "unsorted input", "args": [[3, 1, 2]], "expected": [[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]], "hidden": true },
+    { "name": "negatives", "args": [[-1, 0, 1]], "expected": [[-1, 0, 1], [-1, 1, 0], [0, -1, 1], [0, 1, -1], [1, -1, 0], [1, 0, -1]], "hidden": true },
+    { "name": "four values", "args": [[4, 2, 3, 1]], "expected": [[1, 2, 3, 4], [1, 2, 4, 3], [1, 3, 2, 4], [1, 3, 4, 2], [1, 4, 2, 3], [1, 4, 3, 2], [2, 1, 3, 4], [2, 1, 4, 3], [2, 3, 1, 4], [2, 3, 4, 1], [2, 4, 1, 3], [2, 4, 3, 1], [3, 1, 2, 4], [3, 1, 4, 2], [3, 2, 1, 4], [3, 2, 4, 1], [3, 4, 1, 2], [3, 4, 2, 1], [4, 1, 2, 3], [4, 1, 3, 2], [4, 2, 1, 3], [4, 2, 3, 1], [4, 3, 1, 2], [4, 3, 2, 1]], "hidden": true }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "title": "Load the Pallet (0/1 Knapsack)",
+  "pattern": "optimization",
+  "difficulty": "Medium",
+  "tags": ["dynamic-programming", "knapsack", "optimization"],
+  "methodName": "MaxPalletValue",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "classic", "args": [50, [10, 20, 30], [60, 100, 120]], "expected": 220, "hidden": false },
+    { "name": "light items win", "args": [7, [1, 3, 4, 5], [1, 4, 5, 7]], "expected": 9, "hidden": false },
+    { "name": "everything fits", "args": [100, [5, 10, 15], [1, 2, 3]], "expected": 6, "hidden": false },
+    { "name": "zero capacity", "args": [0, [1, 2], [10, 20]], "expected": 0, "hidden": true },
+    { "name": "no items", "args": [10, [], []], "expected": 0, "hidden": true },
+    { "name": "item too heavy", "args": [4, [5], [100]], "expected": 0, "hidden": true },
+    { "name": "exact fill beats greedy", "args": [10, [6, 5, 5], [10, 6, 6]], "expected": 12, "hidden": true },
+    { "name": "many items", "args": [50, [5, 9, 12, 7, 3, 15, 8, 6, 11, 4], [10, 14, 20, 11, 5, 25, 13, 9, 18, 6]], "expected": 84, "hidden": true }
+  ]
+}

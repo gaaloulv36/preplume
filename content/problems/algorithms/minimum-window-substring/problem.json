@@ -1,0 +1,19 @@
+{
+  "title": "Minimum Window Substring",
+  "pattern": "sliding-window",
+  "difficulty": "Hard",
+  "tags": ["string", "sliding-window", "hash-map"],
+  "methodName": "MinWindow",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "classic", "args": ["ADOBECODEBANC", "ABC"], "expected": "BANC", "hidden": false },
+    { "name": "exact match", "args": ["a", "a"], "expected": "a", "hidden": false },
+    { "name": "not enough letters", "args": ["a", "aa"], "expected": "", "hidden": false },
+    { "name": "empty source", "args": ["", "a"], "expected": "", "hidden": true },
+    { "name": "empty target", "args": ["abc", ""], "expected": "", "hidden": true },
+    { "name": "repeated letters needed", "args": ["bbaa", "aba"], "expected": "baa", "hidden": true },
+    { "name": "whole string", "args": ["aa", "aa"], "expected": "aa", "hidden": true },
+    { "name": "leftmost shortest wins", "args": ["abcabc", "ca"], "expected": "ca", "hidden": true },
+    { "name": "case sensitive", "args": ["aAbB", "Ab"], "expected": "Ab", "hidden": true }
+  ]
+}

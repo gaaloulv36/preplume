@@ -1,0 +1,18 @@
+{
+  "title": "N-Queens Count",
+  "pattern": "backtracking",
+  "difficulty": "Hard",
+  "tags": ["backtracking", "bitmask"],
+  "methodName": "TotalNQueens",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "four", "args": [4], "expected": 2, "hidden": false },
+    { "name": "one", "args": [1], "expected": 1, "hidden": false },
+    { "name": "five", "args": [5], "expected": 10, "hidden": false },
+    { "name": "two has none", "args": [2], "expected": 0, "hidden": true },
+    { "name": "three has none", "args": [3], "expected": 0, "hidden": true },
+    { "name": "six", "args": [6], "expected": 4, "hidden": true },
+    { "name": "eight", "args": [8], "expected": 92, "hidden": true },
+    { "name": "nine", "args": [9], "expected": 352, "hidden": true }
+  ]
+}

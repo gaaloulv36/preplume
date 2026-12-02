@@ -1,0 +1,16 @@
+{
+  "title": "Binary Tree Level Order Traversal",
+  "pattern": "trees",
+  "difficulty": "Medium",
+  "tags": ["tree", "bfs"],
+  "methodName": "LevelOrder",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "classic", "args": [[3, 9, 20, null, null, 15, 7]], "expected": [[3], [9, 20], [15, 7]], "hidden": false },
+    { "name": "single node", "args": [[1]], "expected": [[1]], "hidden": false },
+    { "name": "gaps in a level", "args": [[1, 2, 3, 4, null, null, 5]], "expected": [[1], [2, 3], [4, 5]], "hidden": false },
+    { "name": "empty tree", "args": [[]], "expected": [], "hidden": true },
+    { "name": "right chain", "args": [[1, null, 2, null, 3]], "expected": [[1], [2], [3]], "hidden": true },
+    { "name": "negative values", "args": [[-1, -2, -3]], "expected": [[-1], [-2, -3]], "hidden": true }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "title": "Number of Islands",
+  "pattern": "graphs",
+  "difficulty": "Medium",
+  "tags": ["grid", "dfs", "bfs"],
+  "methodName": "NumIslands",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "three islands", "args": [[[1, 1, 0, 0, 0], [1, 1, 0, 0, 0], [0, 0, 1, 0, 0], [0, 0, 0, 1, 1]]], "expected": 3, "hidden": false },
+    { "name": "one big island", "args": [[[1, 1, 1], [0, 1, 0], [1, 1, 1]]], "expected": 1, "hidden": false },
+    { "name": "all water", "args": [[[0, 0], [0, 0]]], "expected": 0, "hidden": false },
+    { "name": "empty grid", "args": [[]], "expected": 0, "hidden": true },
+    { "name": "single land cell", "args": [[[1]]], "expected": 1, "hidden": true },
+    { "name": "diagonals do not connect", "args": [[[1, 0, 1], [0, 1, 0], [1, 0, 1]]], "expected": 5, "hidden": true },
+    { "name": "single row", "args": [[[1, 0, 1, 1, 0, 1]]], "expected": 3, "hidden": true },
+    { "name": "snake", "args": [[[1, 0, 1, 1, 1], [1, 0, 1, 0, 1], [1, 1, 1, 0, 1]]], "expected": 1, "hidden": true }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "title": "Contains Duplicate",
+  "pattern": "hashing",
+  "difficulty": "Easy",
+  "tags": ["array", "hash-set"],
+  "methodName": "ContainsDuplicate",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "has duplicate", "args": [[1, 2, 3, 1]], "expected": true, "hidden": false },
+    { "name": "all distinct", "args": [[1, 2, 3, 4]], "expected": false, "hidden": false },
+    { "name": "many repeats", "args": [[1, 1, 1, 3, 3, 4, 3, 2, 4, 2]], "expected": true, "hidden": false },
+    { "name": "empty", "args": [[]], "expected": false, "hidden": true },
+    { "name": "single", "args": [[7]], "expected": false, "hidden": true },
+    { "name": "negatives and zero", "args": [[-1, 0, -1]], "expected": true, "hidden": true },
+    { "name": "extreme distinct", "args": [[2147483647, -2147483648, 0]], "expected": false, "hidden": true }
+  ]
+}

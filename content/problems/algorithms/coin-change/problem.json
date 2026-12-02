@@ -1,0 +1,18 @@
+{
+  "title": "Coin Change",
+  "pattern": "dynamic-programming",
+  "difficulty": "Medium",
+  "tags": ["dynamic-programming", "array"],
+  "methodName": "CoinChange",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "classic", "args": [[1, 2, 5], 11], "expected": 3, "hidden": false },
+    { "name": "impossible", "args": [[2], 3], "expected": -1, "hidden": false },
+    { "name": "zero amount", "args": [[1], 0], "expected": 0, "hidden": false },
+    { "name": "greedy fails", "args": [[1, 3, 4], 6], "expected": 2, "hidden": true },
+    { "name": "large coins", "args": [[186, 419, 83, 408], 6249], "expected": 20, "hidden": true },
+    { "name": "unordered coins", "args": [[2, 5, 10, 1], 27], "expected": 4, "hidden": true },
+    { "name": "single coin exact", "args": [[3], 9], "expected": 3, "hidden": true },
+    { "name": "no coins", "args": [[], 5], "expected": -1, "hidden": true }
+  ]
+}

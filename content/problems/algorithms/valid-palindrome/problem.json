@@ -1,0 +1,17 @@
+{
+  "title": "Valid Palindrome",
+  "pattern": "two-pointers",
+  "difficulty": "Easy",
+  "tags": ["string", "two-pointers"],
+  "methodName": "IsPalindrome",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "sentence", "args": ["A man, a plan, a canal: Panama"], "expected": true, "hidden": false },
+    { "name": "not palindrome", "args": ["race a car"], "expected": false, "hidden": false },
+    { "name": "only punctuation", "args": [" .,"], "expected": true, "hidden": false },
+    { "name": "empty", "args": [""], "expected": true, "hidden": true },
+    { "name": "single char", "args": ["x"], "expected": true, "hidden": true },
+    { "name": "digit vs letter", "args": ["0P"], "expected": false, "hidden": true },
+    { "name": "mixed case digits", "args": ["1a2A1"], "expected": true, "hidden": true }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "title": "Group Anagrams",
+  "pattern": "hashing",
+  "difficulty": "Medium",
+  "tags": ["string", "hash-map", "sorting"],
+  "methodName": "GroupAnagrams",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "basic", "args": [["eat", "tea", "tan", "ate", "nat", "bat"]], "expected": [["ate", "eat", "tea"], ["bat"], ["nat", "tan"]], "hidden": false },
+    { "name": "single empty string", "args": [[""]], "expected": [[""]], "hidden": false },
+    { "name": "single word", "args": [["a"]], "expected": [["a"]], "hidden": false },
+    { "name": "no input", "args": [[]], "expected": [], "hidden": true },
+    { "name": "repeated words", "args": [["abc", "bca", "abc", "xyz"]], "expected": [["abc", "abc", "bca"], ["xyz"]], "hidden": true },
+    { "name": "all different", "args": [["ab", "cd", "ef"]], "expected": [["ab"], ["cd"], ["ef"]], "hidden": true },
+    { "name": "empty strings together", "args": [["", "b", ""]], "expected": [["", ""], ["b"]], "hidden": true }
+  ]
+}

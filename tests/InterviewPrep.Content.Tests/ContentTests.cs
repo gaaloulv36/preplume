@@ -54,6 +54,12 @@ public class ContentTests
         Assert.That(Catalog.Value.Cards.Count(c => c.Kind == CardKind.Behavioral), Is.GreaterThanOrEqualTo(15));
     }
 
+    [Test]
+    public void Algorithms_AtLeast25()
+    {
+        Assert.That(Catalog.Value.Problems.Count(p => p.Section == "algorithms"), Is.GreaterThanOrEqualTo(25));
+    }
+
     [TestCaseSource(nameof(Problems))]
     public void EachProblem_HasAtLeast3VisibleAnd2HiddenTests(CodingProblem problem)
     {

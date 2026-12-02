@@ -1,0 +1,17 @@
+{
+  "title": "Top K Frequent Elements",
+  "pattern": "heap",
+  "difficulty": "Medium",
+  "tags": ["array", "heap", "hash-map"],
+  "methodName": "TopKFrequent",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "basic", "args": [[1, 1, 1, 2, 2, 3], 2], "expected": [1, 2], "hidden": false },
+    { "name": "single element", "args": [[1], 1], "expected": [1], "hidden": false },
+    { "name": "tie broken by smaller value", "args": [[4, 4, 5, 5, 6], 2], "expected": [4, 5], "hidden": false },
+    { "name": "k is zero", "args": [[1, 2, 3], 0], "expected": [], "hidden": true },
+    { "name": "negatives", "args": [[-1, -1, -2, -2, -2, 3], 1], "expected": [-2], "hidden": true },
+    { "name": "k equals distinct count", "args": [[3, 1, 2], 3], "expected": [1, 2, 3], "hidden": true },
+    { "name": "extreme values", "args": [[2147483647, -2147483648, -2147483648], 2], "expected": [-2147483648, 2147483647], "hidden": true }
+  ]
+}

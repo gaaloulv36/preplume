@@ -1,0 +1,18 @@
+{
+  "title": "Warehouse Pick Route",
+  "pattern": "optimization",
+  "difficulty": "Hard",
+  "tags": ["bitmask-dp", "tsp", "bfs", "optimization"],
+  "methodName": "ShortestPickRoute",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "two picks", "args": [["D.P", "...", "P.."]], "expected": 8, "hidden": false },
+    { "name": "single pick", "args": [["D..P"]], "expected": 6, "hidden": false },
+    { "name": "no picks", "args": [["D..", "..."]], "expected": 0, "hidden": false },
+    { "name": "shelves force detours", "args": [["DP#P", ".##.", "P..."]], "expected": 16, "hidden": false },
+    { "name": "unreachable pick", "args": [["DP#", "##P"]], "expected": -1, "hidden": true },
+    { "name": "depot only in tiny grid", "args": [["D"]], "expected": 0, "hidden": true },
+    { "name": "five picks", "args": [["D..#.P.", ".#.#...", ".#P..#P", "...#.#.", "P#...P."]], "expected": 26, "hidden": true },
+    { "name": "picks in a line", "args": [["PDPPP"]], "expected": 8, "hidden": true }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "title": "Climbing Stairs",
+  "pattern": "dynamic-programming",
+  "difficulty": "Easy",
+  "tags": ["math", "dynamic-programming"],
+  "methodName": "ClimbStairs",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "two steps", "args": [2], "expected": 2, "hidden": false },
+    { "name": "three steps", "args": [3], "expected": 3, "hidden": false },
+    { "name": "five steps", "args": [5], "expected": 8, "hidden": false },
+    { "name": "one step", "args": [1], "expected": 1, "hidden": true },
+    { "name": "ten steps", "args": [10], "expected": 89, "hidden": true },
+    { "name": "thirty steps", "args": [30], "expected": 1346269, "hidden": true },
+    { "name": "forty-five steps", "args": [45], "expected": 1836311903, "hidden": true }
+  ]
+}

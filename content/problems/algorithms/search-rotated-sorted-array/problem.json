@@ -1,0 +1,19 @@
+{
+  "title": "Search in a Rotated Sorted Array",
+  "pattern": "binary-search",
+  "difficulty": "Medium",
+  "tags": ["array", "binary-search"],
+  "methodName": "Search",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "found after pivot", "args": [[4, 5, 6, 7, 0, 1, 2], 0], "expected": 4, "hidden": false },
+    { "name": "absent", "args": [[4, 5, 6, 7, 0, 1, 2], 3], "expected": -1, "hidden": false },
+    { "name": "single miss", "args": [[1], 0], "expected": -1, "hidden": false },
+    { "name": "single hit", "args": [[1], 1], "expected": 0, "hidden": true },
+    { "name": "empty", "args": [[], 3], "expected": -1, "hidden": true },
+    { "name": "two elements", "args": [[3, 1], 1], "expected": 1, "hidden": true },
+    { "name": "not rotated", "args": [[1, 2, 3, 4, 5], 4], "expected": 3, "hidden": true },
+    { "name": "target is first", "args": [[5, 1, 3], 5], "expected": 0, "hidden": true },
+    { "name": "pivot at end", "args": [[2, 3, 4, 5, 1], 1], "expected": 4, "hidden": true }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "title": "Longest Common Subsequence",
+  "pattern": "dynamic-programming",
+  "difficulty": "Medium",
+  "tags": ["string", "dynamic-programming"],
+  "methodName": "LongestCommonSubsequence",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "classic", "args": ["abcde", "ace"], "expected": 3, "hidden": false },
+    { "name": "identical", "args": ["abc", "abc"], "expected": 3, "hidden": false },
+    { "name": "nothing in common", "args": ["abc", "def"], "expected": 0, "hidden": false },
+    { "name": "empty first", "args": ["", "abc"], "expected": 0, "hidden": true },
+    { "name": "both empty", "args": ["", ""], "expected": 0, "hidden": true },
+    { "name": "interleaved", "args": ["AGGTAB", "GXTXAYB"], "expected": 4, "hidden": true },
+    { "name": "longer", "args": ["bsbininm", "jmjkbkjkv"], "expected": 1, "hidden": true }
+  ]
+}

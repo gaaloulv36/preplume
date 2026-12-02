@@ -1,0 +1,16 @@
+{
+  "title": "Reverse Linked List",
+  "pattern": "linked-list",
+  "difficulty": "Easy",
+  "tags": ["linked-list"],
+  "methodName": "ReverseList",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "five nodes", "args": [[1, 2, 3, 4, 5]], "expected": [5, 4, 3, 2, 1], "hidden": false },
+    { "name": "two nodes", "args": [[1, 2]], "expected": [2, 1], "hidden": false },
+    { "name": "with duplicates", "args": [[4, 4, 7]], "expected": [7, 4, 4], "hidden": false },
+    { "name": "empty list", "args": [[]], "expected": [], "hidden": true },
+    { "name": "single node", "args": [[9]], "expected": [9], "hidden": true },
+    { "name": "negatives", "args": [[-3, 0, 3]], "expected": [3, 0, -3], "hidden": true }
+  ]
+}

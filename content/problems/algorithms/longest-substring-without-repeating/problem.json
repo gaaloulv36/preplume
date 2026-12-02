@@ -1,0 +1,18 @@
+{
+  "title": "Longest Substring Without Repeating Characters",
+  "pattern": "sliding-window",
+  "difficulty": "Medium",
+  "tags": ["string", "sliding-window", "hash-map"],
+  "methodName": "LengthOfLongestSubstring",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "classic", "args": ["abcabcbb"], "expected": 3, "hidden": false },
+    { "name": "all same", "args": ["bbbbb"], "expected": 1, "hidden": false },
+    { "name": "inner window", "args": ["pwwkew"], "expected": 3, "hidden": false },
+    { "name": "empty", "args": [""], "expected": 0, "hidden": true },
+    { "name": "single space", "args": [" "], "expected": 1, "hidden": true },
+    { "name": "jump back", "args": ["abba"], "expected": 2, "hidden": true },
+    { "name": "late window", "args": ["tmmzuxt"], "expected": 5, "hidden": true },
+    { "name": "all distinct", "args": ["abcdefg"], "expected": 7, "hidden": true }
+  ]
+}

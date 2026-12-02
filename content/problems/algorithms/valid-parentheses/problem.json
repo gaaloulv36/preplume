@@ -1,0 +1,18 @@
+{
+  "title": "Valid Parentheses",
+  "pattern": "stack",
+  "difficulty": "Easy",
+  "tags": ["string", "stack"],
+  "methodName": "IsValid",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "simple pair", "args": ["()"], "expected": true, "hidden": false },
+    { "name": "mixed kinds", "args": ["()[]{}"], "expected": true, "hidden": false },
+    { "name": "mismatch", "args": ["(]"], "expected": false, "hidden": false },
+    { "name": "nested", "args": ["{[()]}"], "expected": true, "hidden": true },
+    { "name": "wrong order", "args": ["([)]"], "expected": false, "hidden": true },
+    { "name": "empty", "args": [""], "expected": true, "hidden": true },
+    { "name": "only openers", "args": ["((("], "expected": false, "hidden": true },
+    { "name": "only closer", "args": ["}"], "expected": false, "hidden": true }
+  ]
+}
