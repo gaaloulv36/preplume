@@ -35,7 +35,8 @@ public class ExecutionServiceTests
     {
         await using var factory = new ApiFactory();
         var svc = factory.Services.GetRequiredService<ICodeExecutionService>();
-        var result = await svc.RunAsync(Req("return F(n + 1) + 1;"), CancellationToken.None);
+        // Large timeout: a stack-overflowing child takes seconds to die on Windows, so the crash must win over the kill at TimeoutMs + 2000 ms.
+        var result = await svc.RunAsync(Req("return F(n + 1) + 1;", 20000), CancellationToken.None);
         Assert.That(result.Status, Is.EqualTo(RunStatus.Crashed));
     }
 
