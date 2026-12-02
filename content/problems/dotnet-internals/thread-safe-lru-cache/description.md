@@ -15,7 +15,7 @@ public sealed class LruCache
 }
 ```
 
-All members must be safe to call from many threads at once. The driver also runs a concurrency check: `"stress N"` runs `Parallel.For` over `N` iterations, each doing a `Put` of key `i % 50` and a `TryGet` of key `(i * 7) % 50`, and then reports the resulting size. The final size is deterministic: `min(capacity, 50)`.
+All members must be safe to call from many threads at once. The driver also runs a concurrency check: `"stress N"` runs `Parallel.For` over `N` iterations, each doing a `Put` of key `i % 50` and a `TryGet` of key `(i * 7) % 50`, and then reports the resulting size. The final size is `min(capacity, distinctKeysInserted)`; for `N >= 50` on an empty cache that is `min(capacity, 50)`.
 
 ## Operations (handled by the provided driver)
 

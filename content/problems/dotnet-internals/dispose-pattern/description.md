@@ -1,6 +1,6 @@
 # IDisposable Done Right
 
-`IDisposable` is how .NET releases things the garbage collector cannot: file handles, sockets, database connections, native memory. A correct implementation is **idempotent** (calling `Dispose` twice is harmless and releases only once), makes later use fail loudly with `ObjectDisposedException`, and is reliably invoked by `using` even when an exception is thrown. Interviewers also expect you to know when the full `Dispose(bool)` + finalizer pattern is required (only when the class directly owns unmanaged resources) and that a `sealed` class holding only managed resources does not need it.
+`IDisposable` is how .NET releases things the garbage collector cannot: file handles, sockets, database connections, native memory. A correct implementation is **idempotent** (calling `Dispose` twice is harmless and releases only once), makes later use fail loudly with `ObjectDisposedException`, and is reliably invoked by `using` even when an exception is thrown. Interviewers also expect you to know when the full `Dispose(bool)` + finalizer pattern is required (a finalizer is only needed when the class directly owns unmanaged resources, and modern code wraps raw handles in `SafeHandle` instead of writing finalizers). A `protected virtual Dispose(bool)` is recommended for any unsealed disposable class so subclasses can extend cleanup; a `sealed` class holding only managed resources can simply implement `Dispose()`.
 
 The driver `Run` is provided. Implement the `Resource` class it uses:
 

@@ -12,7 +12,7 @@ Given a settings string made of `key=value` entries separated by `;`, return the
 - Entries without `=` and empty entries are skipped.
 - If the key is not present, or the first matching entry does not hold a valid `int` (including overflow), return `defaultValue`.
 
-Do not use `Split`, `Substring`, `Trim()` on strings, regular expressions or LINQ. Work on `ReadOnlySpan<char>` slices and `int.TryParse(ReadOnlySpan<char>, out int)`. The judge checks results only; the point of the exercise is to finish with zero heap allocations.
+Do not use `Split`, `Substring`, `Trim()` on strings, regular expressions or LINQ. Work on `ReadOnlySpan<char>` slices and `int.TryParse(ReadOnlySpan<char>, NumberStyles, IFormatProvider, out int)` with `CultureInfo.InvariantCulture`. The judge checks results only; the point of the exercise is to finish with zero heap allocations.
 
 ## Constraints
 

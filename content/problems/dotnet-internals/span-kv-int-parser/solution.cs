@@ -1,3 +1,5 @@
+using System.Globalization;
+
 // Key internals point: slicing a ReadOnlySpan<char> only adjusts a pointer and a length,
 // so the whole scan is allocation free. int.TryParse has a span overload for the same reason.
 public class Solution
@@ -19,7 +21,7 @@ public class Solution
                 continue;
             }
 
-            return int.TryParse(entry[(equals + 1)..].Trim(), out var value) ? value : defaultValue;
+            return int.TryParse(entry[(equals + 1)..].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : defaultValue;
         }
 
         return defaultValue;

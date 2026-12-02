@@ -1,6 +1,6 @@
 # Format Integers with stackalloc
 
-`stackalloc` reserves a small block on the current thread's stack: no heap allocation, no GC work, and it disappears when the method returns. Combined with `Span<char>` it is the standard way to build short temporary text, and it is what the BCL itself does inside `int.ToString` and `TryFormat`. Interviewers ask about it to see whether you know the trade-offs: tiny sizes only (a stack overflow cannot be caught), and a `Span` over stack memory can never escape the method or be stored in a field or captured by a lambda.
+`stackalloc` reserves a small block on the current thread's stack: no heap allocation, no GC work, and it disappears when the method returns. Combined with `Span<char>` it is the standard way to build short temporary text, and the BCL uses stack buffers like this inside its number-formatting internals for format strings, and `TryFormat` lets callers pass their own (often `stackalloc`ed) span. Interviewers ask about it to see whether you know the trade-offs: tiny sizes only (a stack overflow cannot be caught), and a `Span` over stack memory can never escape the method or be stored in a field or captured by a lambda.
 
 Implement `FormatAll`, which converts each integer to its decimal string. Write the digits yourself into a `Span<char>` created with `stackalloc char[11]`, filling from the end backwards, and create the final `string` from the used part of the span.
 

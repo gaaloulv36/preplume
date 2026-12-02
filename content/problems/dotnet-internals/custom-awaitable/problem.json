@@ -11,7 +11,7 @@
     { "name": "single value", "args": [[5]], "expected": 10, "hidden": false },
     { "name": "negative values", "args": [[-1, -2]], "expected": -6, "hidden": true },
     { "name": "zeros", "args": [[0, 0, 0, 0]], "expected": 0, "hidden": true },
-    { "name": "large values", "args": [[1000000, 2000000]], "expected": 6000000, "hidden": true },
+    { "name": "large values", "args": [[1000000, 999999]], "expected": 3999998, "hidden": true },
     { "name": "twenty values", "args": [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]], "expected": 420, "hidden": true }
   ]
 }
