@@ -10,6 +10,17 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <WebDir>$(MSBuildProjectDirectory)\..\..\web\</WebDir>
   </PropertyGroup>
+
+  <!-- Release publish builds the Angular app and ships it as wwwroot. Skip with -p:SkipWebBuild=true. -->
+  <Target Name="BuildWeb" BeforeTargets="ComputeFilesToPublish;_ComputeResolvedCopyLocalPublishAssets" Condition="'$(Configuration)' == 'Release' And '$(SkipWebBuild)' != 'true'">
+    <Exec Command="npm ci" WorkingDirectory="$(WebDir)" />
+    <Exec Command="npx ng build" WorkingDirectory="$(WebDir)" />
+    <ItemGroup>
+      <WebDist Include="$(WebDir)dist\web\browser\**\*" />
+      <ResolvedFileToPublish Include="@(WebDist)" RelativePath="wwwroot\%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    </ItemGroup>
+  </Target>
 
 </Project>

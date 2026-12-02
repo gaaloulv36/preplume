@@ -53,6 +53,9 @@ _ = app.Services.GetRequiredService<ContentCatalog>();
 using (var scope = app.Services.CreateScope())
     scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureCreated();
 
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
 
 app.MapMatchEndpoints();
@@ -61,6 +64,10 @@ app.MapCardEndpoints();
 app.MapSessionEndpoints();
 app.MapProgressEndpoints();
 app.MapIlEndpoints();
+
+// Unknown API routes must 404 (never fall through to the SPA); everything else is a client route.
+app.MapFallback("/api/{**rest}", () => Results.NotFound());
+app.MapFallbackToFile("index.html");
 
 app.Run();
 

@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+**/node_modules/
+web/dist/
+web/.angular/
+src/InterviewPrep.Api/wwwroot/
+data/
+.git/
+.superpowers/
+.vs/
+docs/
+tests/
+Dockerfile
+.dockerignore
+*.md
