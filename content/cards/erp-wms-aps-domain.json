@@ -1,0 +1,74 @@
+[
+  {
+    "id": "dom-01",
+    "kind": "Concept",
+    "question": "What are ERP, WMS, MES and APS systems, and how do they work together?",
+    "answerMarkdown": "- **ERP (Enterprise Resource Planning)**: the company's backbone — master data (articles, customers, suppliers), sales and purchase orders, inventory valuation, finance, MRP. Examples: SAP, Infor, Alphaplan.\n- **WMS (Warehouse Management System)**: executes and optimises warehouse operations — goods receipt, putaway, storage locations, replenishment, picking, packing, shipping, inventory counts — at the level of bins, handling units and mobile devices.\n- **MES (Manufacturing Execution System)**: controls and records production on the shop floor — work orders, operations, machine and operator data, quality, traceability. It is fed by **machine data collection (MDE)**.\n- **APS (Advanced Planning and Scheduling)**: creates feasible production plans and schedules considering **finite capacity**, material availability, setup times and priorities.\n\nHow they interact (typical flow):\n1. ERP holds the customer order and runs MRP to create planned production and purchase orders.\n2. APS turns them into a realistic, capacity-aware schedule and sends dates back to ERP.\n3. MES executes the schedule and reports progress, quantities and machine states.\n4. WMS supplies materials to production and ships finished goods; stock movements flow back to ERP.\n\nThe integration points — master data ownership, order status, stock synchronisation — are where most project complexity lives.\n\n**Interview tip:** Draw the flow ERP → APS → MES/WMS → ERP; it shows you understand the whole value chain.",
+    "tags": [
+      "erp",
+      "wms",
+      "mes",
+      "aps"
+    ],
+    "difficulty": "Easy"
+  },
+  {
+    "id": "dom-02",
+    "kind": "Concept",
+    "question": "What does an APS system do that classic MRP in an ERP does not?",
+    "answerMarkdown": "Classic **MRP** (Material Requirements Planning) explodes the bill of materials and calculates **what** to make or buy and **when**, working backwards from due dates with fixed lead times. Its big simplification: **infinite capacity** — it assumes machines and people are always available. The result is often an infeasible plan that planners fix manually in spreadsheets.\n\n**APS** adds:\n- **Finite capacity scheduling**: operations are scheduled on specific machines/work centres with real availability (shifts, maintenance, existing load).\n- **Constraints**: setup times and sequence-dependent changeovers, alternative resources, tools, material availability, minimum/maximum batch sizes.\n- **Optimisation objectives**: on-time delivery, minimal setups, high utilisation, low inventory — often conflicting, so the planner chooses priorities.\n- **What-if simulation**: \"what happens if we accept this rush order or machine 3 breaks down?\"\n- **Fast re-planning** when reality changes, synchronised with ERP and shop-floor feedback.\n\nTechnical challenges of an APS product: **performance and scalability** of planning runs on large data sets, **synchronisation** with ERP systems (keeping orders, routings and stock consistent), and explainability — planners must trust and understand the schedule.\n\n**Interview tip:** \"MRP assumes infinite capacity; APS plans against real capacity\" is the one-sentence answer.",
+    "tags": [
+      "aps",
+      "mrp",
+      "scheduling"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "dom-03",
+    "kind": "Technical",
+    "question": "How does automatic replenishment work in a warehouse, and how would you implement it?",
+    "answerMarkdown": "**Replenishment** moves stock from reserve storage (or the supplier) to **picking locations** before they run empty, so pickers never face an empty bin — a major cause of out-of-stock incidents, delays and short picks.\n\nCommon rules:\n- **Min/max**: when a pick location falls below **min**, replenish up to **max** (respecting bin capacity and full handling units).\n- **Reorder point** (for purchasing): `ROP = average demand × lead time + safety stock`.\n- **Demand-driven**: replenish based on the open orders for the next wave/shift, not only the current level.\n\nImplementation outline:\n1. **Trigger** on events (stock movement booked, pick confirmed) for real-time reaction, plus a periodic sweep as a safety net.\n2. **Calculate** the need per location, considering stock already in transit and open replenishment tasks (avoid duplicates).\n3. **Create tasks** prioritised by urgency (time to empty), and choose the source (FIFO/FEFO by batch or expiry date).\n4. **Execute** on mobile devices; confirmations update stock.\n5. **Monitor**: out-of-stock incidents at pick faces, replenishment lead time, emergency replenishments.\n\n```csharp\nif (location.Available + location.InboundQty < location.Min && !HasOpenTask(location))\n    tasks.Add(ReplenishmentTask.Create(location, qty: location.Max - location.Available - location.InboundQty));\n```\n\n**Interview tip:** Mention counting in-transit stock and open tasks — forgetting it creates duplicate replenishments.",
+    "tags": [
+      "replenishment",
+      "inventory",
+      "warehouse"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "dom-04",
+    "kind": "Technical",
+    "question": "How do you design a reliable integration between your product and different customer ERP systems?",
+    "answerMarkdown": "Every customer runs a different ERP (SAP, Infor, Alphaplan, others), version and customisation, so design for variety and failure:\n\n1. **Canonical model + adapters**: your product speaks its own internal model; one adapter per ERP translates (anti-corruption layer). New ERPs mean new adapters, not core changes.\n2. **Clear ownership of data**: which system is the master for articles, customers, orders, stock? Never let both sides edit the same field without a rule.\n3. **Transport**: APIs (REST/OData, e.g. SAP OData services), files, message queues or database interfaces — chosen per customer, behind the adapter.\n4. **Reliability**:\n   - Idempotent processing (document numbers as natural keys), retries with backoff, dead-letter handling.\n   - An **outbox** for outgoing messages; persisted inbound messages for replay.\n   - **Delta synchronisation** with change timestamps/versions, plus periodic full reconciliation to repair drift.\n5. **Mapping and configuration**: units of measure, status codes, plant/warehouse codes configurable per customer rather than hard-coded.\n6. **Monitoring**: an integration dashboard showing message status, errors and sync lag, with the ability to correct and resend — so support can act without developers.\n7. **Performance**: batch large syncs, page through data, avoid chatty per-record calls.\n\n**Interview tip:** Mentioning reconciliation and a support-friendly error dashboard shows real integration experience.",
+    "tags": [
+      "erp-integration",
+      "synchronisation"
+    ],
+    "difficulty": "Hard"
+  },
+  {
+    "id": "dom-05",
+    "kind": "Concept",
+    "question": "What is machine data collection (MDE), and how can simulators or digital twins help?",
+    "answerMarkdown": "**Machine data collection (MDE — Maschinendatenerfassung)** captures data from production machines automatically: machine states (running, idle, setup, fault), piece counts, cycle times, scrap and alarms. Sources are PLCs and controllers, read via protocols such as **OPC UA**, **MQTT** or vendor interfaces, often through an edge gateway. The data feeds MES/APS for OEE (Overall Equipment Effectiveness), progress tracking and re-planning.\n\nA **digital twin** is a software model of a physical asset that mirrors or simulates its behaviour and data. In the MDE context, a **machine simulator** produces realistic data streams — state changes, counts, faults — exactly as a real machine would send them.\n\nBenefits of simulators:\n- **Development and testing** without access to real machines (which are in customer factories and cannot be stopped for tests).\n- **Reproducible scenarios**: faults, unusual sequences, high data rates for load testing.\n- **End-to-end integration** tests of the whole chain: machine → collection → platform → dashboards/planning.\n- **Sales demos**: show the product working with \"live\" machines at a trade fair or customer meeting.\n\nDesign points: configurable machine profiles (cycle times, fault probabilities), realistic timing, the same protocols and payloads as real devices, and controls to trigger scenarios on demand.\n\n**Interview tip:** Link simulators to both engineering (testing) and business (sales demos) value.",
+    "tags": [
+      "mde",
+      "digital-twin",
+      "simulation",
+      "iot"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "dom-06",
+    "kind": "Concept",
+    "question": "What order-picking strategies exist in a warehouse, and how do you choose between them?",
+    "answerMarkdown": "Picking is usually the most labour-intensive warehouse process, and walking is most of the picking time — so strategies aim to reduce travel:\n\n- **Single-order (discrete) picking**: one picker, one order at a time. Simple, low error rate, but lots of walking. Good for large orders.\n- **Batch picking**: pick several orders in one tour (multi-order cart with compartments), then sort. Fewer trips for many small orders (e-commerce).\n- **Zone picking**: each picker covers one zone; orders pass between zones (pick-and-pass) or are consolidated later. Good for large warehouses and specialised areas (cold storage, hazardous goods).\n- **Wave picking**: orders released in waves timed with carrier departures or production needs.\n- **Cluster/pick-to-tote** and **goods-to-person** (automated systems bring the bin to the picker).\n\nSupporting decisions:\n- **Slotting**: place fast movers (ABC analysis) near the dispatch area and at ergonomic heights.\n- **Route optimisation** within a tour (TSP heuristics, genetic algorithms).\n- **Replenishment** so pick faces never run empty.\n- Technology: mobile scanners, pick-by-light, pick-by-voice.\n\nChoose by order profile (lines per order, order volume), product range, layout and automation level — and measure picks per hour, travel distance and error rate.\n\n**Interview tip:** Mention that travel is ~50% of picking time — it justifies route optimisation work.",
+    "tags": [
+      "picking",
+      "warehouse-processes"
+    ],
+    "difficulty": "Medium"
+  }
+]

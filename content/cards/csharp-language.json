@@ -1,4 +1,111 @@
 [
-  { "id": "cs-value-vs-reference", "kind": "Concept", "question": "What is the difference between a value type and a reference type?", "answerMarkdown": "Value types hold their data directly; reference types hold a reference to a heap object.", "tags": ["types"], "difficulty": "Easy" },
-  { "id": "cs-async-await", "kind": "Technical", "question": "What does await do?", "answerMarkdown": "It suspends the method until the awaited task completes, without blocking the thread.", "tags": ["async"], "difficulty": "Medium" }
+  {
+    "id": "cs-01",
+    "kind": "Concept",
+    "question": "What is the difference between a value type and a reference type in C#?",
+    "answerMarkdown": "**Value types** (`struct`, `enum`, primitives like `int`, `bool`, `decimal`) hold their data directly. Assigning one copies the whole value, and each copy is independent.\n\n**Reference types** (`class`, `interface`, `delegate`, `string`, arrays, `record class`) live on the managed heap. A variable holds a *reference*, so assigning copies the reference and both variables point to the same object.\n\n```csharp\nvar p1 = new PointStruct(1, 2);\nvar p2 = p1;       // full copy\np2.X = 10;         // p1.X is still 1\n\nvar c1 = new PointClass(1, 2);\nvar c2 = c1;       // same object\nc2.X = 10;         // c1.X is now 10\n```\n\nConsequences:\n- Value types cannot be `null` unless wrapped in `Nullable<T>` (`int?`).\n- Converting a value type to `object` or an interface **boxes** it (heap allocation).\n- \"Value types live on the stack\" is only partly true: a struct field inside a class lives on the heap with its owner.\n\n**Interview tip:** Mention copy semantics first, then boxing, then correct the \"always on the stack\" myth.",
+    "tags": [
+      "types",
+      "memory"
+    ],
+    "difficulty": "Easy"
+  },
+  {
+    "id": "cs-02",
+    "kind": "Concept",
+    "question": "When would you use a `record`, a `record struct`, a `class` or a `struct`?",
+    "answerMarkdown": "- **`class`**: an entity with identity and mutable state that changes over time (an `Order` that moves through statuses). Reference equality by default.\n- **`record` (record class)**: immutable data with **value-based equality** — DTOs, messages, events, query results. The compiler generates `Equals`, `GetHashCode`, `ToString`, a copy constructor and `with` support.\n- **`struct`**: small (roughly ≤ 16 bytes), short-lived values where avoiding a heap allocation matters: coordinates, money amounts, keys in hot loops. Prefer `readonly struct` so the compiler can avoid defensive copies.\n- **`record struct`** (C# 10): a value type with generated value equality and `with`; use `readonly record struct` for immutability.\n\n```csharp\npublic record OrderPlaced(Guid OrderId, DateTime At);\nvar e2 = e1 with { At = DateTime.UtcNow };   // non-destructive copy\n\npublic readonly record struct Money(decimal Amount, string Currency);\n```\n\nWatch out: records with collection properties compare the *references* of those collections, not their contents.\n\n**Interview tip:** Tie the choice to identity vs value semantics, not to syntax.",
+    "tags": [
+      "records",
+      "types"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "cs-03",
+    "kind": "Technical",
+    "question": "Explain deferred execution in LINQ and the difference between `IEnumerable<T>` and `IQueryable<T>`.",
+    "answerMarkdown": "Most LINQ operators (`Where`, `Select`, `OrderBy`) are **deferred**: they build a pipeline that runs only when you enumerate it (`foreach`, `ToList()`, `Count()`, `First()`). Enumerating twice runs the query twice.\n\n```csharp\nvar query = orders.Where(o => o.Total > 100);  // nothing runs yet\nvar count = query.Count();                     // runs once\nvar list  = query.ToList();                    // runs again\n```\n\n- **`IEnumerable<T>`** uses `Func<T,bool>` delegates and executes **in memory** (LINQ to Objects).\n- **`IQueryable<T>`** uses `Expression<Func<T,bool>>` expression trees that a provider (EF Core) **translates to SQL**, so filtering happens in the database.\n\nThe classic bug: calling `AsEnumerable()` or `ToList()` too early, which pulls the whole table into memory and then filters it in C#.\n\nAlso be careful with multiple enumeration of an expensive `IEnumerable` and with closures over variables that change before the query runs.\n\n**Interview tip:** Say \"expression trees translated by a provider\" — that is the key phrase interviewers listen for.",
+    "tags": [
+      "linq",
+      "deferred-execution"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "cs-04",
+    "kind": "Concept",
+    "question": "What are nullable reference types and how do you adopt them in an existing codebase?",
+    "answerMarkdown": "Nullable reference types (C# 8) make the compiler track whether a reference can be `null`. With `<Nullable>enable</Nullable>`, `string` means \"never null\" and `string?` means \"may be null\". The compiler warns when you dereference a maybe-null value or assign `null` to a non-nullable one. It is **static analysis only** — there is no runtime check.\n\n```csharp\nstring? FindName(int id) => id == 1 ? \"Ana\" : null;\n\nvar name = FindName(2);\nConsole.WriteLine(name.Length);      // warning CS8602\nConsole.WriteLine(name?.Length ?? 0); // fine\n```\n\nUseful tools: the null-forgiving operator `!` (use rarely), attributes like `[NotNullWhen(true)]` and `[MaybeNull]`, and `ArgumentNullException.ThrowIfNull(arg)`.\n\nAdoption in a legacy codebase: enable it per project or per file (`#nullable enable`), start with leaf libraries and new code, treat the warnings as errors once a project is clean, and avoid hiding problems with `!`.\n\n**Interview tip:** Stress that it is compile-time only, so public APIs still need argument validation.",
+    "tags": [
+      "nullability"
+    ],
+    "difficulty": "Easy"
+  },
+  {
+    "id": "cs-05",
+    "kind": "Technical",
+    "question": "Show how modern pattern matching can simplify branching logic in C#.",
+    "answerMarkdown": "Pattern matching tests a value's shape and extracts data in one step. Switch expressions combine it into concise, exhaustive code:\n\n```csharp\ndecimal Shipping(Order o) => o switch\n{\n    { Total: >= 500 }                        => 0m,\n    { Country: \"DE\" or \"AT\", Weight: < 2 }   => 4.90m,\n    { Items.Count: 0 }                       => throw new InvalidOperationException(),\n    _                                        => 9.90m,\n};\n\nstring Describe(int[] values) => values switch\n{\n    []              => \"empty\",\n    [var single]    => $\"one: {single}\",\n    [var first, .., var last] => $\"{first}..{last}\",\n};\n```\n\nPattern kinds: type (`is Customer c`), constant, relational (`> 10`), logical (`and`, `or`, `not`), property (`{ Status: Active }`), extended property (`Items.Count`), positional (deconstruction) and **list patterns** (C# 11).\n\nThe compiler warns when a switch expression on an enum or closed hierarchy is not exhaustive, which catches missing cases when someone adds a new value.\n\n**Interview tip:** Mention `is not null` as the idiomatic null check — it cannot be fooled by an overloaded `==` operator.",
+    "tags": [
+      "pattern-matching"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "cs-06",
+    "kind": "Concept",
+    "question": "Explain generic constraints and covariance/contravariance in C#.",
+    "answerMarkdown": "**Constraints** restrict type arguments so the generic code can use their members: `where T : class`, `struct`, `notnull`, `unmanaged`, `new()`, a base class, an interface, or `where T : INumber<T>` (generic math, .NET 7). C# 13 added `allows ref struct` so `Span<T>`-like types can be type arguments.\n\n```csharp\nT Sum<T>(ReadOnlySpan<T> values) where T : INumber<T>\n{\n    T total = T.Zero;\n    foreach (var v in values) total += v;\n    return total;\n}\n```\n\n**Variance** applies only to generic **interfaces and delegates** with reference-type arguments:\n- **Covariance (`out T`)**: `IEnumerable<string>` can be used as `IEnumerable<object>` because `T` only comes *out*.\n- **Contravariance (`in T`)**: `IComparer<object>` or `Action<object>` can be used where `Action<string>` is expected because `T` only goes *in*.\n\n`List<T>` is invariant: `List<string>` is not a `List<object>`, otherwise you could add an `int` to a list of strings. Arrays are covariant for historical reasons, which is why `object[] a = new string[1]; a[0] = 1;` throws `ArrayTypeMismatchException` at runtime.\n\n**Interview tip:** Use the \"out = producer, in = consumer\" rule to explain it quickly.",
+    "tags": [
+      "generics",
+      "variance"
+    ],
+    "difficulty": "Hard"
+  },
+  {
+    "id": "cs-07",
+    "kind": "Technical",
+    "question": "What are delegates, events and closures, and what is a common closure pitfall?",
+    "answerMarkdown": "A **delegate** is a type-safe reference to a method (`Func<T,TResult>`, `Action<T>`, or a custom delegate type). An **event** wraps a delegate so outside code can only subscribe (`+=`) and unsubscribe (`-=`); only the owning class can raise it.\n\nA **closure** is a lambda that captures outer variables. The compiler hoists captured variables into a generated class, so they live as long as the lambda does — which also means a heap allocation.\n\n```csharp\nvar actions = new List<Action>();\nfor (var i = 0; i < 3; i++)\n{\n    actions.Add(() => Console.WriteLine(i)); // captures the variable, not the value\n}\nactions.ForEach(a => a()); // prints 3 3 3\n```\n\nA `for` loop has one `i` shared by all lambdas; copy it into a local inside the loop to fix it. Since C# 5, `foreach` gets a fresh variable per iteration, so it does not have this bug.\n\nOther pitfalls: subscribing to a long-lived publisher's event from a short-lived object causes memory leaks unless you unsubscribe; use `static` lambdas to guarantee nothing is captured on hot paths.\n\n**Interview tip:** Mention that closures allocate — it shows you think about performance.",
+    "tags": [
+      "delegates",
+      "closures",
+      "events"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "cs-08",
+    "kind": "Concept",
+    "question": "Which recent C# features (C# 12–14) do you use, and why?",
+    "answerMarkdown": "**C# 12 (.NET 8)**\n- **Primary constructors** for classes: `public class OrderService(IOrderRepository repo, ILogger<OrderService> log)` — less DI boilerplate.\n- **Collection expressions**: `int[] a = [1, 2, 3]; List<int> b = [..a, 4];`\n\n**C# 13 (.NET 9)**\n- **`params` collections**: `params ReadOnlySpan<int> values` avoids an array allocation.\n- **`System.Threading.Lock`**: a dedicated lock type; `lock (myLock)` uses its faster `EnterScope()`.\n- `ref struct` types can implement interfaces; the `allows ref struct` constraint.\n\n**C# 14 (.NET 10)**\n- **`field` keyword** in property accessors — validation without a hand-written backing field:\n```csharp\npublic string Name\n{\n    get;\n    set => field = value?.Trim() ?? throw new ArgumentNullException(nameof(value));\n}\n```\n- **Extension members**: inside a static class, `extension<T>(IEnumerable<T> source) { public bool IsEmpty => !source.Any(); }` — extension properties and static extensions.\n- **Null-conditional assignment**: `customer?.Address = newAddress;`\n- Implicit conversions between arrays, `Span<T>` and `ReadOnlySpan<T>`.\n\n**Interview tip:** Pick two or three you actually use and explain the problem each one solves, rather than listing everything.",
+    "tags": [
+      "modern-csharp",
+      "csharp-14"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "cs-09",
+    "kind": "Concept",
+    "question": "What is the difference between `const`, `static readonly`, `readonly`, `init` and `required`?",
+    "answerMarkdown": "- **`const`**: a compile-time constant (primitives and strings only). The value is **copied into calling assemblies**, so changing it in a library requires recompiling the consumers.\n- **`static readonly`**: set once at runtime (in the field initializer or static constructor); can hold any type, e.g. `static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);`. Prefer it for public \"constants\" that may change.\n- **`readonly` field**: assignable only in the declaration or constructor. Note: a `readonly` reference to a `List<T>` still allows changing the list's contents.\n- **`init` accessor**: the property can be set in an object initializer or `with` expression, then never again.\n- **`required` member** (C# 11): the caller *must* set it in the object initializer, or the code does not compile.\n\n```csharp\npublic class Customer\n{\n    public required string Name { get; init; }\n    public string? Email { get; init; }\n}\n\nvar c = new Customer { Name = \"Acme GmbH\" };   // Name is mandatory\n```\n\n**Interview tip:** The \"const is baked into the caller\" detail shows you understand versioning across assemblies.",
+    "tags": [
+      "immutability",
+      "keywords"
+    ],
+    "difficulty": "Easy"
+  },
+  {
+    "id": "cs-10",
+    "kind": "Technical",
+    "question": "What is the difference between `==` and `Equals`, and what is the contract between `Equals` and `GetHashCode`?",
+    "answerMarkdown": "- For **reference types**, `==` compares references unless the type overloads it (`string` does, and so do records). `Equals` is virtual and can be overridden to compare values.\n- For **value types**, the default `ValueType.Equals` compares fields, using reflection in some cases — slow. Implement `IEquatable<T>` on structs to avoid that and to avoid boxing.\n\n**Contract:** if `a.Equals(b)` is true, then `a.GetHashCode() == b.GetHashCode()` must be true. The reverse is not required (collisions are allowed). Break it and `Dictionary`/`HashSet` lookups silently fail.\n\n```csharp\npublic sealed class Sku : IEquatable<Sku>\n{\n    public string Code { get; }\n    public Sku(string code) => Code = code;\n    public bool Equals(Sku? other) => other is not null && Code == other.Code;\n    public override bool Equals(object? obj) => Equals(obj as Sku);\n    public override int GetHashCode() => Code.GetHashCode();\n}\n```\n\nRules of thumb: hash only immutable fields (a key that changes after insertion is lost in the dictionary), use `HashCode.Combine(a, b)` for several fields, and consider a `record` which generates all of this for you.\n\n**Interview tip:** Mention the \"mutable key in a dictionary\" bug — interviewers love it.",
+    "tags": [
+      "equality",
+      "hashing"
+    ],
+    "difficulty": "Medium"
+  }
 ]

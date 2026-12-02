@@ -1,0 +1,92 @@
+[
+  {
+    "id": "sql-01",
+    "kind": "Concept",
+    "question": "What is the difference between a clustered and a nonclustered index, and what is a covering index?",
+    "answerMarkdown": "- **Clustered index**: defines the **physical order** of the table's rows; the leaf level *is* the data. Only **one** per table — in SQL Server usually the primary key. A good clustering key is narrow, unique, static and ever-increasing (e.g. `INT IDENTITY`, sequential GUID), which avoids page splits.\n- **Nonclustered index**: a separate B-tree with the key columns plus a **row locator** (the clustering key). A lookup that needs more columns than the index has performs a **key lookup** back into the clustered index — expensive when it happens for many rows.\n- **Covering index**: contains every column the query needs, so no lookup is necessary. Add non-key columns with `INCLUDE`:\n\n```sql\nCREATE NONCLUSTERED INDEX IX_StockMovement_Sku_Date\nON dbo.StockMovement (Sku, MovementDate)\nINCLUDE (Quantity, LocationId)\nWHERE IsCancelled = 0;          -- filtered index: smaller, cheaper to maintain\n```\n\nIndex design follows the queries: equality columns first, then range columns; consider selectivity. Trade-off: each index speeds reads but slows `INSERT/UPDATE/DELETE` and uses storage, so remove unused indexes (check `sys.dm_db_index_usage_stats`).\n\nPostgreSQL note: tables are heaps; there is no persistent clustered index (`CLUSTER` is one-off), but `INCLUDE` and partial indexes exist.\n\n**Interview tip:** Mention key lookups in the execution plan — it shows you have tuned real queries.",
+    "tags": [
+      "indexes",
+      "sql-server"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "sql-02",
+    "kind": "Technical",
+    "question": "What is SARGability, and what do you look for in an execution plan?",
+    "answerMarkdown": "A predicate is **SARGable** (Search ARGument-able) when the optimizer can use an index **seek** for it. Wrapping the column in a function or calculation usually forces a **scan**:\n\n```sql\n-- Not SARGable: function on the column\nWHERE YEAR(OrderDate) = 2026\nWHERE CAST(Sku AS INT) = 4711           -- also implicit conversions!\nWHERE Name LIKE '%bolt'\n\n-- SARGable rewrites\nWHERE OrderDate >= '2026-01-01' AND OrderDate < '2027-01-01'\nWHERE Sku = '4711'                       -- match the column's data type\nWHERE Name LIKE 'bolt%'\n```\n\nImplicit conversions are a classic: comparing a `VARCHAR` column with an `NVARCHAR` parameter (the default for .NET strings) can turn a seek into a scan.\n\nWhat I check in the **actual** execution plan:\n- **Scans** on large tables where a seek is expected.\n- **Key lookups** executed thousands of times → covering index.\n- **Estimated vs actual rows** far apart → stale statistics or parameter sniffing.\n- Expensive **sorts**, **hash spills** to tempdb, and warnings (yellow triangle: implicit conversion, missing index).\n- Then measure with `SET STATISTICS IO, TIME ON` — logical reads are the key metric.\n\n**Interview tip:** Give the `NVARCHAR` vs `VARCHAR` implicit conversion example — it is common in .NET apps.",
+    "tags": [
+      "execution-plans",
+      "sargability"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "sql-03",
+    "kind": "Concept",
+    "question": "Explain transaction isolation levels and how you would deal with deadlocks in SQL Server.",
+    "answerMarkdown": "Isolation levels trade consistency against concurrency:\n- **Read Uncommitted** (`NOLOCK`): dirty reads — may read data that is rolled back, or rows twice/never. Avoid for business logic.\n- **Read Committed** (SQL Server default): no dirty reads; with locking, readers and writers block each other.\n- **Read Committed Snapshot (RCSI)**: readers see the last committed version from the version store in tempdb; **readers do not block writers**. Often the best default for OLTP apps (default in Azure SQL Database).\n- **Repeatable Read**: rows read cannot change until commit; phantoms still possible.\n- **Snapshot**: a consistent view as of the transaction start; update conflicts raise an error.\n- **Serializable**: as if transactions ran one after another; range locks, most blocking.\n\n**Deadlock**: two transactions each hold a lock the other needs; SQL Server kills one as the victim (error **1205**).\n\nHandling:\n1. **Retry** the victim transaction (EF Core's `EnableRetryOnFailure` covers transient errors).\n2. Access tables **in a consistent order** in all code paths.\n3. Keep transactions **short** — no user input or HTTP calls inside them.\n4. Add proper indexes so fewer rows are locked/scanned.\n5. Consider RCSI to remove reader/writer blocking.\n6. Analyse the deadlock graph from the `system_health` Extended Events session.\n\n**Interview tip:** Mention both prevention (ordering, short transactions, indexes) and handling (retry).",
+    "tags": [
+      "transactions",
+      "isolation",
+      "locking"
+    ],
+    "difficulty": "Hard"
+  },
+  {
+    "id": "sql-04",
+    "kind": "Technical",
+    "question": "Explain the main join types and give an example of a window function.",
+    "answerMarkdown": "- **INNER JOIN**: only matching rows from both sides.\n- **LEFT (OUTER) JOIN**: all rows from the left, matches from the right or `NULL`. Classic use: \"products with no stock movements\" → `LEFT JOIN ... WHERE m.Id IS NULL`.\n- **RIGHT / FULL OUTER JOIN**: all rows from the right / from both sides.\n- **CROSS JOIN**: Cartesian product.\n- **CROSS APPLY / OUTER APPLY** (SQL Server; `LATERAL` in PostgreSQL): join each row to a table-valued expression — e.g. \"top 3 orders per customer\".\n\n**Window functions** compute over a set of related rows **without collapsing them** (unlike `GROUP BY`):\n\n```sql\n-- Latest stock count per SKU and location\nSELECT Sku, LocationId, Quantity, CountedAt\nFROM (\n    SELECT *,\n           ROW_NUMBER() OVER (PARTITION BY Sku, LocationId ORDER BY CountedAt DESC) AS rn\n    FROM dbo.StockCount\n) x\nWHERE rn = 1;\n\n-- Running total of movements per SKU\nSELECT Sku, MovementDate, Quantity,\n       SUM(Quantity) OVER (PARTITION BY Sku ORDER BY MovementDate\n                           ROWS UNBOUNDED PRECEDING) AS RunningStock\nFROM dbo.StockMovement;\n```\n\nOther useful ones: `RANK`, `DENSE_RANK`, `LAG`/`LEAD` (compare with the previous row), `NTILE`.\n\n**Interview tip:** \"Latest row per group\" with `ROW_NUMBER` is the most common live-coding SQL question.",
+    "tags": [
+      "joins",
+      "window-functions"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "sql-05",
+    "kind": "Technical",
+    "question": "What is parameter sniffing and how do you fix it?",
+    "answerMarkdown": "SQL Server compiles a parameterized query or stored procedure **once**, optimizing the plan for the **parameter values of the first call**, and caches it. If data is skewed, that plan can be terrible for other values.\n\nExample: `WHERE CustomerId = @id`. The first call is for a small customer with 10 orders → plan uses an index seek + key lookups. The next call is for a huge customer with 2 million orders → the same seek/lookup plan does millions of lookups, where a scan would have been far cheaper. Symptoms: \"the query is sometimes fast, sometimes very slow\", or \"it got slow after a restart\".\n\nFixes, from targeted to broad:\n- `OPTION (RECOMPILE)` on the statement — a fresh plan per execution; good for infrequent, expensive reports.\n- `OPTION (OPTIMIZE FOR (@id UNKNOWN))` or a specific value — plan for average density.\n- Better indexing (a covering index makes one plan good for all values).\n- Split code paths for very different workloads.\n- **Query Store**: find regressed queries and **force** a known good plan; SQL Server 2022 adds Parameter Sensitive Plan optimization that caches multiple plans per query.\n\nDo not fix it by converting to dynamic SQL with concatenated values — that brings SQL injection risk and plan-cache bloat.\n\n**Interview tip:** Describe the symptom (\"sometimes slow\") — interviewers want to see you recognise it.",
+    "tags": [
+      "parameter-sniffing",
+      "plan-cache"
+    ],
+    "difficulty": "Hard"
+  },
+  {
+    "id": "sql-06",
+    "kind": "Concept",
+    "question": "What is normalization, and when would you denormalize?",
+    "answerMarkdown": "**Normalization** organizes tables to remove redundancy and update anomalies:\n- **1NF**: atomic values, no repeating groups (no `Sku1, Sku2, Sku3` columns).\n- **2NF**: every non-key column depends on the **whole** key (matters with composite keys).\n- **3NF**: non-key columns depend **only on the key**, not on other non-key columns (store `CustomerId` on the order, not the customer's address).\n\nBenefits: one place to update each fact, smaller rows, strong integrity through foreign keys. Most OLTP systems such as ERP and WMS databases aim for 3NF.\n\n**Denormalize deliberately** when reads dominate and joins become the bottleneck:\n- Reporting and analytics (star schemas in a data warehouse).\n- Read models in CQRS, cached projections.\n- Storing **historical snapshots**: an order line should keep the *price at the time of sale*, not join to the current price — that is correct modelling, not just optimization.\n- Precomputed aggregates (e.g. current stock per location) maintained by triggers, indexed views or application logic.\n\nThe cost: redundant data must be kept consistent, so document which source is authoritative and how copies are updated.\n\n**Interview tip:** The \"price at time of sale\" example shows you understand that some duplication is business-correct.",
+    "tags": [
+      "normalization",
+      "design"
+    ],
+    "difficulty": "Easy"
+  },
+  {
+    "id": "sql-07",
+    "kind": "Technical",
+    "question": "A query in production became slow. Walk me through how you would optimize it.",
+    "answerMarkdown": "1. **Reproduce and measure**: capture the exact query and parameters (Query Store, Extended Events, APM traces). Get the **actual execution plan** and `SET STATISTICS IO, TIME ON` — logical reads are the baseline metric.\n2. **Check what changed**: data volume, new deployment, statistics, plan change (Query Store shows plan regressions), blocking (`sys.dm_exec_requests`, `sp_WhoIsActive`).\n3. **Read the plan**: scans vs seeks, key lookups, estimated vs actual rows, sorts/spills, implicit conversions.\n4. **Fix the cause**, typically in this order:\n   - make predicates SARGable and data types match;\n   - add or adjust an index (covering, filtered), and remove redundant ones;\n   - update statistics; handle parameter sniffing;\n   - rewrite the query: fetch only needed columns, avoid row-by-row cursors/scalar UDFs, split complex queries, use set-based logic;\n   - fix the application: N+1 queries from the ORM, missing pagination, chatty calls.\n5. **Verify** with the same measurement, then **monitor** after deployment.\n\n```sql\nSELECT TOP 20 qs.total_logical_reads / qs.execution_count AS avg_reads, st.text\nFROM sys.dm_exec_query_stats qs\nCROSS APPLY sys.dm_exec_sql_text(qs.sql_handle) st\nORDER BY avg_reads DESC;\n```\n\n**Interview tip:** Tell it as a story from your SQL Server optimization work: measure → hypothesis → change → verify.",
+    "tags": [
+      "performance",
+      "troubleshooting"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "sql-08",
+    "kind": "Concept",
+    "question": "What are the main differences between SQL Server and PostgreSQL that matter to a .NET developer?",
+    "answerMarkdown": "| Area | SQL Server | PostgreSQL |\n|---|---|---|\n| Licensing | Commercial (free Express/Developer editions) | Open source |\n| Concurrency | Locking by default; RCSI/snapshot optional | **MVCC** by default — readers never block writers; needs `VACUUM` (autovacuum) |\n| Clustered index | Yes, table ordered by it | Heap tables; no persistent clustering |\n| Identifiers | Case-insensitive by default (collation) | Unquoted names folded to lowercase; `\"Quoted\"` names are case-sensitive |\n| String compare | Collation usually case-insensitive | Case-sensitive (`ILIKE`, `citext` for insensitive) |\n| Auto IDs | `IDENTITY`, `SEQUENCE` | `GENERATED ... AS IDENTITY`, `SEQUENCE` |\n| Paging | `OFFSET/FETCH`, `TOP` | `LIMIT/OFFSET` |\n| Special types | `rowversion`, `hierarchyid`, temporal tables | `jsonb` with GIN indexes, arrays, ranges, rich extensions (`pgvector`, PostGIS) |\n| Upsert | `MERGE` | `INSERT ... ON CONFLICT` |\n\nFor .NET: EF Core abstracts most differences (`UseSqlServer` vs `UseNpgsql` with the Npgsql provider), but raw SQL, case sensitivity, naming conventions (snake_case), concurrency tokens (`rowversion` vs PostgreSQL's `xmin`) and date/time types (`timestamptz` requires UTC `DateTime`) need attention when migrating.\n\n**Interview tip:** Mention MVCC and case sensitivity — they cause the most surprises in migrations.",
+    "tags": [
+      "postgresql",
+      "sql-server",
+      "comparison"
+    ],
+    "difficulty": "Medium"
+  }
+]

@@ -1,0 +1,81 @@
+[
+  {
+    "id": "solid-01",
+    "kind": "Concept",
+    "question": "What are the SOLID principles? Give a one-line explanation of each.",
+    "answerMarkdown": "- **S — Single Responsibility**: a class should have **one reason to change** — one actor or concern it serves. A `ReplenishmentCalculator` should not also send emails and write CSV files.\n- **O — Open/Closed**: open for **extension**, closed for **modification**. Add new behaviour (a new carrier, a new picking strategy) by adding a class, not by editing a growing `switch`.\n- **L — Liskov Substitution**: a subtype must be usable wherever its base type is expected **without surprising the caller** — same contracts, no stronger preconditions, no new exceptions.\n- **I — Interface Segregation**: clients should not depend on methods they do not use. Prefer small, role-specific interfaces (`IStockReader`, `IStockWriter`) over one fat `IStockService`.\n- **D — Dependency Inversion**: high-level policy should depend on **abstractions**, not on low-level details; the details implement the abstractions (the domain defines `IErpGateway`, infrastructure implements it).\n\nThey are guidelines for **managing change**, not laws. Over-applying them produces lots of tiny interfaces and indirection; the goal is code that is easy to change in the ways your product actually changes.\n\nIn code reviews, SOLID gives a shared vocabulary: \"this class has three reasons to change\" is more actionable than \"this feels messy\".\n\n**Interview tip:** Have one concrete example ready for each letter, ideally from your own domain.",
+    "tags": [
+      "solid",
+      "principles"
+    ],
+    "difficulty": "Easy"
+  },
+  {
+    "id": "solid-02",
+    "kind": "Technical",
+    "question": "Show how you would refactor a growing `switch` statement to follow the Open/Closed Principle.",
+    "answerMarkdown": "Before — every new carrier means editing this method (risk of breaking others):\n\n```csharp\npublic decimal ShippingCost(Shipment s) => s.Carrier switch\n{\n    \"DHL\" => 4.99m + s.WeightKg * 0.5m,\n    \"UPS\" => 6.50m + s.WeightKg * 0.4m,\n    _ => throw new NotSupportedException(s.Carrier),\n};\n```\n\nAfter — each carrier is a **strategy**; new carriers are added by registering a new class:\n\n```csharp\npublic interface IShippingRate\n{\n    string Carrier { get; }\n    decimal Calculate(Shipment s);\n}\n\npublic sealed class DhlRate : IShippingRate\n{\n    public string Carrier => \"DHL\";\n    public decimal Calculate(Shipment s) => 4.99m + s.WeightKg * 0.5m;\n}\n\npublic sealed class ShippingCalculator(IEnumerable<IShippingRate> rates)\n{\n    private readonly Dictionary<string, IShippingRate> _byCarrier = rates.ToDictionary(r => r.Carrier);\n\n    public decimal Cost(Shipment s) =>\n        _byCarrier.TryGetValue(s.Carrier, out var rate) ? rate.Calculate(s)\n            : throw new NotSupportedException(s.Carrier);\n}\n\n// builder.Services.AddSingleton<IShippingRate, DhlRate>(); ...\n```\n\nThis also improves **SRP** (each class has one carrier's rules) and testability (test each rate alone).\n\nWhen *not* to do it: a switch over a closed, stable set (e.g. enum to display text) is perfectly fine. Refactor when the cases keep growing or carry real logic.\n\n**Interview tip:** Mention when you would *not* apply the pattern — it shows judgement.",
+    "tags": [
+      "srp",
+      "ocp",
+      "strategy"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "solid-03",
+    "kind": "Concept",
+    "question": "Give an example of a Liskov Substitution Principle violation and how to fix it.",
+    "answerMarkdown": "LSP: code written against a base type must keep working with **any** subtype, without knowing which one it got.\n\nClassic violation — a read-only collection that inherits a writable contract:\n\n```csharp\npublic class StockRepository\n{\n    public virtual void Save(StockItem item) { /* writes to DB */ }\n}\n\npublic class ArchivedStockRepository : StockRepository\n{\n    public override void Save(StockItem item) =>\n        throw new NotSupportedException(\"Archive is read-only\");   // surprise!\n}\n```\n\nAny caller using `StockRepository` can now crash at runtime. The same happens in .NET itself: `ReadOnlyCollection<T>` implements `ICollection<T>.Add` by throwing.\n\nOther violation signs:\n- Overrides that **strengthen preconditions** (reject inputs the base accepted) or **weaken postconditions**.\n- `if (x is SpecialType)` checks in client code.\n- Empty overrides that silently do nothing.\n\nFixes:\n- **Segregate interfaces**: `IStockReader` and `IStockWriter`; the archive implements only the reader.\n- Prefer **composition over inheritance**; inherit only for true \"is-substitutable-for\" relationships.\n- Design by contract: document and test the base contract, then run the same tests against every implementation (contract tests).\n\n**Interview tip:** The \"throws NotSupportedException in an override\" example is instantly recognisable.",
+    "tags": [
+      "liskov",
+      "inheritance"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "solid-04",
+    "kind": "Concept",
+    "question": "What is the difference between Dependency Inversion, Dependency Injection and Inversion of Control?",
+    "answerMarkdown": "- **Dependency Inversion Principle (DIP)** — a *design principle*: high-level modules and low-level modules both depend on **abstractions**, and the abstraction is owned by the high-level side. The replenishment logic defines `ISupplierOrderGateway`; the ERP integration implements it.\n- **Dependency Injection (DI)** — a *technique*: an object receives its dependencies from outside (usually through the constructor) instead of creating them with `new`.\n- **Inversion of Control (IoC)** — a broader *idea*: a framework calls your code rather than your code controlling the flow (\"Don't call us, we'll call you\"). A DI container, ASP.NET Core middleware and event handlers are all forms of IoC.\n\n```csharp\n// DIP + DI: the policy depends on an abstraction and receives it via the constructor\npublic sealed class ReplenishmentService(ISupplierOrderGateway gateway, TimeProvider clock)\n{\n    public Task OrderAsync(Sku sku, int qty, CancellationToken ct) =>\n        gateway.PlaceAsync(new SupplierOrder(sku, qty, clock.GetUtcNow()), ct);\n}\n\n// composition root\nbuilder.Services.AddScoped<ISupplierOrderGateway, ErpSupplierOrderGateway>();\nbuilder.Services.AddSingleton(TimeProvider.System);\n```\n\nYou can use DI without DIP (injecting concrete classes), and apply DIP without a container (manual wiring). The container is just a convenience.\n\n**Interview tip:** Distinguish principle vs technique vs general idea in one sentence each.",
+    "tags": [
+      "dependency-inversion",
+      "di",
+      "ioc"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "solid-05",
+    "kind": "Technical",
+    "question": "Which design patterns do you use most often in .NET applications?",
+    "answerMarkdown": "Grouped by purpose, with typical .NET usage:\n\n**Creational**\n- **Factory / Factory Method**: create the right implementation from data (`IPickingStrategyFactory.For(order)`); `IHttpClientFactory`.\n- **Builder**: step-by-step construction — `WebApplication.CreateBuilder`, `StringBuilder`, test data builders.\n- **Singleton**: via DI lifetime (`AddSingleton`), not a static `Instance` property.\n\n**Structural**\n- **Adapter**: wrap an external ERP/SAP API behind your own interface (anti-corruption layer).\n- **Decorator**: add caching, logging or retries around a service without changing it.\n- **Facade**: a simple API over a complex subsystem.\n\n**Behavioral**\n- **Strategy**: interchangeable algorithms (pricing, routing, picking strategies).\n- **Observer**: C# events, `IObservable<T>`, domain events.\n- **Mediator**: in-process request/handler dispatch.\n- **Chain of Responsibility**: ASP.NET Core middleware, validation pipelines.\n- **Template Method**: `BackgroundService.ExecuteAsync`.\n\n**Enterprise**: Repository, Unit of Work (`DbContext`), Options pattern, Outbox, Result type.\n\n```csharp\npublic interface IPickingStrategy { IReadOnlyList<PickTask> Plan(Order order); }\n```\n\nPatterns are a vocabulary, not a goal: introduce one when it solves a concrete problem, such as frequent changes in one dimension.\n\n**Interview tip:** For each pattern you name, have one real example ready — that's what separates memorisation from experience.",
+    "tags": [
+      "design-patterns",
+      "overview"
+    ],
+    "difficulty": "Easy"
+  },
+  {
+    "id": "solid-06",
+    "kind": "Technical",
+    "question": "How do you implement the Decorator pattern with dependency injection in .NET?",
+    "answerMarkdown": "A **decorator** implements the same interface as the object it wraps and adds behaviour — caching, logging, retries, metrics — without modifying the original class (Open/Closed, SRP).\n\n```csharp\npublic interface IStockQuery\n{\n    Task<int> GetAvailableAsync(string sku, CancellationToken ct);\n}\n\npublic sealed class SqlStockQuery(AppDbContext db) : IStockQuery\n{\n    public Task<int> GetAvailableAsync(string sku, CancellationToken ct) =>\n        db.Stock.Where(s => s.Sku == sku).SumAsync(s => s.Quantity, ct);\n}\n\npublic sealed class CachedStockQuery(IStockQuery inner, HybridCache cache) : IStockQuery\n{\n    public async Task<int> GetAvailableAsync(string sku, CancellationToken ct) =>\n        await cache.GetOrCreateAsync($\"stock:{sku}\",\n            async token => await inner.GetAvailableAsync(sku, token),\n            new HybridCacheEntryOptions { Expiration = TimeSpan.FromSeconds(30) },\n            cancellationToken: ct);\n}\n```\n\nRegistration — the built-in container has no `Decorate` method, so either wire it manually or use **Scrutor**:\n\n```csharp\nbuilder.Services.AddScoped<SqlStockQuery>();\nbuilder.Services.AddScoped<IStockQuery>(sp =>\n    new CachedStockQuery(sp.GetRequiredService<SqlStockQuery>(), sp.GetRequiredService<HybridCache>()));\n\n// or with Scrutor:\n// services.AddScoped<IStockQuery, SqlStockQuery>(); services.Decorate<IStockQuery, CachedStockQuery>();\n```\n\nDecorators compose: logging → caching → retry → real implementation, each testable in isolation.\n\n**Interview tip:** Mention that `HttpClient` delegating handlers and middleware are the same idea.",
+    "tags": [
+      "decorator",
+      "cross-cutting"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "solid-07",
+    "kind": "Concept",
+    "question": "What do you look for when you review someone's code?",
+    "answerMarkdown": "I review in order of impact:\n\n1. **Correctness**: does it do what the ticket/customer specification asks? Edge cases (empty lists, nulls, time zones, concurrency, partial failures), error handling, and transactions.\n2. **Design**: does it fit the architecture and layering? Responsibilities clear (SRP)? Is the change in the right place, or does it add another special case to a growing `switch`?\n3. **Readability**: intention-revealing names, small functions, no clever code, comments that explain *why*.\n4. **Tests**: are the important behaviours covered, and do the tests fail for the right reason?\n5. **Performance and security**: N+1 queries, missing indexes, unbounded loops or result sets, SQL injection, secrets in code, input validation.\n6. **Operability**: logging with useful context, metrics, configuration, backward-compatible migrations.\n\nHow I give feedback:\n- Ask questions rather than issue orders (\"What happens if the ERP returns an empty list?\").\n- Separate **blocking** issues from **nits**; automate style with analyzers, `.editorconfig` and SonarQube so humans discuss design, not formatting.\n- Keep PRs small, review promptly, and praise good solutions.\n- Treat reviews as **mentoring**, especially for newer engineers — explain the principle behind a suggestion.\n\n**Interview tip:** Link it to your experience leading code reviews around Clean Code, SOLID and design patterns.",
+    "tags": [
+      "code-review",
+      "clean-code"
+    ],
+    "difficulty": "Medium"
+  }
+]

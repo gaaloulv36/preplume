@@ -1,0 +1,72 @@
+[
+  {
+    "id": "arch-01",
+    "kind": "Concept",
+    "question": "Explain Clean Architecture and its dependency rule.",
+    "answerMarkdown": "Clean Architecture organises code in concentric layers, with **dependencies pointing only inward**, towards the business core:\n\n1. **Domain** (centre): entities, value objects, domain services, domain events. Pure C#, no references to EF Core, ASP.NET or other frameworks.\n2. **Application**: use cases (commands/queries, handlers), orchestration, and **interfaces** for what it needs from the outside (`IOrderRepository`, `IErpGateway`, `IClock`).\n3. **Infrastructure**: implementations of those interfaces — EF Core `DbContext`, HTTP clients for the ERP, message brokers, file storage.\n4. **Presentation / API**: ASP.NET Core endpoints, mapping HTTP to use cases; also the **composition root** that wires DI.\n\n```\nApi ──► Application ──► Domain\nInfrastructure ──► Application (implements its interfaces)\n```\n\nThe **dependency rule** is enforced through **dependency inversion**: the application defines `IErpGateway`; infrastructure implements it. The core can therefore be unit-tested without a database and survives framework or vendor changes.\n\nEnforce boundaries with separate projects and architecture tests (e.g. NetArchTest) so nobody references `Infrastructure` from `Domain`.\n\nTrade-offs: more projects, interfaces and mapping. For small CRUD services, a simpler vertical-slice structure is often better.\n\n**Interview tip:** Explain the \"why\" — testable core, replaceable details — not just the layer names.",
+    "tags": [
+      "clean-architecture",
+      "layers"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "arch-02",
+    "kind": "Concept",
+    "question": "What are entities, value objects and aggregates in Domain-Driven Design?",
+    "answerMarkdown": "- **Entity**: has an **identity** that stays the same while its attributes change — an `Order`, a `StorageLocation`. Two entities are equal if their IDs are equal.\n- **Value object**: defined only by its **values**, immutable, with no identity — `Money`, `Quantity`, `Address`, `Sku`. Equal if all values are equal. Great for embedding validation and behaviour: a `Quantity` can never be negative.\n- **Aggregate**: a cluster of entities and value objects treated as **one consistency boundary**, with a single **aggregate root** as the only entry point. All invariants inside it are enforced in one transaction.\n\n```csharp\npublic sealed class Order                     // aggregate root\n{\n    private readonly List<OrderLine> _lines = [];\n    public IReadOnlyList<OrderLine> Lines => _lines;\n    public OrderStatus Status { get; private set; }\n\n    public void AddLine(Sku sku, Quantity qty)\n    {\n        if (Status != OrderStatus.Draft) throw new DomainException(\"Order is locked\");\n        _lines.Add(new OrderLine(sku, qty));\n    }\n}\n\npublic readonly record struct Quantity\n{\n    public int Value { get; }\n    public Quantity(int value) => Value = value >= 0 ? value : throw new ArgumentOutOfRangeException(nameof(value));\n}\n```\n\nAggregate design rules: keep aggregates **small**, reference other aggregates **by ID** only, modify one aggregate per transaction, and use domain events for eventual consistency between aggregates.\n\n**Interview tip:** The \"aggregate = consistency boundary\" definition is what interviewers listen for.",
+    "tags": [
+      "ddd",
+      "entities",
+      "value-objects",
+      "aggregates"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "arch-03",
+    "kind": "Concept",
+    "question": "What is a bounded context, and how do contexts relate to each other?",
+    "answerMarkdown": "A **bounded context** is a boundary inside which a domain model and its **ubiquitous language** are consistent. The same word can mean different things in different contexts:\n\n- In **Sales**, a \"Product\" has prices, descriptions and discounts.\n- In the **Warehouse (WMS)**, a \"Product\" has dimensions, weight, storage locations and stock levels.\n- In **Planning (APS)**, it has routings, work centres and lead times.\n\nForcing one shared `Product` class for all of them creates a bloated model that every team fights over. Instead, each context owns its own model and they communicate through explicit contracts.\n\n**Context mapping** describes the relationships:\n- **Customer/Supplier**: the downstream team's needs influence the upstream API.\n- **Conformist**: downstream simply accepts the upstream model (common with large ERPs like SAP).\n- **Anti-Corruption Layer (ACL)**: downstream translates the upstream model into its own, protecting its domain from external concepts and naming — essential when integrating legacy ERP systems.\n- **Shared Kernel**: a small, jointly owned shared model (use sparingly).\n- **Published Language**: a well-documented exchange format (events, OData, standard schemas).\n\nBounded contexts are also natural candidates for module or microservice boundaries.\n\n**Interview tip:** Use a concrete example where one term differs between contexts — it makes the concept click.",
+    "tags": [
+      "ddd",
+      "bounded-context",
+      "strategic-design"
+    ],
+    "difficulty": "Hard"
+  },
+  {
+    "id": "arch-04",
+    "kind": "Technical",
+    "question": "What is the difference between domain events and integration events?",
+    "answerMarkdown": "- **Domain event**: something meaningful that happened **inside** a bounded context (`StockFellBelowMinimum`, `OrderReleased`). Raised by an aggregate, handled **in-process**, often within the same transaction or right after `SaveChanges`. It decouples side effects inside the service.\n- **Integration event**: a message published **to other services/contexts** via a broker (MQTT, RabbitMQ, Azure Service Bus). It is a public contract — versioned, serializable, with only the data others need. Delivery is asynchronous and at-least-once.\n\n```csharp\npublic sealed class StockItem : Entity\n{\n    public void Remove(int qty)\n    {\n        Quantity -= qty;\n        if (Quantity < ReorderPoint)\n            Raise(new StockFellBelowReorderPoint(Id, Quantity));   // domain event\n    }\n}\n\n// Handler in the same service: creates a replenishment task, and writes an\n// integration event \"ReplenishmentRequested\" to the outbox table in the same transaction.\n```\n\nKey design points:\n- Collect domain events on the aggregate and **dispatch them on save** (e.g. an EF Core `SaveChanges` interceptor).\n- Never publish integration events directly to a broker inside a DB transaction — use the **transactional outbox** so the event is sent if and only if the change commits.\n- Consumers of integration events must be **idempotent**.\n\n**Interview tip:** The outbox pattern is the expected follow-up — mention it proactively.",
+    "tags": [
+      "domain-events",
+      "integration-events"
+    ],
+    "difficulty": "Hard"
+  },
+  {
+    "id": "arch-05",
+    "kind": "Concept",
+    "question": "What is CQRS, and when is it worth it?",
+    "answerMarkdown": "**CQRS** (Command Query Responsibility Segregation) separates **writes (commands)** from **reads (queries)**:\n- **Commands** (`ReleaseOrder`, `BookStockMovement`) go through the domain model, enforce invariants and change state. They return little or nothing.\n- **Queries** read data optimised for the screen — projections, raw SQL, Dapper, read models — without loading full aggregates.\n\n```csharp\npublic sealed record GetOpenOrdersQuery(int WarehouseId);\n\npublic sealed class GetOpenOrdersHandler(AppDbContext db)\n{\n    public Task<List<OrderRowDto>> Handle(GetOpenOrdersQuery q, CancellationToken ct) =>\n        db.Orders.AsNoTracking()\n            .Where(o => o.WarehouseId == q.WarehouseId && o.Status == OrderStatus.Open)\n            .Select(o => new OrderRowDto(o.Id, o.Customer.Name, o.Lines.Count))\n            .ToListAsync(ct);\n}\n```\n\nLevels:\n1. **Simple CQRS**: same database, separate command and query code paths. Low cost, high clarity — usually enough.\n2. **Separate read models**: denormalised tables or another store updated by events; eventual consistency.\n3. With **event sourcing**: state is rebuilt from events. Powerful, but high complexity.\n\nMediator libraries (MediatR, which moved to a commercial licence in 2025, or source-generated alternatives) are optional — plain handler classes injected via DI work fine.\n\nWhen it pays off: complex domains, very different read/write loads, many screen-specific queries. Overkill for simple CRUD.\n\n**Interview tip:** Stress that CQRS does not require two databases or event sourcing.",
+    "tags": [
+      "cqrs",
+      "mediator"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "arch-06",
+    "kind": "Concept",
+    "question": "Should you wrap EF Core in a repository pattern?",
+    "answerMarkdown": "EF Core already implements the patterns: **`DbSet<T>` is a repository** and **`DbContext` is a unit of work**. So wrapping it in a *generic* repository (`IRepository<T>` with `GetAll`, `Add`, `Update`) often adds code without value — and it usually leaks `IQueryable` or hides useful features like `Include`, projections and `AsNoTracking`.\n\nArguments **for** a repository:\n- **DDD aggregate repositories**: `IOrderRepository.GetAsync(id)` always loads the whole aggregate correctly and only exposes operations allowed for aggregate roots.\n- **Clean Architecture**: the application layer depends on an interface, not on EF Core.\n- Centralising complex queries that many use cases share.\n\nArguments **against**:\n- Generic repositories add indirection and duplicate EF's API.\n- Testing: mocking repositories tests less than running real queries — integration tests with SQLite or Testcontainers are more reliable than mocks for data access.\n\nMy pragmatic approach:\n- **Write side**: specific aggregate repositories with intention-revealing methods.\n- **Read side**: query handlers using the `DbContext` directly with projections.\n\n```csharp\npublic interface IOrderRepository\n{\n    Task<Order?> GetAsync(OrderId id, CancellationToken ct);\n    void Add(Order order);\n}\n```\n\n**Interview tip:** Show nuance — \"no generic repository, yes to aggregate repositories\" is a mature answer.",
+    "tags": [
+      "repository",
+      "unit-of-work",
+      "ef-core"
+    ],
+    "difficulty": "Medium"
+  }
+]

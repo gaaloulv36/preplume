@@ -1,0 +1,71 @@
+[
+  {
+    "id": "test-01",
+    "kind": "Technical",
+    "question": "Show the main NUnit features you use to write unit tests.",
+    "answerMarkdown": "```csharp\n[TestFixture]\npublic class ReorderPointTests\n{\n    private ReorderCalculator _sut = null!;\n\n    [SetUp]                                   // runs before each test\n    public void SetUp() => _sut = new ReorderCalculator();\n\n    [Test]\n    public void ReorderPoint_IsDemandTimesLeadTimePlusSafetyStock()\n    {\n        var result = _sut.ReorderPoint(dailyDemand: 10, leadTimeDays: 3, safetyStock: 5);\n\n        Assert.That(result, Is.EqualTo(35));\n    }\n\n    [TestCase(0, 3, 5, 5)]\n    [TestCase(10, 0, 0, 0)]\n    public void ReorderPoint_EdgeCases(int demand, int lead, int safety, int expected) =>\n        Assert.That(_sut.ReorderPoint(demand, lead, safety), Is.EqualTo(expected));\n\n    [Test]\n    public void NegativeDemand_Throws() =>\n        Assert.That(() => _sut.ReorderPoint(-1, 3, 5), Throws.TypeOf<ArgumentOutOfRangeException>());\n}\n```\n\nKey features:\n- **Attributes**: `[Test]`, `[TestCase]` (inline data), `[TestCaseSource]` (data from a method — e.g. one case per file), `[Values]`/`[Range]` combinatorial, `[SetUp]`/`[TearDown]`, `[OneTimeSetUp]`/`[OneTimeTearDown]` per fixture, `[Category]`, `[Explicit]`.\n- **Constraint model**: `Assert.That(actual, Is.EqualTo(x).Within(0.01))`, `Has.Count.EqualTo(3)`, `Does.Contain(\"x\")`, `Is.EquivalentTo(...)` for order-insensitive collections.\n- **`Assert.Multiple`** to report all failing assertions at once.\n- **`[Parallelizable]`** to run fixtures in parallel.\n\nNaming: `Method_Scenario_ExpectedResult`, and Arrange–Act–Assert structure.\n\n**Interview tip:** Mention NUnit's one-instance-per-fixture model: fields are shared between tests, so reset them in `[SetUp]`.",
+    "tags": [
+      "nunit",
+      "basics"
+    ],
+    "difficulty": "Easy"
+  },
+  {
+    "id": "test-02",
+    "kind": "Concept",
+    "question": "What is the difference between unit, integration and end-to-end tests, and how do you balance them?",
+    "answerMarkdown": "- **Unit tests**: one unit of behaviour (a class or small group) in isolation, in memory, milliseconds each. Best for domain logic and algorithms — replenishment rules, route optimization, price calculations.\n- **Integration tests**: several real components together — the API with a real database, EF Core mappings and queries, serialization, middleware. Slower, but catch problems unit tests cannot (SQL translation, migrations, configuration).\n- **End-to-end tests**: the whole system through the UI or public API, as a user would. Most realistic, but slow, brittle and expensive to maintain.\n\nThe **test pyramid**: many unit tests, fewer integration tests, a handful of E2E tests for critical journeys. Some teams prefer a \"testing trophy\" with more integration tests, because modern tools (Testcontainers, `WebApplicationFactory`) make them fast enough and they give more confidence per test.\n\nHow I decide:\n- Pure logic → unit tests.\n- Data access and HTTP contracts → integration tests against a real database engine, not mocks.\n- A few smoke/E2E tests for the money paths (create order → pick → ship).\n- Every bug fix gets a regression test at the lowest level that reproduces it.\n\n**Interview tip:** Say what each level catches that the others miss — that's the reasoning behind the pyramid.",
+    "tags": [
+      "test-pyramid",
+      "strategy"
+    ],
+    "difficulty": "Easy"
+  },
+  {
+    "id": "test-03",
+    "kind": "Concept",
+    "question": "What is the difference between mocks, stubs and fakes, and when should you avoid mocking?",
+    "answerMarkdown": "Test doubles replace real dependencies:\n- **Stub**: returns canned answers (\"`GetStock` returns 5\"). Used to drive the code under test into a state.\n- **Mock**: also **verifies interactions** (\"`SendOrder` was called once with SKU 4711\"). Used when the interaction itself is the behaviour.\n- **Fake**: a working lightweight implementation — an in-memory repository, `FakeTimeProvider`, SQLite in-memory.\n- **Spy**: records calls for later assertions.\n\n```csharp\nvar gateway = Substitute.For<ISupplierGateway>();          // NSubstitute\nvar sut = new Replenisher(gateway, new InMemoryStockRepo(stock: 2), minLevel: 5);\n\nawait sut.RunAsync(ct);\n\nawait gateway.Received(1).PlaceOrderAsync(Arg.Is<SupplierOrder>(o => o.Qty == 3), ct);\n```\n\n**Avoid mocking**:\n- **Types you don't own** (`DbContext`, `HttpClient`) — mocking EF Core tests nothing about the real SQL. Use a real database (Testcontainers) or wrap the dependency behind your own interface.\n- **Value objects and simple collaborators** — just use the real thing.\n- **Every internal interaction** — over-specified tests break on every refactoring even when behaviour is unchanged.\n\nRule: mock at **architectural boundaries** (external systems, email, clock, randomness), use real objects inside.\n\n**Interview tip:** \"Don't mock what you don't own\" is a well-known principle — cite it.",
+    "tags": [
+      "mocks",
+      "stubs",
+      "fakes"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "test-04",
+    "kind": "Technical",
+    "question": "How do you write integration tests for an ASP.NET Core API?",
+    "answerMarkdown": "Use **`WebApplicationFactory<Program>`** (from `Microsoft.AspNetCore.Mvc.Testing`): it boots the real app in memory with the real middleware, DI, routing and serialization, and gives you an `HttpClient` — no network ports needed.\n\n```csharp\npublic sealed class ApiFactory : WebApplicationFactory<Program>\n{\n    private readonly MsSqlContainer _db = new MsSqlBuilder().Build();   // Testcontainers\n\n    public async Task StartAsync() => await _db.StartAsync();\n\n    protected override void ConfigureWebHost(IWebHostBuilder builder) =>\n        builder.ConfigureTestServices(services =>\n        {\n            services.RemoveAll<DbContextOptions<AppDbContext>>();\n            services.AddDbContext<AppDbContext>(o => o.UseSqlServer(_db.GetConnectionString()));\n            services.AddSingleton<TimeProvider>(new FakeTimeProvider(DateTimeOffset.Parse(\"2026-12-01\")));\n        });\n}\n\n[Test]\npublic async Task PostOrder_Returns201_AndPersists()\n{\n    var response = await _client.PostAsJsonAsync(\"/api/orders\", new { customerId = \"C1\", qty = 2 });\n    Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));\n}\n```\n\nPractices:\n- **Testcontainers** runs a real SQL Server/PostgreSQL in Docker → tests the real SQL dialect and migrations. EF's InMemory provider is not a relational database and hides bugs.\n- Replace only true externals (ERP, email, clock) in `ConfigureTestServices`.\n- Isolate tests: reset data between tests (Respawn, transactions, or a fresh database per fixture).\n- Make `Program` visible to tests (`public partial class Program;`).\n\n**Interview tip:** Mention why EF InMemory is a poor substitute — it shows you've been bitten by it.",
+    "tags": [
+      "integration-tests",
+      "webapplicationfactory",
+      "testcontainers"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "test-05",
+    "kind": "Technical",
+    "question": "How do you test code that depends on the current time?",
+    "answerMarkdown": "Code that calls `DateTime.Now` directly is **non-deterministic**: tests break at midnight, at month end or across time zones, and you cannot test \"after 30 days\" without waiting.\n\nSince **.NET 8**, inject the built-in abstraction **`TimeProvider`**, and use **`FakeTimeProvider`** (`Microsoft.Extensions.TimeProvider.Testing`) in tests:\n\n```csharp\npublic sealed class ReservationService(TimeProvider clock)\n{\n    public bool IsExpired(Reservation r) => clock.GetUtcNow() >= r.CreatedAt.AddHours(24);\n}\n\n[Test]\npublic void Reservation_ExpiresAfter24Hours()\n{\n    var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero));\n    var sut = new ReservationService(clock);\n    var r = new Reservation(CreatedAt: clock.GetUtcNow());\n\n    clock.Advance(TimeSpan.FromHours(23));\n    Assert.That(sut.IsExpired(r), Is.False);\n\n    clock.Advance(TimeSpan.FromHours(1));\n    Assert.That(sut.IsExpired(r), Is.True);\n}\n```\n\n`TimeProvider` also creates timers (`CreateTimer`), and `Task.Delay(delay, timeProvider)` / `PeriodicTimer` accept it, so `FakeTimeProvider.Advance` can drive background loops in tests without real waiting.\n\nRelated rules: store and compare times in **UTC**, convert to local time only for display, and do the same for other non-deterministic inputs (randomness via an injected seed, GUIDs via a factory when needed).\n\n**Interview tip:** Naming `TimeProvider` (instead of a home-made `IClock`) shows you follow modern .NET.",
+    "tags": [
+      "time",
+      "determinism",
+      "timeprovider"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "test-06",
+    "kind": "Concept",
+    "question": "How do you keep a test suite fast and reliable, and how do you deal with flaky tests?",
+    "answerMarkdown": "A **flaky test** passes and fails without code changes. Flakiness destroys trust: people start re-running pipelines and ignoring red builds.\n\nCommon causes and fixes:\n- **Time and timing**: `DateTime.Now`, `Thread.Sleep`, racing async code → inject `TimeProvider`, await properly, poll for a condition with a timeout instead of sleeping.\n- **Shared state**: static fields, shared database rows, test order dependencies → each test creates its own data; reset state in `[SetUp]`; unique IDs per test.\n- **Parallelism**: tests running in parallel (`[Parallelizable]`) on shared resources → isolate resources or mark fixtures `NonParallelizable`.\n- **External dependencies**: real network, third-party APIs → fakes or containers under your control.\n- **Culture/time zone**: parsing and formatting differ on the CI agent → use invariant culture explicitly.\n- **Ordering assumptions**: comparing unordered collections with `Is.EqualTo` → `Is.EquivalentTo`.\n\nProcess: quarantine a flaky test quickly (with a ticket and owner) rather than letting it block everyone, then fix the root cause — do not just add retries.\n\nSpeed: keep unit tests in memory, share expensive fixtures (`[OneTimeSetUp]` for a container), run categories separately (fast tests on every commit, slow suites in nightly or merge pipelines).\n\n**Interview tip:** \"Quarantine, then fix the root cause — never just add retries\" is a strong answer.",
+    "tags": [
+      "flaky-tests",
+      "reliability"
+    ],
+    "difficulty": "Medium"
+  }
+]

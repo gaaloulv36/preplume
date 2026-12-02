@@ -1,0 +1,114 @@
+using InterviewPrep.Compilation;
+using InterviewPrep.Core.Content;
+using InterviewPrep.Core.Execution;
+using InterviewPrep.Core.Matching;
+using InterviewPrep.Infrastructure.Content;
+using InterviewPrep.Runner;
+
+namespace InterviewPrep.Content.Tests;
+
+/// <summary>Validates the real content/ tree that ships with the app.</summary>
+public class ContentTests
+{
+    private static readonly Lazy<string> Root = new(FindContentRoot);
+    private static readonly Lazy<ContentCatalog> Catalog = new(() => ContentLoader.Load(Root.Value));
+
+    private static string FindContentRoot()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "InterviewPrep.slnx")))
+                return Path.Combine(dir.FullName, "content");
+        }
+        throw new InvalidOperationException("Could not locate InterviewPrep.slnx above " + AppContext.BaseDirectory);
+    }
+
+    public static IEnumerable<TestCaseData> Problems() =>
+        Catalog.Value.Problems.Select(p => new TestCaseData(p).SetArgDisplayNames($"{p.Section}/{p.Id}"));
+
+    public static IEnumerable<TestCaseData> CvTopics() =>
+        Catalog.Value.Topics.Where(t => t.ProfileWeight >= 1).Select(t => new TestCaseData(t).SetArgDisplayNames(t.Id));
+
+    [Test]
+    public void Content_LoadsWithoutErrors()
+    {
+        Assert.DoesNotThrow(() => ContentLoader.Load(Root.Value));
+    }
+
+    [TestCaseSource(nameof(CvTopics))]
+    public void EveryCvTopic_HasAtLeast6Cards(Topic topic)
+    {
+        var count = Catalog.Value.Cards.Count(c => c.TopicId == topic.Id);
+        Assert.That(count, Is.GreaterThanOrEqualTo(6), $"topic '{topic.Id}' has {count} cards");
+    }
+
+    [Test]
+    public void TotalCards_AtLeast130()
+    {
+        Assert.That(Catalog.Value.Cards, Has.Count.GreaterThanOrEqualTo(130));
+    }
+
+    [Test]
+    public void Behavioral_AtLeast15()
+    {
+        Assert.That(Catalog.Value.Cards.Count(c => c.Kind == CardKind.Behavioral), Is.GreaterThanOrEqualTo(15));
+    }
+
+    [TestCaseSource(nameof(Problems))]
+    public void EachProblem_HasAtLeast3VisibleAnd2HiddenTests(CodingProblem problem)
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(problem.Tests.Count(t => !t.Hidden), Is.GreaterThanOrEqualTo(3), "visible tests");
+            Assert.That(problem.Tests.Count(t => t.Hidden), Is.GreaterThanOrEqualTo(2), "hidden tests");
+        });
+    }
+
+    [TestCaseSource(nameof(Problems))]
+    public void EachProblem_ReferenceSolutionPassesAllTests(CodingProblem problem)
+    {
+        var result = Judge.Run(new RunRequest(problem.ReferenceSolution, problem.MethodName, problem.Tests,
+            problem.OrderInsensitive));
+
+        var detail = string.Join("; ",
+            result.Diagnostics.Select(d => $"{d.Line}:{d.Column} {d.Message}")
+                .Concat(result.Tests.Where(t => !t.Passed)
+                    .Select(t => $"{t.Name}: expected {t.ExpectedJson}, got {t.ActualJson} {t.Error}")));
+        Assert.That(result.Status, Is.EqualTo(RunStatus.Passed), detail);
+    }
+
+    [TestCaseSource(nameof(Problems))]
+    public void EachProblem_StarterCodeCompiles(CodingProblem problem)
+    {
+        var output = CSharpCompiler.Compile(problem.StarterCode, optimize: false);
+
+        Assert.That(output.Diagnostics.Select(d => $"{d.Line}:{d.Column} {d.Message}"), Is.Empty);
+    }
+
+    [Test]
+    public void JobMatcher_SampleDotNetJobAd_FindsCoreTopics()
+    {
+        const string ad = """
+            Senior .NET Developer (m/f/d)
+            You will design and build backend services in C# on .NET 9 using ASP.NET Core Web API and Entity Framework Core.
+            Our data lives in SQL Server and PostgreSQL; you write efficient T-SQL and tune queries.
+            Nice to have: Docker, GitLab CI/CD, Azure, Kubernetes, RabbitMQ, Angular and experience with LLM / RAG.
+            We value unit testing (NUnit/xUnit), clean architecture and DDD.
+            """;
+
+        var match = new JobMatcher(Catalog.Value.Topics).Match(ad);
+        var strengths = match.Strengths.Select(s => s.TopicId).ToList();
+        var gaps = match.Gaps.Select(s => s.TopicId).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(strengths, Is.SupersetOf(new[] { "csharp-language", "aspnet-core-webapi", "sql-databases" }));
+            Assert.That(strengths, Is.SupersetOf(new[]
+            {
+                "ef-core", "docker-cicd", "azure-cloud", "angular-typescript", "ai-llm-engineering",
+                "testing-nunit", "clean-architecture-ddd",
+            }));
+            Assert.That(gaps, Is.SupersetOf(new[] { "kubernetes", "rabbitmq" }));
+        });
+    }
+}

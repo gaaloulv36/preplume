@@ -1,0 +1,72 @@
+[
+  {
+    "id": "ng-01",
+    "kind": "Concept",
+    "question": "What are Angular signals, and how do they relate to RxJS?",
+    "answerMarkdown": "**Signals** (stable since Angular 17) are reactive values that notify consumers when they change. Angular tracks which signals a template or `computed` reads, so it updates exactly what depends on them — the basis for **zoneless** change detection (default for new apps in Angular 21).\n\n```typescript\n@Component({\n  selector: 'app-stock',\n  template: `<p>{{ sku() }}: {{ available() }} available</p>`,\n})\nexport class StockComponent {\n  private api = inject(StockApi);\n  sku = input.required<string>();                      // signal input\n  // RxJS for the async part (switchMap cancels stale requests), exposed as a signal\n  stock = toSignal(toObservable(this.sku).pipe(switchMap(sku => this.api.get(sku))));\n  available = computed(() => (this.stock()?.onHand ?? 0) - (this.stock()?.reserved ?? 0));\n}\n```\n\n- `signal()` — writable state; `set`/`update`.\n- `computed()` — derived, memoized, read-only.\n- `effect()` — side effects when signals change (use sparingly).\n- `resource()`/`httpResource()` — async data loading driven by signals.\n\n**Signals vs RxJS**: signals model **state** (always have a current value, synchronous reads). RxJS models **events and async streams over time** (debounce, retry, websockets, combining requests). They interoperate via `toSignal()` and `toObservable()` from `@angular/core/rxjs-interop`.\n\nRule of thumb: component state and derived values → signals; complex async workflows → RxJS, converted to a signal at the edge.\n\n**Interview tip:** \"Signals for state, RxJS for events over time\" is a crisp answer.",
+    "tags": [
+      "angular",
+      "signals",
+      "rxjs"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "ng-02",
+    "kind": "Concept",
+    "question": "What are standalone components, and how does dependency injection work in modern Angular?",
+    "answerMarkdown": "**Standalone components** (default since Angular 19) declare their own dependencies in `imports` — no `NgModule` needed. Apps bootstrap with `bootstrapApplication(AppComponent, appConfig)` and configure providers in `app.config.ts`:\n\n```typescript\nexport const appConfig: ApplicationConfig = {\n  providers: [\n    provideRouter(routes, withComponentInputBinding()),\n    provideHttpClient(withInterceptors([authInterceptor])),\n  ],\n};\n\n@Injectable({ providedIn: 'root' })        // app-wide singleton, tree-shakable\nexport class OrdersApi {\n  private http = inject(HttpClient);\n  list() { return this.http.get<OrderDto[]>('/api/orders'); }\n}\n```\n\n**Dependency injection** works with a hierarchy of injectors, similar to .NET scopes:\n- `providedIn: 'root'` → one instance for the whole app (like a singleton).\n- Providers on a **route** → one instance for that lazy-loaded feature.\n- Providers on a **component** (`providers: [...]`) → a new instance per component instance and its children.\n\nThe **`inject()`** function is the modern way to get dependencies (in constructors, field initializers, guards, interceptors and resolvers as plain functions), replacing constructor parameter injection.\n\nRoutes lazy-load standalone components directly: `{ path: 'orders', loadComponent: () => import('./orders.component').then(m => m.OrdersComponent) }`.\n\n**Interview tip:** Compare Angular injector levels with .NET DI lifetimes — it shows you think across the stack.",
+    "tags": [
+      "angular",
+      "standalone",
+      "dependency-injection"
+    ],
+    "difficulty": "Easy"
+  },
+  {
+    "id": "ng-03",
+    "kind": "Concept",
+    "question": "How does Angular change detection work, and how do you make it efficient?",
+    "answerMarkdown": "Change detection checks component templates and updates the DOM when data changes.\n\n**Classic (Zone.js)**: Zone.js patches browser async APIs (events, timers, HTTP); after any of them, Angular checks the **whole component tree** from the root. Simple, but wasteful for large screens such as a grid with thousands of rows.\n\n**`OnPush` strategy**: a component is checked only when:\n- an `@Input`/signal input gets a **new reference**;\n- an event originates in the component or its children;\n- an `async` pipe or a **signal read in the template** emits a new value;\n- it is marked dirty explicitly.\n\nThis requires **immutable updates** (`this.items = [...this.items, newItem]`, not `push`).\n\n**Zoneless + signals** (default for new apps in Angular 21): without Zone.js, Angular schedules checks only when signals change or events fire, and updates only affected views. Smaller bundles, better performance, cleaner stack traces.\n\nOther performance tools:\n- `@for (item of items; track item.id)` — the `track` expression lets Angular reuse DOM nodes.\n- `@defer` blocks to lazy-load heavy parts of a page.\n- Virtual scrolling (CDK) for long lists; pure pipes or `computed` instead of method calls in templates.\n\n**Interview tip:** Mention `track` in `@for` and immutable updates with OnPush — common real-world bugs.",
+    "tags": [
+      "angular",
+      "change-detection",
+      "performance"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "ng-04",
+    "kind": "Technical",
+    "question": "Explain `switchMap`, `mergeMap`, `concatMap` and `exhaustMap` with use cases.",
+    "answerMarkdown": "All four map each source value to an inner Observable (e.g. an HTTP call) and flatten the results. They differ in **what happens when a new value arrives while an inner Observable is still running**:\n\n- **`switchMap`**: **cancels** the previous inner Observable and switches to the new one. Use for **search-as-you-type** and loading details for the currently selected item — only the latest result matters.\n- **`mergeMap`**: runs all inner Observables **concurrently**; results arrive in any order. Use for independent parallel work (optionally limit with the `concurrent` parameter).\n- **`concatMap`**: **queues** them and runs one after another, preserving order. Use when order matters — saving a sequence of edits.\n- **`exhaustMap`**: **ignores** new values while one is running. Use for a **submit/login button** to prevent double submissions.\n\n```typescript\nsearchResults$ = this.query.valueChanges.pipe(\n  debounceTime(300),\n  distinctUntilChanged(),\n  switchMap(q => this.api.search(q).pipe(catchError(() => of([])))),\n);\n\nsave$ = this.saveClicks$.pipe(exhaustMap(() => this.api.save(this.form.value)));\n```\n\nNote: put `catchError` **inside** the inner pipe; otherwise one failed request completes the outer stream and the search stops working.\n\n**Interview tip:** The \"catchError inside the inner Observable\" detail impresses interviewers.",
+    "tags": [
+      "rxjs",
+      "operators"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "ng-05",
+    "kind": "Technical",
+    "question": "Which TypeScript features help you write safer frontend code?",
+    "answerMarkdown": "- **`strict` mode** (`strictNullChecks`, `noImplicitAny`...): like nullable reference types in C#, `string | undefined` must be handled.\n- **`unknown` vs `any`**: `any` disables checking; `unknown` forces you to narrow before use — use it for untrusted data such as API responses.\n- **Union and literal types** + **discriminated unions** for exhaustive handling:\n\n```typescript\ntype LoadState<T> =\n  | { status: 'loading' }\n  | { status: 'error'; message: string }\n  | { status: 'ok'; data: T };\n\nfunction render(s: LoadState<OrderDto[]>): string {\n  switch (s.status) {\n    case 'loading': return 'Loading…';\n    case 'error':   return s.message;          // narrowed\n    case 'ok':      return `${s.data.length} orders`;\n  }\n}\n```\n\n- **Generics** (`Page<T>`), **utility types** (`Partial<T>`, `Pick<T, K>`, `Omit`, `Readonly`, `Record<K, V>`).\n- **`interface` vs `type`**: both describe object shapes; interfaces can be extended/merged, `type` can express unions and mapped types. Pick one convention per codebase.\n- **`satisfies`** operator: checks a value against a type while keeping its precise inferred type.\n- **`as const`** for literal, readonly values.\n\nRemember types are **erased at runtime**: validate external data (e.g. with zod) or generate types from the API's OpenAPI document to keep frontend and .NET backend in sync.\n\n**Interview tip:** Mention generating TypeScript clients from the .NET OpenAPI spec — a full-stack touch.",
+    "tags": [
+      "typescript",
+      "types"
+    ],
+    "difficulty": "Easy"
+  },
+  {
+    "id": "ng-06",
+    "kind": "Technical",
+    "question": "How do you call a .NET API from Angular, handle auth and errors, and deal with CORS?",
+    "answerMarkdown": "Use `HttpClient` with **functional interceptors** for cross-cutting concerns:\n\n```typescript\nexport const authInterceptor: HttpInterceptorFn = (req, next) => {\n  const token = inject(AuthService).token();\n  const router = inject(Router);              // capture while in the injection context\n  const authReq = token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;\n  return next(authReq).pipe(\n    catchError((err: HttpErrorResponse) => {\n      if (err.status === 401) router.navigate(['/login']);\n      return throwError(() => err);\n    }),\n  );\n};\n\n// app.config.ts\nprovideHttpClient(withInterceptors([authInterceptor]))\n```\n\nNote: `inject()` works in functional interceptors because they run in an injection context, but not inside later async callbacks — so services are captured at the top.\n\nErrors: read ASP.NET Core **ProblemDetails** (`err.error.title`, `err.error.errors` for validation) and show field errors next to form controls.\n\n**CORS**: browsers block cross-origin calls unless the API allows the origin.\n- **Development**: avoid CORS entirely with the Angular dev-server **proxy** (`proxy.conf.json` maps `/api` → `http://localhost:5080`), so the browser sees one origin.\n- **Production**: serve the SPA and API from the same origin (reverse proxy), or configure ASP.NET Core CORS with explicit origins:\n\n```csharp\nbuilder.Services.AddCors(o => o.AddPolicy(\"spa\", p =>\n    p.WithOrigins(\"https://wms.example.com\").AllowAnyHeader().AllowAnyMethod()));\n```\n\nNever combine `AllowAnyOrigin` with credentials.\n\n**Interview tip:** The dev proxy vs production CORS distinction shows full-stack experience.",
+    "tags": [
+      "angular",
+      "http",
+      "interceptors"
+    ],
+    "difficulty": "Medium"
+  }
+]

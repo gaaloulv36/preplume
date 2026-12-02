@@ -1,0 +1,71 @@
+[
+  {
+    "id": "plug-01",
+    "kind": "Technical",
+    "question": "How would you design a plugin architecture for a .NET product that many customers customise?",
+    "answerMarkdown": "Goal: customer-specific behaviour **without forking the core product**.\n\n1. **Contracts assembly**: a small, stable, versioned project with only interfaces and DTOs (`IOrderReleaseRule`, `IPluginModule`). Core and plugins both reference it; plugins never reference core internals.\n2. **Extension points**: decide deliberately where customisation is allowed — validation rules, calculation strategies, UI actions, import/export mappings, and before/after events on business operations.\n3. **Discovery and loading**: scan a plugins folder, load each plugin in its own `AssemblyLoadContext` (isolated dependencies), find types implementing `IPluginModule`, and let each register its services:\n\n```csharp\npublic interface IPluginModule\n{\n    string Name { get; }\n    void Register(IServiceCollection services);\n}\n\nforeach (var dir in Directory.GetDirectories(pluginRoot))\n{\n    var ctx = new PluginLoadContext(Path.Combine(dir, Path.GetFileName(dir) + \".dll\"));\n    var asm = ctx.LoadFromAssemblyName(new AssemblyName(Path.GetFileName(dir)));\n    foreach (var t in asm.GetTypes().Where(t => typeof(IPluginModule).IsAssignableFrom(t) && !t.IsAbstract))\n        ((IPluginModule)Activator.CreateInstance(t)!).Register(services);\n}\n```\n\n4. **Ordering and conflicts**: explicit priority, and clear rules when two plugins extend the same point.\n5. **Safety**: catch and log plugin exceptions, apply timeouts, feature flags per customer.\n6. **Testing**: a test harness/SDK so plugin authors can test against the contracts.\n\nSimpler alternatives: configuration-driven rules or scripting for small variations; plugins for real code.\n\n**Interview tip:** Emphasise the stable contracts assembly — versioning is where plugin systems usually fail.",
+    "tags": [
+      "plugins",
+      "architecture",
+      "extensibility"
+    ],
+    "difficulty": "Hard"
+  },
+  {
+    "id": "plug-02",
+    "kind": "Concept",
+    "question": "What is `AssemblyLoadContext` and why is it important for plugins?",
+    "answerMarkdown": "In .NET (Core), **`AssemblyLoadContext` (ALC)** replaces AppDomains for assembly isolation. Every assembly is loaded into an ALC; the app's assemblies live in `AssemblyLoadContext.Default`.\n\nA custom ALC gives each plugin:\n- **Dependency isolation**: plugin A can use `Newtonsoft.Json` 12 and plugin B version 13, without conflicts with each other or the host.\n- **Unloading** (`isCollectible: true`): the plugin can be unloaded and replaced at runtime, provided nothing still references its types (static caches, event subscriptions, running threads hold it alive).\n\n```csharp\npublic sealed class PluginLoadContext(string pluginPath) : AssemblyLoadContext(isCollectible: true)\n{\n    private readonly AssemblyDependencyResolver _resolver = new(pluginPath);\n\n    protected override Assembly? Load(AssemblyName name)\n    {\n        // Share the contracts assembly with the host, so type identity matches.\n        if (name.Name == \"Product.Plugins.Contracts\") return null;   // falls back to Default\n        var path = _resolver.ResolveAssemblyToPath(name);\n        return path is null ? null : LoadFromAssemblyPath(path);\n    }\n}\n```\n\nThe critical detail is **type identity**: a type is identified by its assembly *and* its load context. If the contracts assembly were loaded twice (once in the plugin ALC, once in Default), `plugin is IPluginModule` would be false. So shared contracts must resolve to the **default** context.\n\n`AssemblyDependencyResolver` reads the plugin's `.deps.json`, so plugins can ship their own NuGet dependencies. Plugin projects should reference the contracts with `<Private>false</Private>` so they don't copy it.\n\n**Interview tip:** Mention type identity across load contexts — it is the bug everyone hits first.",
+    "tags": [
+      "assemblyloadcontext",
+      "isolation"
+    ],
+    "difficulty": "Hard"
+  },
+  {
+    "id": "plug-03",
+    "kind": "Concept",
+    "question": "How do you use events to make an application extensible, and which mechanism do you choose?",
+    "answerMarkdown": "Event-based extensibility lets the core announce \"something happened\" or \"something is about to happen\", and extensions react **without the core knowing them**.\n\nMechanisms, from local to distributed:\n1. **C# events / delegates**: simple in-process notification. Drawbacks: tight lifetime coupling (memory leaks if subscribers don't unsubscribe), synchronous, hard to make async.\n2. **In-process event dispatcher / mediator**: `IEventHandler<OrderReleased>` implementations registered in DI; the dispatcher resolves all handlers and invokes them. Async, testable, plugins just register handlers.\n\n```csharp\npublic interface IEventHandler<in TEvent>\n{\n    Task HandleAsync(TEvent e, CancellationToken ct);\n}\n\npublic sealed class EventDispatcher(IServiceProvider sp)\n{\n    public async Task PublishAsync<TEvent>(TEvent e, CancellationToken ct)\n    {\n        foreach (var handler in sp.GetServices<IEventHandler<TEvent>>())\n            await handler.HandleAsync(e, ct);\n    }\n}\n```\n\n3. **Message broker** (MQTT, RabbitMQ, Service Bus): across processes and services, asynchronous and durable.\n\nDesign choices to make explicit:\n- **Before events** (\"OrderReleasing\") can **veto or modify**; **after events** only react.\n- Do handler failures roll back the operation (same transaction) or are they isolated and retried?\n- Ordering between handlers, and whether handlers run synchronously or in the background.\n\n**Interview tip:** Distinguish \"before\" hooks that can cancel from \"after\" notifications — it shows real extensibility design.",
+    "tags": [
+      "events",
+      "event-driven",
+      "decoupling"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "plug-04",
+    "kind": "Concept",
+    "question": "How do you evolve plugin or extension contracts without breaking existing customer extensions?",
+    "answerMarkdown": "Contracts are a public API: once customers' extensions depend on them, every change is potentially breaking. Practices:\n\n- **Semantic versioning** of the contracts package; a major version means breaking.\n- **Additive changes only** within a major version: new interfaces, new optional members on DTOs, new events.\n- **Default interface methods** (C# 8) can add a member to an interface without breaking implementers — useful, but keep them simple.\n- Prefer **new interfaces** (`IOrderRuleV2 : IOrderRule`) or capability interfaces that plugins opt into over changing existing ones.\n- Pass a **context object** instead of many parameters: `Validate(OrderValidationContext ctx)` — you can add properties to the context later without changing the signature.\n- Mark obsolete APIs with `[Obsolete(\"Use X; removed in 5.0\")]` and give a migration window.\n- Run **compatibility tests**: load a set of real customer plugins in CI against each new core version; use package validation/API compatibility tooling to detect breaking changes.\n\n```csharp\npublic interface IOrderReleaseRule\n{\n    RuleResult Evaluate(OrderReleaseContext context);   // context can grow over time\n}\n```\n\nWith many customers, ask the business question too: does this extension point still deserve to exist, or should the feature move into the standard product?\n\n**Interview tip:** The \"context object\" trick is a simple, convincing design detail.",
+    "tags": [
+      "versioning",
+      "compatibility",
+      "contracts"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "plug-05",
+    "kind": "Technical",
+    "question": "How can C# events cause memory leaks, and how do you prevent them?",
+    "answerMarkdown": "When a subscriber does `publisher.Changed += OnChanged`, the publisher's delegate holds a **strong reference** to the subscriber. If the publisher lives longer — a singleton service, a static event, a long-lived cache — the subscriber can never be garbage collected, even after it is no longer used.\n\n```csharp\npublic sealed class StockMonitor : IDisposable\n{\n    private readonly StockService _service;   // singleton, lives forever\n\n    public StockMonitor(StockService service)\n    {\n        _service = service;\n        _service.StockChanged += OnStockChanged;    // singleton now references this\n    }\n\n    private void OnStockChanged(object? sender, StockChangedEventArgs e) { /* ... */ }\n\n    public void Dispose() => _service.StockChanged -= OnStockChanged;   // the fix\n}\n```\n\nPrevention:\n- **Unsubscribe** symmetrically — in `Dispose`, `OnDestroy`, or when the screen closes.\n- Return an `IDisposable` subscription token from your own subscribe APIs (as `IObservable<T>.Subscribe` does) so unsubscribing is natural.\n- **Weak event pattern** (`WeakReference`, `ConditionalWeakTable`) when subscribers cannot reliably unsubscribe.\n- Avoid **static events**; prefer DI-scoped publishers or a message dispatcher.\n- Lambdas cannot be unsubscribed unless you keep a reference to the delegate.\n\nDiagnosis: memory grows steadily; take dumps with `dotnet-gcdump` and look at the retention path from the root to the leaked objects.\n\n**Interview tip:** Explain the direction of the reference: the publisher keeps the subscriber alive, not the other way around.",
+    "tags": [
+      "events",
+      "memory-leaks"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "plug-06",
+    "kind": "Concept",
+    "question": "How do you keep a layered core product maintainable when many customers need different behaviour?",
+    "answerMarkdown": "With many customers, each with their own specifications, the main risk is the core slowly filling with `if (customer == \"X\")` branches.\n\nApproach:\n1. **Classify each request**: is it a *general* improvement (goes into the standard product, configurable), a *parameter* (configuration/master data), or *truly customer-specific* (plugin/extension)?\n2. **Configuration first**: feature flags, rule tables and parameters per tenant cover most variations without code.\n3. **Explicit extension points** in a layered architecture: strategies, events and pipeline steps at well-defined places in the application layer — never reaching into the data layer directly.\n4. **Keep the core ignorant of customers**: customer code depends on core contracts, never the reverse.\n5. **Automated regression tests** of the standard behaviour plus tests for each extension, so core changes do not break customers silently.\n6. **Documentation and ownership**: a catalogue of extension points and which customers use them; remove unused ones.\n\n```csharp\n// Core: an extension point resolved per tenant\nvar rule = _rules.For(tenantId) ?? DefaultReleaseRule.Instance;\nvar result = rule.Evaluate(context);\n```\n\nThe business benefit: faster delivery of change requests, safer upgrades for all customers, and a clearer view of which customisations should become product features.\n\n**Interview tip:** Show product thinking — turning repeated customer requests into standard features.",
+    "tags": [
+      "layered-architecture",
+      "customization"
+    ],
+    "difficulty": "Medium"
+  }
+]

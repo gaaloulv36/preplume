@@ -1,0 +1,68 @@
+[
+  {
+    "id": "sr-01",
+    "kind": "Concept",
+    "question": "What is SignalR and which transports does it use?",
+    "answerMarkdown": "**ASP.NET Core SignalR** is a library for **real-time, bidirectional** communication between server and clients (browser, .NET, Java, etc.). The server can push messages to clients the moment something happens — new stock levels, machine status, job progress — instead of clients polling.\n\nIt abstracts the transport and picks the best one the client and server both support, in this order:\n1. **WebSockets** — full-duplex over one TCP connection; the best option.\n2. **Server-Sent Events** — server-to-client stream over HTTP; client messages go via separate HTTP requests.\n3. **Long Polling** — fallback for restrictive environments.\n\nThe connection starts with a **negotiate** request that agrees on the transport and connection ID. Messages are serialized with JSON or the more compact **MessagePack** protocol.\n\nThe programming model is **hubs**: clients call server methods, and the server calls client methods by name.\n\nUse cases: live dashboards, notifications, collaborative editing, chat, real-time monitoring of shop-floor or warehouse events.\n\nAlternatives: raw WebSockets (more control, more work), gRPC streaming (service-to-service), or SSE alone (simple one-way push; .NET 10 adds `TypedResults.ServerSentEvents` for minimal APIs).\n\n**Interview tip:** Say \"SignalR is an abstraction over transports with automatic fallback and a hub RPC model.\"",
+    "tags": [
+      "signalr",
+      "transports"
+    ],
+    "difficulty": "Easy"
+  },
+  {
+    "id": "sr-02",
+    "kind": "Technical",
+    "question": "How do hubs, groups and strongly typed hubs work in SignalR?",
+    "answerMarkdown": "A **hub** is a server class whose public methods clients can invoke. Through `Clients` it can target everyone, the caller, specific connections, users or **groups**.\n\n```csharp\npublic interface IStockClient\n{\n    Task StockChanged(string sku, int quantity);\n}\n\npublic sealed class StockHub : Hub<IStockClient>     // strongly typed: no magic strings\n{\n    public Task JoinWarehouse(string warehouseId) =>\n        Groups.AddToGroupAsync(Context.ConnectionId, $\"wh-{warehouseId}\");\n\n    public override async Task OnDisconnectedAsync(Exception? ex)\n    {\n        // group membership is removed automatically on disconnect\n        await base.OnDisconnectedAsync(ex);\n    }\n}\n\napp.MapHub<StockHub>(\"/hubs/stock\");\n```\n\nKey points:\n- Hubs are **transient**: a new instance per invocation, so do not store state in hub fields. Keep state in a service or database.\n- **Groups** are lightweight named sets of connections — ideal for \"everyone watching warehouse 3\". They are not persisted; clients must rejoin after reconnecting.\n- `Clients.User(userId)` targets all connections of a user (one user can have several tabs/devices) via `IUserIdProvider`.\n- A strongly typed `Hub<T>` gives compile-time checking of client method names.\n\n**Interview tip:** Mention that groups are not persisted and must be re-joined after reconnect — a common production bug.",
+    "tags": [
+      "hubs",
+      "groups"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "sr-03",
+    "kind": "Concept",
+    "question": "How do you scale SignalR across multiple servers?",
+    "answerMarkdown": "Each connection lives on **one server**. If the app runs on several instances behind a load balancer, a message sent from server A only reaches clients connected to A. Two problems must be solved:\n\n1. **Sticky sessions**: the negotiate request and the following connection requests must hit the same server (required unless all clients use WebSockets with `SkipNegotiation`). Configure session affinity on the load balancer or ingress.\n2. **Fan-out across servers** (a backplane):\n   - **Redis backplane** (`AddStackExchangeRedis`): each server publishes messages through Redis pub/sub and every server delivers to its own local connections.\n   - **Azure SignalR Service**: a managed service that holds all client connections; your app servers only talk to the service. It removes sticky-session needs and scales to very many connections.\n\n```csharp\nbuilder.Services.AddSignalR().AddStackExchangeRedis(redisConnectionString,\n    o => o.Configuration.ChannelPrefix = RedisChannel.Literal(\"wms\"));\n```\n\nOther considerations: connection limits per server (file descriptors, memory per connection), message size, backplane latency, and that messages are not stored — a client that is offline misses them.\n\n**Interview tip:** Name both problems — affinity and fan-out — before naming the technologies.",
+    "tags": [
+      "scale-out",
+      "backplane"
+    ],
+    "difficulty": "Hard"
+  },
+  {
+    "id": "sr-04",
+    "kind": "Technical",
+    "question": "How do you send SignalR messages from outside a hub, for example from a background service?",
+    "answerMarkdown": "Inject **`IHubContext<THub>`** (or `IHubContext<THub, TClient>` for strongly typed hubs). It gives access to `Clients` and `Groups` from any service, controller or background worker.\n\n```csharp\npublic sealed class ReplenishmentNotifier(IHubContext<StockHub, IStockClient> hub)\n{\n    public Task PublishAsync(string warehouseId, string sku, int qty, CancellationToken ct) =>\n        hub.Clients.Group($\"wh-{warehouseId}\").StockChanged(sku, qty);\n}\n\n// e.g. called by a BackgroundService after a stock movement is booked\n```\n\nNotes:\n- There is no `Context` or caller: you are outside a client invocation, so you target groups, users or connection IDs explicitly.\n- `IHubContext` is a singleton and thread-safe.\n- Publish **after** the database transaction commits, otherwise clients may see changes that are later rolled back. For reliability, combine with an outbox or domain event dispatched post-commit.\n- With a backplane, the message reaches clients on all servers.\n\nThis is the typical architecture for real-time dashboards: business logic raises an event → a handler pushes a compact update → the Angular client updates its signal/store without reloading.\n\n**Interview tip:** Mentioning \"publish after commit\" shows you think about consistency, not just plumbing.",
+    "tags": [
+      "ihubcontext",
+      "integration"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "sr-05",
+    "kind": "Technical",
+    "question": "How do you secure a SignalR hub?",
+    "answerMarkdown": "- Put `[Authorize]` on the hub (or individual methods), or call `.RequireAuthorization()` on `MapHub`. `Context.User` then holds the claims.\n- **Token transport**: browsers cannot set custom headers on WebSocket or SSE connections, so the JavaScript client sends the token in the **`access_token` query string**. The server must read it explicitly:\n\n```csharp\n.AddJwtBearer(o => o.Events = new JwtBearerEvents\n{\n    OnMessageReceived = ctx =>\n    {\n        var token = ctx.Request.Query[\"access_token\"];\n        if (!string.IsNullOrEmpty(token) && ctx.HttpContext.Request.Path.StartsWithSegments(\"/hubs\"))\n            ctx.Token = token;\n        return Task.CompletedTask;\n    }\n});\n```\n\nClient side: `new HubConnectionBuilder().withUrl('/hubs/stock', { accessTokenFactory: () => auth.token() })`.\n\nOther points:\n- Avoid logging full URLs, since they contain the token.\n- **Authorize group joins**: check that the user may watch that warehouse before `AddToGroupAsync`.\n- Token expiry: the connection stays open after the token expires; for sensitive apps, close connections when tokens expire (`CloseOnAuthenticationExpiration`) and let the client reconnect with a fresh token.\n- Configure CORS with explicit origins and `AllowCredentials` when needed.\n\n**Interview tip:** The query-string token detail is the classic SignalR security question.",
+    "tags": [
+      "authentication",
+      "security"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "sr-06",
+    "kind": "Concept",
+    "question": "What delivery guarantees does SignalR give, and how do you handle disconnects?",
+    "answerMarkdown": "SignalR gives **no delivery guarantee across disconnects**: messages are delivered in order on a live connection, but if a client is offline or reconnecting, messages sent meanwhile are lost by default. It is not a message queue.\n\nStrategies:\n- **Automatic reconnect** on the client (`withAutomaticReconnect()`), with handlers `onreconnecting`/`onreconnected` to show a banner and **rejoin groups**.\n- **Stateful reconnect** (.NET 8+): the server and client buffer recent messages so a brief network blip does not lose them. Enable with `WithStatefulReconnect()` on the client and `AllowStatefulReconnects` on the hub endpoint.\n- **Resync on reconnect**: treat SignalR messages as *notifications*, keep the database as the source of truth, and refetch the current state (or \"changes since version X\") after reconnecting.\n- Include a sequence number or version in each message so clients can detect gaps and ignore stale updates.\n- For must-not-lose business events between services, use a durable broker (MQTT with QoS 1, RabbitMQ, Azure Service Bus) and SignalR only for the last hop to the UI.\n\nAlso tune keep-alive and server timeout intervals so dead connections are detected quickly.\n\n**Interview tip:** \"SignalR notifies; the database is the source of truth\" is a strong design statement.",
+    "tags": [
+      "reliability",
+      "reconnect"
+    ],
+    "difficulty": "Medium"
+  }
+]

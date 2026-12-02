@@ -1,0 +1,73 @@
+[
+  {
+    "id": "az-01",
+    "kind": "Concept",
+    "question": "Which Azure compute options would you consider for hosting a .NET API, and how do you choose?",
+    "answerMarkdown": "- **Azure App Service**: managed PaaS for web apps and APIs (Windows or Linux, code or container). Deployment slots for staging/blue-green swaps, autoscale, built-in TLS and authentication. The simplest choice for a classic ASP.NET Core API.\n- **Azure Container Apps**: serverless containers built on Kubernetes (with KEDA autoscaling and Dapr) but without managing a cluster. Scales to zero, event-driven scaling (queue length, HTTP). Good for microservices and background workers.\n- **Azure Functions**: event-driven functions (HTTP, timers, queues, Service Bus, Blob triggers) with consumption-based pricing. Good for glue code, scheduled jobs and integrations; less suited to long-running or latency-critical work (cold starts on consumption plans).\n- **Azure Kubernetes Service (AKS)**: full Kubernetes control for complex platforms with many services — the most power and the most operational effort.\n- **Virtual Machines**: lift-and-shift legacy apps, e.g. .NET Framework services that need full Windows Server control.\n\nDecision factors: team operations skills, scaling pattern (steady vs bursty vs scale-to-zero), container vs code deployment, networking requirements (VNet integration, private endpoints), long-running processes, and cost model.\n\nMy default for a single .NET API: **App Service**; for several containerised services: **Container Apps**; AKS only when the platform needs justify it.\n\n**Interview tip:** Show you match the service to operational effort, not just features.",
+    "tags": [
+      "azure",
+      "compute",
+      "hosting"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "az-02",
+    "kind": "Concept",
+    "question": "How does Microsoft Entra ID (Azure AD) secure applications and APIs?",
+    "answerMarkdown": "**Microsoft Entra ID** (formerly Azure Active Directory) is Microsoft's cloud identity provider. It implements **OAuth 2.0** and **OpenID Connect**:\n- **App registrations** define applications: the web/SPA client and the API, with redirect URIs, exposed **scopes** (`api://warehouse-api/stock.read`) and **app roles**.\n- Users sign in with OIDC; the client obtains an **access token** for the API; the API validates it (issuer, audience, signature, expiry) and authorises by scopes or roles.\n- Flows: **authorization code + PKCE** for SPAs and web apps, **client credentials** for service-to-service (daemon) calls, on-behalf-of for APIs calling downstream APIs.\n\n```csharp\nbuilder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)\n    .AddMicrosoftIdentityWebApi(builder.Configuration.GetSection(\"AzureAd\"));   // Microsoft.Identity.Web\n```\n\n**Managed identities**: Azure resources (App Service, Functions, Container Apps) get an identity in Entra ID automatically, so your app can access Key Vault, SQL Database or Storage **without any secrets** in configuration.\n\nEnterprise features: single sign-on with the company's accounts, conditional access (MFA, compliant devices), groups mapped to roles, and B2B guest access for partners.\n\nCommon pitfalls: confusing ID tokens (for the client) with access tokens (for the API), wrong audience validation, and using client secrets where managed identities or certificates would be safer.\n\n**Interview tip:** Mention managed identities — \"no secrets to rotate\" is the strongest security argument.",
+    "tags": [
+      "entra-id",
+      "identity",
+      "oauth"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "az-03",
+    "kind": "Technical",
+    "question": "How do you manage secrets for a .NET application in Azure?",
+    "answerMarkdown": "Secrets — connection strings, API keys, certificates — must never be committed to Git or baked into images.\n\n**Locally**: `dotnet user-secrets` stores them outside the project folder for development.\n\n**In Azure**: store them in **Azure Key Vault** and access it with a **managed identity**, using `DefaultAzureCredential`:\n\n```csharp\nbuilder.Configuration.AddAzureKeyVault(\n    new Uri($\"https://{builder.Configuration[\"KeyVaultName\"]}.vault.azure.net/\"),\n    new DefaultAzureCredential());\n\n// Key Vault secret \"ConnectionStrings--Default\" becomes configuration key \"ConnectionStrings:Default\"\nvar cs = builder.Configuration.GetConnectionString(\"Default\");\n```\n\n`DefaultAzureCredential` tries a chain of credential sources: environment variables, workload identity, **managed identity** in Azure, then developer credentials (Visual Studio, Azure CLI) locally — the same code works everywhere.\n\nEven better: avoid secrets entirely. With managed identity, the app can connect to **Azure SQL** (`Authentication=Active Directory Default` in the connection string), Storage and Service Bus using Entra ID tokens — no passwords at all.\n\nOther practices:\n- Grant least privilege with Azure RBAC (e.g. \"Key Vault Secrets User\" on one vault).\n- Rotate secrets and use Key Vault references in App Service settings.\n- Keep separate vaults per environment.\n- In CI/CD, use protected variables or workload identity federation instead of stored service principal secrets.\n\n**Interview tip:** The best secret is the one you don't have — lead with managed identities.",
+    "tags": [
+      "key-vault",
+      "secrets",
+      "configuration"
+    ],
+    "difficulty": "Easy"
+  },
+  {
+    "id": "az-04",
+    "kind": "Concept",
+    "question": "Which Azure data services would you use for different needs?",
+    "answerMarkdown": "- **Azure SQL Database / Managed Instance**: managed SQL Server. Azure SQL Database for new cloud apps (serverless and elastic pool options); Managed Instance for near-100% compatibility when migrating on-prem SQL Server (SQL Agent, cross-database queries).\n- **Azure Database for PostgreSQL (Flexible Server)**: managed PostgreSQL with extensions such as pgvector — useful for RAG workloads.\n- **Azure Cosmos DB**: globally distributed NoSQL (document, key-value, graph APIs) with single-digit-millisecond reads, multiple consistency levels and request-unit pricing — for high-scale, flexible-schema data. Partition key design is critical.\n- **Blob Storage**: files and unstructured data — documents, images, exports, backups, data lake (ADLS Gen2). Access tiers (hot/cool/cold/archive) for cost.\n- **Table/Queue Storage**: simple, cheap key-value and queues.\n- **Azure Service Bus**: enterprise messaging with queues, topics, sessions, dead-lettering and transactions.\n- **Azure Cache for Redis** (or Azure Managed Redis): distributed cache, sessions, rate limiting.\n- **Azure AI Search**: full-text and vector search for search and RAG scenarios.\n\nChoose by data shape and access pattern (relational with transactions vs flexible documents vs files), scale and latency needs, consistency requirements, and existing team skills.\n\n**Interview tip:** For ERP-style transactional data, defend a relational database — it is usually the right answer.",
+    "tags": [
+      "azure",
+      "storage",
+      "databases"
+    ],
+    "difficulty": "Easy"
+  },
+  {
+    "id": "az-05",
+    "kind": "Technical",
+    "question": "How do Azure Functions work, and what should a .NET developer know about the isolated worker model?",
+    "answerMarkdown": "**Azure Functions** run code in response to **triggers** (HTTP, timer, queue, Service Bus, Blob, Event Grid, Cosmos DB change feed). **Bindings** declaratively connect inputs and outputs, reducing SDK boilerplate. Hosting plans: **Flex Consumption**/Consumption (pay per execution, scale to zero, possible cold starts), Premium (pre-warmed instances, VNet), Dedicated (App Service plan) or Container Apps.\n\n**Isolated worker model** (the recommended model): your functions run in a **separate .NET process** from the Functions host. Benefits: any supported .NET version (including .NET 10), full control over startup, DI, middleware and dependencies. The older **in-process model ends support in November 2026**, so existing apps need to migrate.\n\n```csharp\npublic sealed class StockSync(ILogger<StockSync> log, ErpClient erp)\n{\n    [Function(nameof(StockSync))]\n    public async Task Run([TimerTrigger(\"0 */15 * * * *\")] TimerInfo timer, CancellationToken ct)\n    {\n        var changed = await erp.SyncStockAsync(ct);\n        log.LogInformation(\"Synced {Count} stock records\", changed);\n    }\n\n    [Function(\"OnOrderQueued\")]\n    public Task Process([ServiceBusTrigger(\"orders\", Connection = \"ServiceBus\")] OrderMessage msg) =>\n        erp.PushOrderAsync(msg);\n}\n```\n\nDesign considerations: functions should be **short, stateless and idempotent** (triggers retry); use **Durable Functions** for long-running workflows and orchestration (fan-out/fan-in, human approval steps); watch execution time limits on Consumption plans.\n\n**Interview tip:** Mentioning the in-process end of support shows you follow the platform's roadmap.",
+    "tags": [
+      "azure-functions",
+      "serverless"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "az-06",
+    "kind": "Concept",
+    "question": "How do you make an Azure-hosted application reliable and cost-efficient?",
+    "answerMarkdown": "**Reliability**\n- **Redundancy**: multiple instances; **availability zones** (zone-redundant App Service, SQL, Storage) to survive a datacenter failure; a paired region and tested failover for critical systems.\n- **Health probes** and auto-healing; deployment slots for zero-downtime releases and fast rollback.\n- **Resilient code**: retries with backoff for transient faults, timeouts, circuit breakers, idempotent message handling.\n- **Backups and restore tests**: point-in-time restore for Azure SQL; know your RPO/RTO.\n- **Monitoring**: Azure Monitor and Application Insights (or OpenTelemetry to Grafana), alerts on SLOs.\n\n**Cost efficiency**\n- **Right-size** SKUs based on real metrics; **autoscale** out and in on load instead of sizing for peak.\n- Scale-to-zero services (Container Apps, Functions) for spiky or rare workloads.\n- **Reserved instances / savings plans** for steady workloads.\n- Storage lifecycle policies (hot → cool → archive), deleting unused resources, dev/test environments shut down at night.\n- **Tags and budgets** with alerts per team or project; review Azure Advisor recommendations.\n\nThe Azure **Well-Architected Framework** structures these trade-offs: reliability, security, cost optimisation, operational excellence and performance efficiency.\n\n**Interview tip:** Name the Well-Architected pillars — it shows a structured way of thinking about cloud design.",
+    "tags": [
+      "reliability",
+      "scaling",
+      "cost"
+    ],
+    "difficulty": "Medium"
+  }
+]

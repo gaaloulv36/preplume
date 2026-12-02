@@ -8,6 +8,9 @@
   "tests": [
     { "name": "basic", "args": [[2, 7, 11, 15], 9], "expected": [0, 1], "hidden": false },
     { "name": "middle", "args": [[3, 2, 4], 6], "expected": [1, 2], "hidden": false },
-    { "name": "duplicates", "args": [[3, 3], 6], "expected": [0, 1], "hidden": true }
+    { "name": "negatives", "args": [[-3, 4, 3, 90], 0], "expected": [0, 2], "hidden": false },
+    { "name": "duplicates", "args": [[3, 3], 6], "expected": [0, 1], "hidden": true },
+    { "name": "large values", "args": [[1000000000, -1000000000, 7, 1147483647], 2147483647], "expected": [0, 3], "hidden": true },
+    { "name": "first and last", "args": [[1, 5, 9, 13, 20], 21], "expected": [0, 4], "hidden": true }
   ]
 }
