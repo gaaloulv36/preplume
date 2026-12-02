@@ -7,3 +7,4 @@
 kbd { opacity: 0.7; font-size: 0.8em; }
 .muted { color: var(--muted); }
 .error { color: var(--warn); }
+button.link { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }

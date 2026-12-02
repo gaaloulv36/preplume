@@ -38,12 +38,20 @@ export class CardsComponent {
   protected readonly grading = signal(false);
 
   protected readonly current = computed<CardDto | undefined>(() => this.cards()[this.index()]);
-  protected readonly finished = computed(() => !this.loading() && !this.loadFailed() && !this.current());
 
   private requestSeq = 0;
 
   constructor() {
     this.load();
+  }
+
+  protected topicName(id: string): string {
+    return this.topics().find(t => t.id === id)?.name ?? id;
+  }
+
+  protected restart(): void {
+    this.index.set(0);
+    this.revealed.set(false);
   }
 
   protected setMode(mode: Mode): void {
@@ -66,14 +74,15 @@ export class CardsComponent {
     if (!card || !this.revealed() || this.grading()) return;
     this.grading.set(true);
     this.reviewFailed.set(false);
+    const seq = this.requestSeq;
     this.api.reviewCard(card.id, grade).subscribe({
       next: () => {
         this.grading.set(false);
-        this.advance();
+        if (seq === this.requestSeq) this.advance();
       },
       error: () => {
         this.grading.set(false);
-        this.reviewFailed.set(true);
+        if (seq === this.requestSeq) this.reviewFailed.set(true);
       },
     });
   }

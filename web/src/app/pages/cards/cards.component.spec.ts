@@ -86,6 +86,7 @@ describe('CardsComponent', () => {
     expect((f.nativeElement as HTMLElement).textContent).toContain(
       'Nothing due — browse all cards or start a mock interview',
     );
+    expect((f.nativeElement as HTMLElement).querySelector('a')?.getAttribute('href')).toBe('/job-match');
   });
 
   it('shows inline error and does not advance when review fails', async () => {
@@ -111,5 +112,40 @@ describe('CardsComponent', () => {
     await settle(f);
     expect(getCards).toHaveBeenCalled();
     expect((f.nativeElement as HTMLElement).textContent).toContain('Browse Q');
+  });
+
+  it('grading the last due card re-fetches and shows the empty state', async () => {
+    const getDueCards = vi.fn().mockReturnValueOnce(of([card('c1', 'Q1')])).mockReturnValue(of([]));
+    const f = setup({ getDueCards, reviewCard: () => of({}) });
+    await settle(f);
+    const el = f.nativeElement as HTMLElement;
+    click(el, 'button.show');
+    await settle(f);
+    click(el, 'button.grade');
+    await settle(f);
+    expect(getDueCards).toHaveBeenCalledTimes(2);
+    expect(el.textContent).toContain('Nothing due');
+  });
+
+  it('browse mode shows an end message with start over', async () => {
+    const f = setup({ getDueCards: () => of([]), getCards: () => of([card('c9', 'Only')]), reviewCard: () => of({}) });
+    await settle(f);
+    const el = f.nativeElement as HTMLElement;
+    click(el, 'button.mode-all');
+    await settle(f);
+    click(el, 'button.show');
+    await settle(f);
+    click(el, 'button.grade');
+    await settle(f);
+    expect(el.textContent).toContain("You've reached the end");
+    click(el, 'button.restart');
+    await settle(f);
+    expect(el.textContent).toContain('Only');
+  });
+
+  it('shows the topic name', async () => {
+    const f = setup({ getDueCards: () => of([card('c1', 'Q1')]) });
+    await settle(f);
+    expect((f.nativeElement as HTMLElement).querySelector('.meta')?.textContent).toContain('Alpha');
   });
 });
