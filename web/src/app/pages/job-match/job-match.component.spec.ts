@@ -78,4 +78,18 @@ describe('JobMatchComponent', () => {
     await settle(f);
     expect(q(f, '.error')).toBeTruthy();
   });
+
+  it('clamps numeric inputs and writes the clamped value back', async () => {
+    const f = setup({ match: () => of(match) });
+    await settle(f);
+    type(f, 'textarea', 'x');
+    await settle(f);
+    q(f, 'button.analyze').click();
+    await settle(f);
+    const el = q(f, 'input.count') as HTMLInputElement;
+    el.value = '99';
+    el.dispatchEvent(new Event('change'));
+    await settle(f);
+    expect(el.value).toBe('30');
+  });
 });

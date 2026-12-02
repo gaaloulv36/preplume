@@ -34,7 +34,7 @@ function clamp(value: string, min: number, max: number, fallback: number): numbe
           <h2>Strengths</h2>
           <div class="chips">
             @for (t of r.strengths; track t.topicId) {
-              <span class="chip strength" [class]="'chip strength w' + t.profileWeight">{{ t.name }}</span>
+              <span [class]="'chip strength w' + t.profileWeight">{{ t.name }}</span>
             }
           </div>
         }
@@ -54,8 +54,8 @@ function clamp(value: string, min: number, max: number, fallback: number): numbe
         }
       }
       <div class="start-box">
-        <label>Questions <input class="count" type="number" min="1" max="30" [value]="questionCount()" (input)="questionCount.set(toInt($any($event.target).value, 1, 30, 10))" /></label>
-        <label>Minutes <input class="minutes" type="number" min="5" max="120" [value]="minutes()" (input)="minutes.set(toInt($any($event.target).value, 5, 120, 45))" /></label>
+        <label>Questions <input class="count" type="number" min="1" max="30" [value]="questionCount()" (change)="questionCount.set(toInt($any($event.target).value, 1, 30, 10)); $any($event.target).value = questionCount()" /></label>
+        <label>Minutes <input class="minutes" type="number" min="5" max="120" [value]="minutes()" (change)="minutes.set(toInt($any($event.target).value, 5, 120, 45)); $any($event.target).value = minutes()" /></label>
         <button class="btn start" [disabled]="starting()" (click)="start()">Start mock interview</button>
       </div>
       @if (startError()) { <p class="error">{{ startError() }}</p> }

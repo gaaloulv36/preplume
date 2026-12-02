@@ -68,6 +68,19 @@ describe('InterviewComponent', () => {
     expect(q(f, '.model-answer')).toBeNull();
   });
 
+  it('empty model answer still shows Next and advances', async () => {
+    const f = setup({ getSession: () => of(session()), answer: () => of({ answerMarkdown: '' }) });
+    await settle(f);
+    (f.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('button.score')[1].click();
+    await settle(f);
+    q(f, 'button.submit').click();
+    await settle(f);
+    expect(q(f, '.model-answer').textContent).toContain('No model answer');
+    q(f, 'button.next').click();
+    await settle(f);
+    expect(q(f, '.question').textContent).toContain('Q2?');
+  });
+
   it('interview countdown turns late after end', async () => {
     const f = setup({ getSession: () => of(session()) });
     await settle(f);

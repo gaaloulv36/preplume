@@ -1,7 +1,7 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { defer } from 'rxjs';
+import { catchError, defer, of } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { SessionAnswerDto, SessionDetailDto, SessionQuestionDto } from '../../core/api.models';
 import { MarkdownPipe } from '../../shared/markdown.pipe';
@@ -32,7 +32,7 @@ function pad(n: number): string {
         <textarea
           rows="8"
           placeholder="Write your answer…"
-          [disabled]="!!revealed()"
+          [disabled]="submitted()"
           [value]="draft()"
           (input)="draft.set($any($event.target).value)"
         ></textarea>
@@ -42,14 +42,18 @@ function pad(n: number): string {
             <button class="score" [class.active]="score() === s" [disabled]="submitted()" (click)="score.set(s)">{{ s }}</button>
           }
         </div>
-        @if (!revealed()) {
+        @if (!submitted()) {
           <button class="btn submit" [disabled]="score() === null || submitting()" (click)="submit()">Submit</button>
         }
         @if (submitError()) { <p class="error">Could not submit your answer. Please try again.</p> }
-        @if (revealed(); as md) {
+        @if (submitted()) {
           <div class="model-answer">
             <h2>Model answer</h2>
-            <div [innerHTML]="md | markdown"></div>
+            @if (revealed(); as md) {
+              <div [innerHTML]="md | markdown"></div>
+            } @else {
+              <p class="muted">No model answer for this card.</p>
+            }
           </div>
           <button class="btn next" (click)="next()">Next</button>
         }
@@ -60,7 +64,7 @@ function pad(n: number): string {
           <ul>
             @for (t of topicScores(); track t.topicId) {
               <li>
-                <a class="topic" [routerLink]="['/cards']" [queryParams]="{ topic: t.topicId }">{{ t.topicId }}</a>
+                <a class="topic" [routerLink]="['/cards']" [queryParams]="{ topic: t.topicId }">{{ topicName(t.topicId) }}</a>
                 — {{ t.avg }} ({{ t.count }} answered)
               </li>
             }
@@ -116,7 +120,7 @@ export class InterviewComponent {
   private readonly now = signal(Date.now());
 
   protected readonly questions = computed<SessionQuestionDto[]>(() => this.session()?.questions ?? []);
-  protected readonly submitted = computed(() => this.revealed() !== null);
+  protected readonly submitted = computed(() => this.justAnsweredId() !== null);
   protected readonly current = computed<SessionQuestionDto | undefined>(() => {
     const qs = this.questions();
     const hold = this.justAnsweredId();
@@ -166,12 +170,22 @@ export class InterviewComponent {
     }));
   });
 
+  private readonly topicNames = signal<Record<string, string>>({});
   private requestSeq = 0;
 
   constructor() {
     const timer = setInterval(() => this.now.set(Date.now()), 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    defer(() => this.api.getProgress())
+      .pipe(catchError(() => of(null)), takeUntilDestroyed())
+      .subscribe(p => {
+        if (p) this.topicNames.set(Object.fromEntries(p.topics.map(t => [t.topicId, t.name])));
+      });
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(p => this.load(p.get('id') ?? ''));
+  }
+
+  protected topicName(id: string): string {
+    return this.topicNames()[id] ?? id;
   }
 
   protected questionText(cardId: string): string {
@@ -182,7 +196,7 @@ export class InterviewComponent {
     const q = this.current();
     const score = this.score();
     const s = this.session();
-    if (!q || score === null || !s || this.submitting() || this.revealed() !== null) return;
+    if (!q || score === null || !s || this.submitting() || this.submitted()) return;
     const seq = this.requestSeq;
     const text = this.draft();
     this.submitting.set(true);
@@ -203,7 +217,7 @@ export class InterviewComponent {
           },
         ]);
         this.justAnsweredId.set(q.cardId);
-        this.revealed.set(r.answerMarkdown ?? '');
+        this.revealed.set(r.answerMarkdown || null);
       },
       error: () => {
         this.submitting.set(false);
