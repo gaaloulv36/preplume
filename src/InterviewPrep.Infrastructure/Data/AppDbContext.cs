@@ -7,9 +7,20 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Submission> Submissions => Set<Submission>();
     public DbSet<ReviewStateEntity> ReviewStates => Set<ReviewStateEntity>();
 
+    public DbSet<InterviewSession> Sessions => Set<InterviewSession>();
+    public DbSet<SessionQuestion> SessionQuestions => Set<SessionQuestion>();
+    public DbSet<SessionAnswer> SessionAnswers => Set<SessionAnswer>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<ReviewStateEntity>().HasKey(r => r.CardId);
+
+        modelBuilder.Entity<InterviewSession>(e =>
+        {
+            e.HasMany(s => s.Questions).WithOne().HasForeignKey(q => q.SessionId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(s => s.Answers).WithOne().HasForeignKey(a => a.SessionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<SessionAnswer>().HasIndex(a => new { a.SessionId, a.CardId }).IsUnique();
 
         modelBuilder.Entity<Submission>(e =>
         {

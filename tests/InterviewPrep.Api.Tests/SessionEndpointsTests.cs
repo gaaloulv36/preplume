@@ -1,0 +1,155 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace InterviewPrep.Api.Tests;
+
+public class SessionEndpointsTests
+{
+    private static async Task<JsonElement> Create(HttpClient client, object body)
+    {
+        var res = await client.PostAsJsonAsync("/api/sessions", body);
+        Assert.That(res.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        return await res.Content.ReadFromJsonAsync<JsonElement>();
+    }
+
+    private static async Task<int> Streak(HttpClient client) =>
+        (await client.GetFromJsonAsync<JsonElement>("/api/progress")).GetProperty("streakDays").GetInt32();
+
+    [Test]
+    public async Task CreateSession_FromJobDescription_UsesMatchedTopics()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        var s = await Create(client, new { jobDescription = "Senior C# developer with Kubernetes", questionCount = 5 });
+        var qs = s.GetProperty("questions").EnumerateArray().ToList();
+        Assert.That(qs.Count, Is.EqualTo(2));
+        Assert.That(qs.Select(q => q.GetProperty("topicId").GetString()), Has.All.EqualTo("csharp-language"));
+        Assert.That(qs[0].TryGetProperty("answerMarkdown", out _), Is.False);
+        Assert.That(s.GetProperty("endsUtc").GetDateTime() - s.GetProperty("startedUtc").GetDateTime(),
+            Is.EqualTo(TimeSpan.FromMinutes(45)));
+    }
+
+    [Test]
+    public async Task CreateSession_NoTopicsNoJd_400()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        var res = await client.PostAsJsonAsync("/api/sessions", new { questionCount = 5 });
+        Assert.That(res.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        res = await client.PostAsJsonAsync("/api/sessions", new { topicIds = new[] { "csharp-language" }, questionCount = 31 });
+        Assert.That(res.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        res = await client.PostAsJsonAsync("/api/sessions", new { topicIds = new[] { "csharp-language" }, minutes = 4 });
+        Assert.That(res.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+    }
+
+    [Test]
+    public async Task Answer_RevealsModelAnswer()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        var s = await Create(client, new { topicIds = new[] { "csharp-language" } });
+        var id = s.GetProperty("id").GetString();
+        var cardId = s.GetProperty("questions")[0].GetProperty("cardId").GetString();
+
+        var res = await client.PostAsJsonAsync($"/api/sessions/{id}/answers", new { cardId, answerText = "my answer", selfScore = 3 });
+        Assert.That(res.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        var body = await res.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.That(body.GetProperty("answerMarkdown").GetString(), Is.Not.Empty);
+
+        var again = await client.PostAsJsonAsync($"/api/sessions/{id}/answers", new { cardId, answerText = "x", selfScore = 1 });
+        Assert.That(again.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+        var bad = await client.PostAsJsonAsync($"/api/sessions/{id}/answers", new { cardId, answerText = "x", selfScore = 5 });
+        Assert.That(bad.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+
+        var detail = await client.GetFromJsonAsync<JsonElement>($"/api/sessions/{id}");
+        Assert.That(detail.GetProperty("answers").GetArrayLength(), Is.EqualTo(1));
+        Assert.That(detail.GetProperty("averageScore").GetDouble(), Is.EqualTo(3.0));
+        Assert.That((await client.GetAsync($"/api/sessions/{Guid.NewGuid()}")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+    }
+
+    [Test]
+    public async Task Answer_AfterEnd_FlaggedLate_AndHistoryListed()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        var s = await Create(client, new { topicIds = new[] { "csharp-language" }, minutes = 5 });
+        var id = s.GetProperty("id").GetString();
+        var cardId = s.GetProperty("questions")[0].GetProperty("cardId").GetString();
+        factory.Time.Advance(TimeSpan.FromMinutes(6));
+        var res = await client.PostAsJsonAsync($"/api/sessions/{id}/answers", new { cardId, answerText = "late", selfScore = 2 });
+        Assert.That(res.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        var detail = await client.GetFromJsonAsync<JsonElement>($"/api/sessions/{id}");
+        Assert.That(detail.GetProperty("answers")[0].GetProperty("late").GetBoolean(), Is.True);
+
+        var list = await client.GetFromJsonAsync<JsonElement>("/api/sessions");
+        Assert.That(list.GetArrayLength(), Is.EqualTo(1));
+        Assert.That(list[0].GetProperty("answeredCount").GetInt32(), Is.EqualTo(1));
+        Assert.That(list[0].GetProperty("questionCount").GetInt32(), Is.EqualTo(2));
+    }
+
+    [Test]
+    public async Task Answer_CardNotInSession_400()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        var s = await Create(client, new { topicIds = new[] { "csharp-language" }, questionCount = 1 });
+        var id = s.GetProperty("id").GetString();
+        var res = await client.PostAsJsonAsync($"/api/sessions/{id}/answers", new { cardId = "nope", answerText = "x", selfScore = 1 });
+        Assert.That(res.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        var missing = await client.PostAsJsonAsync($"/api/sessions/{Guid.NewGuid()}/answers", new { cardId = "nope", answerText = "x", selfScore = 1 });
+        Assert.That(missing.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+    }
+
+    [Test]
+    public async Task Progress_CountsReviewsAndSolved()
+    {
+        await using var factory = new ApiFactory();
+        factory.Time.SetUtcNow(new DateTimeOffset(2026, 12, 2, 10, 0, 0, TimeSpan.Zero));
+        using var client = factory.CreateClient();
+        await client.PostAsJsonAsync("/api/cards/cs-async-await/review", new { grade = "Good" });
+        var s = await Create(client, new { topicIds = new[] { "csharp-language" } });
+        var id = s.GetProperty("id").GetString();
+        var cardId = s.GetProperty("questions")[0].GetProperty("cardId").GetString();
+        await client.PostAsJsonAsync($"/api/sessions/{id}/answers", new { cardId, answerText = "a", selfScore = 4 });
+
+        var p = await client.GetFromJsonAsync<JsonElement>("/api/progress");
+        var topics = p.GetProperty("topics").EnumerateArray().ToDictionary(t => t.GetProperty("topicId").GetString()!);
+        var cs = topics["csharp-language"];
+        Assert.That(cs.GetProperty("cardsTotal").GetInt32(), Is.EqualTo(2));
+        Assert.That(cs.GetProperty("cardsReviewed").GetInt32(), Is.EqualTo(1));
+        Assert.That(cs.GetProperty("dueToday").GetInt32(), Is.EqualTo(1));
+        Assert.That(cs.GetProperty("avgSelfScore").GetDouble(), Is.EqualTo(4.0));
+        Assert.That(topics["kubernetes"].GetProperty("avgSelfScore").ValueKind, Is.EqualTo(JsonValueKind.Null));
+
+        var sections = p.GetProperty("problems").EnumerateArray().ToDictionary(e => e.GetProperty("section").GetString()!);
+        Assert.That(sections["algorithms"].GetProperty("total").GetInt32(), Is.EqualTo(1));
+        Assert.That(sections["algorithms"].GetProperty("solved").GetInt32(), Is.EqualTo(0));
+    }
+
+    [Test]
+    public async Task Progress_StreakCountsConsecutiveDays()
+    {
+        await using var factory = new ApiFactory();
+        factory.Time.SetUtcNow(new DateTimeOffset(2026, 12, 2, 10, 0, 0, TimeSpan.Zero));
+        using var client = factory.CreateClient();
+
+        Assert.That(await Streak(client), Is.EqualTo(0));
+
+        var s = await Create(client, new { topicIds = new[] { "csharp-language" }, minutes = 120 });
+        var id = s.GetProperty("id").GetString();
+        var cards = s.GetProperty("questions").EnumerateArray().Select(q => q.GetProperty("cardId").GetString()).ToList();
+        await client.PostAsJsonAsync($"/api/sessions/{id}/answers", new { cardId = cards[0], answerText = "a", selfScore = 1 });
+        Assert.That(await Streak(client), Is.EqualTo(1));
+
+        // next day: nothing yet today -> streak still counts from yesterday
+        factory.Time.Advance(TimeSpan.FromDays(1));
+        Assert.That(await Streak(client), Is.EqualTo(1));
+        await client.PostAsJsonAsync($"/api/sessions/{id}/answers", new { cardId = cards[1], answerText = "b", selfScore = 1 });
+        Assert.That(await Streak(client), Is.EqualTo(2));
+
+        // gap breaks it
+        factory.Time.Advance(TimeSpan.FromDays(2));
+        Assert.That(await Streak(client), Is.EqualTo(0));
+    }
+}
