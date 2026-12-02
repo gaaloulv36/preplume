@@ -1,0 +1,81 @@
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { of, throwError } from 'rxjs';
+import { ApiService } from '../../core/api.service';
+import { JobMatch } from '../../core/api.models';
+import { JobMatchComponent } from './job-match.component';
+
+const match: JobMatch = {
+  strengths: [{ topicId: 'csharp', name: 'C#', mentions: 3, profileWeight: 3 }],
+  gaps: [{ topicId: 'k8s', name: 'Kubernetes', mentions: 2, profileWeight: 0 }],
+  studyTopicIds: ['k8s', 'csharp'],
+  coveragePercent: 50,
+};
+
+function setup(api: Record<string, unknown>) {
+  TestBed.configureTestingModule({
+    imports: [JobMatchComponent],
+    providers: [provideRouter([]), { provide: ApiService, useValue: api }],
+  });
+  return TestBed.createComponent(JobMatchComponent);
+}
+async function settle(f: { whenStable(): Promise<unknown>; detectChanges(): void }) {
+  f.detectChanges();
+  await f.whenStable();
+  f.detectChanges();
+}
+const q = (f: { nativeElement: unknown }, sel: string) => (f.nativeElement as HTMLElement).querySelector(sel) as HTMLElement;
+function type(f: { nativeElement: unknown }, sel: string, v: string) {
+  const el = q(f, sel) as HTMLInputElement;
+  el.value = v;
+  el.dispatchEvent(new Event('input'));
+}
+
+describe('JobMatchComponent', () => {
+  it('job match renders gaps and starts session', async () => {
+    const createSession = vi.fn(() => of({ id: 's1', startedUtc: '', endsUtc: '', questions: [] }));
+    const f = setup({ match: () => of(match), createSession });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    await settle(f);
+    expect((q(f, 'button.analyze') as HTMLButtonElement).disabled).toBe(true);
+    type(f, 'textarea', 'We need C# and Kubernetes');
+    await settle(f);
+    q(f, 'button.analyze').click();
+    await settle(f);
+    expect(q(f, '.coverage').textContent).toContain('50%');
+    expect(q(f, '.chip.gap').textContent).toContain('Kubernetes');
+    expect(q(f, '.chip.strength').textContent).toContain('C#');
+    expect(q(f, '.chip.strength').className).toContain('w3');
+    expect(f.nativeElement.querySelectorAll('.study li').length).toBe(2);
+    q(f, 'button.start').click();
+    await settle(f);
+    expect(createSession).toHaveBeenCalledWith({
+      jobDescription: 'We need C# and Kubernetes',
+      questionCount: 10,
+      minutes: 45,
+    });
+    expect(navigate).toHaveBeenCalledWith(['/interview', 's1']);
+  });
+
+  it('shows friendly message when no skills found', async () => {
+    const f = setup({ match: () => of({ strengths: [], gaps: [], studyTopicIds: [], coveragePercent: 0 }) });
+    await settle(f);
+    type(f, 'textarea', 'hello');
+    await settle(f);
+    q(f, 'button.analyze').click();
+    await settle(f);
+    expect(f.nativeElement.textContent).toContain('No known skills found');
+  });
+
+  it('shows inline error when createSession fails', async () => {
+    const f = setup({ match: () => of(match), createSession: () => throwError(() => new Error('400')) });
+    await settle(f);
+    type(f, 'textarea', 'x');
+    await settle(f);
+    q(f, 'button.analyze').click();
+    await settle(f);
+    q(f, 'button.start').click();
+    await settle(f);
+    expect(q(f, '.error')).toBeTruthy();
+  });
+});

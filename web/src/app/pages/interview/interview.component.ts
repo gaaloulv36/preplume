@@ -1,7 +1,243 @@
-import { Component } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { defer } from 'rxjs';
+import { ApiService } from '../../core/api.service';
+import { SessionAnswerDto, SessionDetailDto, SessionQuestionDto } from '../../core/api.models';
+import { MarkdownPipe } from '../../shared/markdown.pipe';
+
+const SCORES = [0, 1, 2, 3, 4];
+
+function pad(n: number): string {
+  return n.toString().padStart(2, '0');
+}
 
 @Component({
   selector: 'app-interview',
-  template: '<h1>Mock Interview</h1>',
+  imports: [RouterLink, MarkdownPipe],
+  template: `
+    @if (loading()) {
+      <p class="muted">Loading…</p>
+    } @else if (loadFailed() || !session()) {
+      <p class="error">Could not load this interview.</p>
+      <a routerLink="/job-match">Back to job match</a>
+    } @else {
+      <div class="head">
+        <h1>Mock Interview</h1>
+        <div class="countdown" [class.late]="late()">{{ countdownText() }}</div>
+      </div>
+      @if (current(); as q) {
+        <p class="meta">Question {{ position() }} / {{ questions().length }}</p>
+        <div class="question">{{ q.question }}</div>
+        <textarea
+          rows="8"
+          placeholder="Write your answer…"
+          [disabled]="!!revealed()"
+          [value]="draft()"
+          (input)="draft.set($any($event.target).value)"
+        ></textarea>
+        <div class="scores">
+          <span>Self-score:</span>
+          @for (s of scores; track s) {
+            <button class="score" [class.active]="score() === s" [disabled]="submitted()" (click)="score.set(s)">{{ s }}</button>
+          }
+        </div>
+        @if (!revealed()) {
+          <button class="btn submit" [disabled]="score() === null || submitting()" (click)="submit()">Submit</button>
+        }
+        @if (submitError()) { <p class="error">Could not submit your answer. Please try again.</p> }
+        @if (revealed(); as md) {
+          <div class="model-answer">
+            <h2>Model answer</h2>
+            <div [innerHTML]="md | markdown"></div>
+          </div>
+          <button class="btn next" (click)="next()">Next</button>
+        }
+      } @else {
+        <div class="summary">
+          <h2>Summary</h2>
+          <p class="avg">Average score: <strong>{{ average() }}</strong> / 4</p>
+          <ul>
+            @for (t of topicScores(); track t.topicId) {
+              <li>
+                <a class="topic" [routerLink]="['/cards']" [queryParams]="{ topic: t.topicId }">{{ t.topicId }}</a>
+                — {{ t.avg }} ({{ t.count }} answered)
+              </li>
+            }
+          </ul>
+          <a routerLink="/job-match">Start another</a>
+        </div>
+      }
+      @if (done().length) {
+        <details class="done">
+          <summary>Answered ({{ done().length }})</summary>
+          @for (a of done(); track a.cardId) {
+            <div class="done-item">
+              <strong>{{ questionText(a.cardId) }}</strong>
+              <div class="muted">Score {{ a.selfScore }}{{ a.late ? ' (late)' : '' }}</div>
+              <div>{{ a.answerText }}</div>
+            </div>
+          }
+        </details>
+      }
+    }
+  `,
+  styles: `
+    .head { display: flex; justify-content: space-between; align-items: center; }
+    .countdown { font-variant-numeric: tabular-nums; font-size: 1.4rem; font-weight: 700; }
+    .countdown.late { color: #e05d5d; }
+    .meta, .muted { color: var(--muted); }
+    .error { color: var(--warn); }
+    .question { font-size: 1.3rem; font-weight: 600; margin-bottom: 0.75rem; }
+    textarea { width: 100%; box-sizing: border-box; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem; font: inherit; }
+    .scores { display: flex; gap: 0.5rem; align-items: center; margin: 0.75rem 0; }
+    .score { cursor: pointer; &.active { font-weight: 700; color: var(--accent); border-color: var(--accent); } }
+    .model-answer { background: var(--panel); border-radius: 6px; padding: 0.75rem 1rem; margin: 1rem 0; }
+    .done { margin-top: 1.5rem; }
+    .done-item { margin: 0.75rem 0; }
+  `,
 })
-export class InterviewComponent {}
+export class InterviewComponent {
+  private readonly api = inject(ApiService);
+  private readonly route = inject(ActivatedRoute);
+
+  protected readonly scores = SCORES;
+  protected readonly session = signal<SessionDetailDto | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly loadFailed = signal(false);
+  private readonly answers = signal<SessionAnswerDto[]>([]);
+  protected readonly draft = signal('');
+  protected readonly score = signal<number | null>(null);
+  protected readonly submitting = signal(false);
+  protected readonly submitError = signal(false);
+  /** Model answer of the question just submitted; shown until "Next". */
+  protected readonly revealed = signal<string | null>(null);
+  private readonly justAnsweredId = signal<string | null>(null);
+  private readonly now = signal(Date.now());
+
+  protected readonly questions = computed<SessionQuestionDto[]>(() => this.session()?.questions ?? []);
+  protected readonly submitted = computed(() => this.revealed() !== null);
+  protected readonly current = computed<SessionQuestionDto | undefined>(() => {
+    const qs = this.questions();
+    const hold = this.justAnsweredId();
+    if (hold) return qs.find(q => q.cardId === hold);
+    const answered = new Set(this.answers().map(a => a.cardId));
+    return qs.find(q => !answered.has(q.cardId));
+  });
+  protected readonly position = computed(() => {
+    const cur = this.current();
+    return cur ? this.questions().indexOf(cur) + 1 : this.questions().length;
+  });
+  protected readonly done = computed(() => {
+    const hold = this.justAnsweredId();
+    return this.answers().filter(a => a.cardId !== hold);
+  });
+
+  private readonly remainingMs = computed(() => {
+    const s = this.session();
+    return s ? new Date(s.endsUtc).getTime() - this.now() : 0;
+  });
+  protected readonly late = computed(() => !!this.session() && this.remainingMs() <= 0);
+  protected readonly countdownText = computed(() => {
+    const ms = this.remainingMs();
+    if (ms <= 0) return 'Over time';
+    const total = Math.ceil(ms / 1000);
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+  });
+
+  protected readonly average = computed(() => {
+    const a = this.answers();
+    return a.length ? (a.reduce((sum, x) => sum + x.selfScore, 0) / a.length).toFixed(1) : '-';
+  });
+  protected readonly topicScores = computed(() => {
+    const byCard = new Map(this.questions().map(q => [q.cardId, q.topicId]));
+    const groups = new Map<string, number[]>();
+    for (const a of this.answers()) {
+      const topic = a.topicId ?? byCard.get(a.cardId) ?? 'unknown';
+      groups.set(topic, [...(groups.get(topic) ?? []), a.selfScore]);
+    }
+    return [...groups].map(([topicId, xs]) => ({
+      topicId,
+      count: xs.length,
+      avg: (xs.reduce((s, x) => s + x, 0) / xs.length).toFixed(1),
+    }));
+  });
+
+  private requestSeq = 0;
+
+  constructor() {
+    const timer = setInterval(() => this.now.set(Date.now()), 1000);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(p => this.load(p.get('id') ?? ''));
+  }
+
+  protected questionText(cardId: string): string {
+    return this.questions().find(q => q.cardId === cardId)?.question ?? cardId;
+  }
+
+  protected submit(): void {
+    const q = this.current();
+    const score = this.score();
+    const s = this.session();
+    if (!q || score === null || !s || this.submitting() || this.revealed() !== null) return;
+    const seq = this.requestSeq;
+    const text = this.draft();
+    this.submitting.set(true);
+    this.submitError.set(false);
+    this.api.answer(s.id, q.cardId, text, score).subscribe({
+      next: r => {
+        this.submitting.set(false);
+        if (seq !== this.requestSeq) return;
+        this.answers.update(a => [
+          ...a,
+          {
+            cardId: q.cardId,
+            answerText: text,
+            selfScore: score,
+            late: this.late(),
+            answeredUtc: new Date().toISOString(),
+            topicId: q.topicId,
+          },
+        ]);
+        this.justAnsweredId.set(q.cardId);
+        this.revealed.set(r.answerMarkdown ?? '');
+      },
+      error: () => {
+        this.submitting.set(false);
+        if (seq === this.requestSeq) this.submitError.set(true);
+      },
+    });
+  }
+
+  protected next(): void {
+    this.revealed.set(null);
+    this.justAnsweredId.set(null);
+    this.draft.set('');
+    this.score.set(null);
+  }
+
+  private load(id: string): void {
+    const seq = ++this.requestSeq;
+    this.loading.set(true);
+    this.loadFailed.set(false);
+    defer(() => this.api.getSession(id)).subscribe({
+      next: s => {
+        if (seq !== this.requestSeq) return;
+        this.session.set(s);
+        this.answers.set(s.answers);
+        this.next();
+        this.now.set(Date.now());
+        this.loading.set(false);
+      },
+      error: () => {
+        if (seq !== this.requestSeq) return;
+        this.session.set(null);
+        this.loadFailed.set(true);
+        this.loading.set(false);
+      },
+    });
+  }
+}

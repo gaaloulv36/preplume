@@ -1,0 +1,109 @@
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { ApiService } from '../../core/api.service';
+import { SessionDetailDto } from '../../core/api.models';
+import { InterviewComponent } from './interview.component';
+
+const NOW = new Date('2026-01-01T10:00:00Z');
+const session = (over: Partial<SessionDetailDto> = {}): SessionDetailDto => ({
+  id: 's1',
+  startedUtc: '2026-01-01T10:00:00Z',
+  endsUtc: '2026-01-01T10:45:00Z',
+  topicIds: ['a', 'b'],
+  questions: [
+    { cardId: 'c1', question: 'Q1?', topicId: 'a' },
+    { cardId: 'c2', question: 'Q2?', topicId: 'b' },
+  ],
+  answers: [],
+  averageScore: null,
+  ...over,
+});
+
+function setup(api: Record<string, unknown>) {
+  TestBed.configureTestingModule({
+    imports: [InterviewComponent],
+    providers: [
+      provideRouter([]),
+      { provide: ApiService, useValue: api },
+      { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 's1' })) } },
+    ],
+  });
+  return TestBed.createComponent(InterviewComponent);
+}
+async function settle(f: { whenStable(): Promise<unknown>; detectChanges(): void }) {
+  f.detectChanges();
+  await f.whenStable();
+  f.detectChanges();
+}
+const q = (f: { nativeElement: unknown }, sel: string) => (f.nativeElement as HTMLElement).querySelector(sel) as HTMLElement;
+
+describe('InterviewComponent', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('interview reveals model answer after submit', async () => {
+    const answer = vi.fn(() => of({ answerMarkdown: '**model c1**' }));
+    const f = setup({ getSession: () => of(session()), answer });
+    await settle(f);
+    expect(q(f, '.question').textContent).toContain('Q1?');
+    expect(q(f, '.model-answer')).toBeNull();
+    const ta = q(f, 'textarea') as HTMLTextAreaElement;
+    ta.value = 'my answer';
+    ta.dispatchEvent(new Event('input'));
+    await settle(f);
+    expect((q(f, 'button.submit') as HTMLButtonElement).disabled).toBe(true); // needs a score
+    (f.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('button.score')[3].click();
+    await settle(f);
+    q(f, 'button.submit').click();
+    await settle(f);
+    expect(answer).toHaveBeenCalledWith('s1', 'c1', 'my answer', 3);
+    expect(q(f, '.model-answer strong').textContent).toBe('model c1');
+    q(f, 'button.next').click();
+    await settle(f);
+    expect(q(f, '.question').textContent).toContain('Q2?');
+    expect(q(f, '.model-answer')).toBeNull();
+  });
+
+  it('interview countdown turns late after end', async () => {
+    const f = setup({ getSession: () => of(session()) });
+    await settle(f);
+    expect(q(f, '.countdown').textContent).toContain('45:00');
+    expect(q(f, '.countdown').classList.contains('late')).toBe(false);
+    vi.advanceTimersByTime(46 * 60_000);
+    await settle(f);
+    expect(q(f, '.countdown').textContent).toContain('Over time');
+    expect(q(f, '.countdown').classList.contains('late')).toBe(true);
+    expect((q(f, 'textarea') as HTMLTextAreaElement).disabled).toBe(false);
+  });
+
+  it('summary shows average and per-topic scores', async () => {
+    const ans = (cardId: string, selfScore: number, topicId: string) => ({
+      cardId,
+      answerText: 'x',
+      selfScore,
+      late: false,
+      answeredUtc: '2026-01-01T10:01:00Z',
+      topicId,
+    });
+    const f = setup({ getSession: () => of(session({ answers: [ans('c1', 4, 'a'), ans('c2', 2, 'b')] })) });
+    await settle(f);
+    expect(q(f, '.summary .avg').textContent).toContain('3.0');
+    const links = (f.nativeElement as HTMLElement).querySelectorAll('.summary a.topic');
+    expect(links.length).toBe(2);
+    expect(links[0].getAttribute('href')).toContain('/cards?topic=a');
+  });
+
+  it('shows error when session fails to load', async () => {
+    const f = setup({
+      getSession: () => {
+        throw new Error('x');
+      },
+    });
+    await settle(f);
+    expect(q(f, '.error')).toBeTruthy();
+  });
+});
