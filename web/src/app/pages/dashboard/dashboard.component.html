@@ -1,0 +1,47 @@
+<div class="head">
+  <h1>Dashboard</h1>
+  <a class="btn" routerLink="/cards">Start review</a>
+</div>
+
+@if (!loaded()) {
+  <p class="muted">Loading...</p>
+} @else {
+  <div class="stats">
+    <div class="card">
+      <div class="label">Streak</div>
+      <div class="value streak">{{ streak() }} day{{ streak() === 1 ? '' : 's' }}</div>
+    </div>
+    <div class="card">
+      <div class="label">Due today</div>
+      <div class="value">{{ totalDue() }}</div>
+    </div>
+    @for (s of sections(); track s.section) {
+      <div class="card">
+        <div class="label">Solved: {{ s.section }}</div>
+        <div class="value">{{ s.solved }} / {{ s.total }}</div>
+      </div>
+    }
+  </div>
+
+  <h2>Topics</h2>
+  <table class="topics">
+    <thead>
+      <tr>
+        <th>Topic</th>
+        <th class="num">CV strength</th>
+        <th class="num">Reviewed</th>
+        <th class="num">Due today</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (t of topics(); track t.topicId) {
+        <tr>
+          <td>{{ t.name }}</td>
+          <td class="num">{{ t.profileWeight }} / 3</td>
+          <td class="num">{{ t.cardsReviewed }} / {{ t.cardsTotal }}</td>
+          <td class="num due" [class.has-due]="t.dueToday > 0">{{ t.dueToday }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}

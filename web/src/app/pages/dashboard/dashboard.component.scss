@@ -1,0 +1,6 @@
+.head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; h1 { margin: 0; } }
+.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+.label { color: var(--muted); font-size: 0.85rem; }
+.value { font-size: 1.6rem; font-weight: 700; }
+.muted { color: var(--muted); }
+.due.has-due { color: var(--warn); font-weight: 600; }

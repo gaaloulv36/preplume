@@ -1,0 +1,191 @@
+// Mirrors the JSON contract of src/InterviewPrep.Api (camelCase, enums as strings).
+// DateOnly -> 'YYYY-MM-DD'; DateTime -> ISO 8601 string; Guid -> string.
+
+export type Difficulty = 'Easy' | 'Medium' | 'Hard';
+export type CardKind = 'Technical' | 'Concept' | 'Behavioral';
+export type ReviewGrade = 'Again' | 'Hard' | 'Good' | 'Easy';
+export type RunStatus =
+  | 'Passed'
+  | 'Failed'
+  | 'CompileError'
+  | 'RuntimeError'
+  | 'TimeLimitExceeded'
+  | 'Crashed';
+
+// ---- Cards ----
+export interface CardDto {
+  id: string;
+  topicId: string;
+  kind: CardKind;
+  question: string;
+  answerMarkdown: string;
+  tags: string[];
+  difficulty: Difficulty;
+  dueDate: string | null;
+}
+
+/** Response of POST /api/cards/{id}/review (the new Core ReviewState). */
+export interface ReviewState {
+  cardId: string;
+  easeFactor: number;
+  repetitions: number;
+  intervalDays: number;
+  dueDate: string;
+}
+
+// ---- Execution ----
+export interface CompileDiagnostic {
+  line: number;
+  column: number;
+  message: string;
+}
+
+export interface TestOutcome {
+  name: string;
+  passed: boolean;
+  hidden: boolean;
+  actualJson: string | null;
+  expectedJson: string | null;
+  error: string | null;
+  elapsedMs: number;
+}
+
+export interface RunResult {
+  status: RunStatus;
+  diagnostics: CompileDiagnostic[];
+  tests: TestOutcome[];
+  stdout: string;
+}
+
+// ---- Problems ----
+export interface ProblemSummary {
+  id: string;
+  title: string;
+  section: string;
+  pattern: string;
+  difficulty: Difficulty;
+  tags: string[];
+  solved: boolean;
+}
+
+export interface VisibleTest {
+  name: string;
+  args: unknown[];
+  expected: unknown;
+}
+
+export interface ProblemDetail extends ProblemSummary {
+  descriptionMarkdown: string;
+  starterCode: string;
+  methodName: string;
+  visibleTests: VisibleTest[];
+  lastSubmissionCode: string | null;
+}
+
+export interface SolutionResponse {
+  code: string;
+}
+
+// ---- IL ----
+export interface IlMethod {
+  typeName: string;
+  methodName: string;
+  il: string;
+}
+
+export interface IlResult {
+  diagnostics: CompileDiagnostic[];
+  methods: IlMethod[];
+}
+
+// ---- Job match ----
+export interface TopicHit {
+  topicId: string;
+  name: string;
+  mentions: number;
+  profileWeight: number;
+}
+
+export interface JobMatch {
+  strengths: TopicHit[];
+  gaps: TopicHit[];
+  studyTopicIds: string[];
+  coveragePercent: number;
+}
+
+// ---- Sessions ----
+export interface CreateSessionRequest {
+  topicIds?: string[];
+  jobDescription?: string;
+  questionCount?: number;
+  minutes?: number;
+}
+
+export interface SessionQuestionDto {
+  cardId: string;
+  question: string;
+  topicId: string;
+}
+
+export interface SessionCreatedDto {
+  id: string;
+  startedUtc: string;
+  endsUtc: string;
+  questions: SessionQuestionDto[];
+}
+
+export interface AnswerResponse {
+  answerMarkdown: string;
+}
+
+export interface SessionSummaryDto {
+  id: string;
+  startedUtc: string;
+  endsUtc: string;
+  questionCount: number;
+  answeredCount: number;
+  averageScore: number | null;
+}
+
+export interface SessionAnswerDto {
+  cardId: string;
+  answerText: string;
+  selfScore: number;
+  late: boolean;
+  answeredUtc: string;
+  topicId: string | null;
+}
+
+export interface SessionDetailDto {
+  id: string;
+  startedUtc: string;
+  endsUtc: string;
+  topicIds: string[];
+  questions: SessionQuestionDto[];
+  answers: SessionAnswerDto[];
+  averageScore: number | null;
+}
+
+// ---- Progress ----
+export interface TopicProgressDto {
+  topicId: string;
+  name: string;
+  /** CV strength, 0-3. */
+  profileWeight: number;
+  cardsTotal: number;
+  cardsReviewed: number;
+  dueToday: number;
+  avgSelfScore: number | null;
+}
+
+export interface SectionProgressDto {
+  section: string;
+  solved: number;
+  total: number;
+}
+
+export interface ProgressDto {
+  topics: TopicProgressDto[];
+  problems: SectionProgressDto[];
+  streakDays: number;
+}

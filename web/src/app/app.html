@@ -1,0 +1,14 @@
+<header class="topbar">
+  <span class="brand">Interview Prep</span>
+  <nav>
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Dashboard</a>
+    <a routerLink="/cards" routerLinkActive="active">Question Bank</a>
+    <a routerLink="/problems" [queryParams]="{ section: 'algorithms' }">Algorithms</a>
+    <a routerLink="/problems" [queryParams]="{ section: 'dotnet-internals' }">.NET Internals</a>
+    <a routerLink="/il" routerLinkActive="active">IL Explorer</a>
+    <a routerLink="/job-match" routerLinkActive="active">Job Match</a>
+  </nav>
+</header>
+<main>
+  <router-outlet />
+</main>
