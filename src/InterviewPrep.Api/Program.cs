@@ -60,6 +60,7 @@ app.MapProblemEndpoints();
 app.MapCardEndpoints();
 app.MapSessionEndpoints();
 app.MapProgressEndpoints();
+app.MapIlEndpoints();
 
 app.Run();
 
