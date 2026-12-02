@@ -4,8 +4,10 @@ A binary tree is given in **level-order** form: `tree[0]` is the root, then the 
 
 ```
     3
-   /   9  20
-    /     15   7
+   / \
+  9  20
+    /  \
+   15   7
 ```
 
 Return the depth of the tree: the number of nodes on the longest path from the root down to a leaf. An empty tree has depth `0`.
