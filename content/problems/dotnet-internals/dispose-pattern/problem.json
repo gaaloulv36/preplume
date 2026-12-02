@@ -1,0 +1,17 @@
+{
+  "title": "IDisposable Done Right",
+  "pattern": "dispose",
+  "difficulty": "Medium",
+  "tags": ["idisposable", "using", "objectdisposedexception", "idempotent"],
+  "methodName": "Run",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "use after dispose", "args": [["new a", "use a", "dispose a", "dispose a", "use a", "log"]], "expected": ["created a", "used a", "disposed a", "disposed a", "ObjectDisposedException a", "release:a"], "hidden": false },
+    { "name": "using statement", "args": [["using b", "log"]], "expected": ["using b ok", "release:b"], "hidden": false },
+    { "name": "using disposes on exception", "args": [["using-throw c"]], "expected": ["using-throw c caught released=True"], "hidden": false },
+    { "name": "release order and idempotence", "args": [["new x", "new y", "dispose y", "dispose x", "dispose y", "log"]], "expected": ["created x", "created y", "disposed y", "disposed x", "disposed y", "release:y,release:x"], "hidden": true },
+    { "name": "no operations", "args": [[]], "expected": [], "hidden": true },
+    { "name": "empty log", "args": [["log"]], "expected": [""], "hidden": true },
+    { "name": "never disposed never released", "args": [["new a", "use a", "use a", "log"]], "expected": ["created a", "used a", "used a", ""], "hidden": true }
+  ]
+}

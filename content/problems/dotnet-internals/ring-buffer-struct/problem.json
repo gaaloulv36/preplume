@@ -1,0 +1,17 @@
+{
+  "title": "Ring Buffer as a Struct",
+  "pattern": "struct",
+  "difficulty": "Medium",
+  "tags": ["struct", "ring-buffer", "value-semantics", "collections"],
+  "methodName": "Run",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "fill partially", "args": [3, ["push 1", "push 2", "dump", "count"]], "expected": ["ok", "ok", "[1,2]", "2"], "hidden": false },
+    { "name": "overwrite oldest", "args": [3, ["push 1", "push 2", "push 3", "push 4", "dump", "peek", "pop", "dump"]], "expected": ["ok", "ok", "ok", "dropped 1", "[2,3,4]", "2", "2", "[3,4]"], "hidden": false },
+    { "name": "empty buffer", "args": [2, ["pop", "peek", "push 5", "pop", "pop"]], "expected": ["empty", "empty", "ok", "5", "empty"], "hidden": false },
+    { "name": "capacity one", "args": [1, ["push 1", "push 2", "push 3", "dump", "count"]], "expected": ["ok", "dropped 1", "dropped 2", "[3]", "1"], "hidden": true },
+    { "name": "pop then wrap around", "args": [3, ["push 1", "push 2", "push 3", "pop", "push 4", "push 5", "dump"]], "expected": ["ok", "ok", "ok", "1", "ok", "dropped 2", "[3,4,5]"], "hidden": true },
+    { "name": "no operations", "args": [4, []], "expected": [], "hidden": true },
+    { "name": "extreme values", "args": [2, ["push -7", "push 2147483647", "push 0", "dump"]], "expected": ["ok", "ok", "dropped -7", "[2147483647,0]"], "hidden": true }
+  ]
+}

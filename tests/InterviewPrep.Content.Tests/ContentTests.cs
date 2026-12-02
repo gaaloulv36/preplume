@@ -60,6 +60,12 @@ public class ContentTests
         Assert.That(Catalog.Value.Problems.Count(p => p.Section == "algorithms"), Is.GreaterThanOrEqualTo(25));
     }
 
+    [Test]
+    public void DotnetInternals_AtLeast15()
+    {
+        Assert.That(Catalog.Value.Problems.Count(p => p.Section == "dotnet-internals"), Is.GreaterThanOrEqualTo(15));
+    }
+
     [TestCaseSource(nameof(Problems))]
     public void EachProblem_HasAtLeast3VisibleAnd2HiddenTests(CodingProblem problem)
     {

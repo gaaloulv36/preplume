@@ -1,0 +1,18 @@
+{
+  "title": "Sum a Range with Pointers",
+  "pattern": "unsafe",
+  "difficulty": "Medium",
+  "tags": ["unsafe", "fixed", "pointers", "pinning"],
+  "methodName": "SumRange",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "inner range", "args": [[1, 2, 3, 4], 1, 2], "expected": 5, "hidden": false },
+    { "name": "whole array", "args": [[10, 20, 30], 0, 3], "expected": 60, "hidden": false },
+    { "name": "range past the end", "args": [[1], 0, 2], "expected": -1, "hidden": false },
+    { "name": "sum exceeds int range", "args": [[2147483647, 2147483647], 0, 2], "expected": 4294967294, "hidden": true },
+    { "name": "empty range at the end", "args": [[1, 2, 3], 3, 0], "expected": 0, "hidden": true },
+    { "name": "negative start", "args": [[1, 2, 3], -1, 2], "expected": -1, "hidden": true },
+    { "name": "negative count", "args": [[1, 2, 3], 0, -1], "expected": -1, "hidden": true },
+    { "name": "empty array", "args": [[], 0, 0], "expected": 0, "hidden": true }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "title": "Allocation-Free Settings Parser",
+  "pattern": "span",
+  "difficulty": "Medium",
+  "tags": ["span", "readonlyspan", "parsing", "allocation"],
+  "methodName": "GetInt",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "middle key", "args": ["a=1;b=22;c=3", "b", -1], "expected": 22, "hidden": false },
+    { "name": "missing key uses default", "args": ["a=1;b=22", "z", -1], "expected": -1, "hidden": false },
+    { "name": "whitespace is trimmed", "args": [" a = 5 ; b=7 ", "a", 0], "expected": 5, "hidden": false },
+    { "name": "empty input", "args": ["", "a", 9], "expected": 9, "hidden": true },
+    { "name": "first match wins even when invalid", "args": ["a=x;a=4", "a", 9], "expected": 9, "hidden": true },
+    { "name": "duplicate keys first wins", "args": ["k=1;k=2", "k", 0], "expected": 1, "hidden": true },
+    { "name": "entries without equals are skipped", "args": ["flag;n=-12", "n", 0], "expected": -12, "hidden": true },
+    { "name": "overflow falls back to default", "args": ["n=2147483648", "n", 7], "expected": 7, "hidden": true },
+    { "name": "empty entries and trailing separator", "args": ["a=1;;b=2;", "b", 0], "expected": 2, "hidden": true }
+  ]
+}

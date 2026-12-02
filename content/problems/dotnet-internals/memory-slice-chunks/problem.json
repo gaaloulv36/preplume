@@ -1,0 +1,17 @@
+{
+  "title": "Chunk Sums with Memory<T>",
+  "pattern": "span",
+  "difficulty": "Medium",
+  "tags": ["memory", "span", "slicing", "async", "task-run"],
+  "methodName": "SumChunksAsync",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "uneven last chunk", "args": [[1, 2, 3, 4, 5], 2], "expected": [3, 7, 5], "hidden": false },
+    { "name": "empty input", "args": [[], 3], "expected": [], "hidden": false },
+    { "name": "chunk larger than data", "args": [[5], 10], "expected": [5], "hidden": false },
+    { "name": "even chunks", "args": [[1, 1, 1, 1], 2], "expected": [2, 2], "hidden": true },
+    { "name": "invalid chunk size", "args": [[1, 2, 3], 0], "expected": [], "hidden": true },
+    { "name": "ten items by three", "args": [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 3], "expected": [6, 15, 24, 10], "hidden": true },
+    { "name": "negative values", "args": [[-1, -2, -3], 5], "expected": [-6], "hidden": true }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "title": "Format Integers with stackalloc",
+  "pattern": "memory",
+  "difficulty": "Medium",
+  "tags": ["stackalloc", "span", "formatting", "allocation"],
+  "methodName": "FormatAll",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "mixed small values", "args": [[0, 7, -45, 123456]], "expected": ["0", "7", "-45", "123456"], "hidden": false },
+    { "name": "int limits", "args": [[-2147483648, 2147483647]], "expected": ["-2147483648", "2147483647"], "hidden": false },
+    { "name": "powers of ten", "args": [[10, 100, -1000000000]], "expected": ["10", "100", "-1000000000"], "hidden": false },
+    { "name": "empty", "args": [[]], "expected": [], "hidden": true },
+    { "name": "single digit negative", "args": [[-1, 9, -9]], "expected": ["-1", "9", "-9"], "hidden": true },
+    { "name": "repeated values", "args": [[42, 42, 42]], "expected": ["42", "42", "42"], "hidden": true }
+  ]
+}

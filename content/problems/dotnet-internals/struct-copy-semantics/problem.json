@@ -1,0 +1,16 @@
+{
+  "title": "Mutable Struct Copy Trap",
+  "pattern": "struct",
+  "difficulty": "Easy",
+  "tags": ["struct", "value-semantics", "list", "collectionsmarshal"],
+  "methodName": "IncrementAll",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "increment once", "args": [[1, 2, 3], 1], "expected": [2, 3, 4], "hidden": false },
+    { "name": "increment several times", "args": [[5, 5], 2], "expected": [7, 7], "hidden": false },
+    { "name": "empty", "args": [[], 5], "expected": [], "hidden": false },
+    { "name": "zero increments", "args": [[0], 0], "expected": [0], "hidden": true },
+    { "name": "negative values", "args": [[10, -5], 3], "expected": [13, -2], "hidden": true },
+    { "name": "many elements", "args": [[1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 4], "expected": [5, 5, 5, 5, 5, 5, 5, 5, 5, 5], "hidden": true }
+  ]
+}

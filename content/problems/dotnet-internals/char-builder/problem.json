@@ -1,0 +1,17 @@
+{
+  "title": "String Builder Without LINQ",
+  "pattern": "memory",
+  "difficulty": "Medium",
+  "tags": ["string-builder", "buffer-growth", "char-array", "amortized"],
+  "methodName": "Run",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "mixed appends fit initial capacity", "args": [["s:Hello", "c:,", "s: world", "i:42"]], "expected": "Hello, world42|16", "hidden": false },
+    { "name": "growth by doubling", "args": [["s:0123456789abcdef", "c:X"]], "expected": "0123456789abcdefX|32", "hidden": false },
+    { "name": "negative number and trim", "args": [["i:-305", "trim:2"]], "expected": "-3|16", "hidden": false },
+    { "name": "nothing appended", "args": [[]], "expected": "|16", "hidden": true },
+    { "name": "single large append grows to fit", "args": [["s:0123456789012345678901234567890123456789", "c:!"]], "expected": "0123456789012345678901234567890123456789!|80", "hidden": true },
+    { "name": "int extremes and over-trim", "args": [["i:0", "i:2147483647", "i:-2147483648", "trim:100"]], "expected": "|32", "hidden": true },
+    { "name": "empty string append", "args": [["s:", "c:a"]], "expected": "a|16", "hidden": true }
+  ]
+}

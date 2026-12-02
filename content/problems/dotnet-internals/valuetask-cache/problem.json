@@ -1,0 +1,17 @@
+{
+  "title": "ValueTask Cache",
+  "pattern": "async",
+  "difficulty": "Hard",
+  "tags": ["valuetask", "async", "caching", "allocation", "exceptions"],
+  "methodName": "Run",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "hits complete synchronously", "args": [[1, 2, 1, 1, 3, 2]], "expected": [3, 20, 3, 0], "hidden": false },
+    { "name": "failures are not cached", "args": [[-1, -1, 2, 2]], "expected": [3, 8, 1, 2], "hidden": false },
+    { "name": "single miss", "args": [[7]], "expected": [1, 49, 0, 0], "hidden": false },
+    { "name": "no keys", "args": [[]], "expected": [0, 0, 0, 0], "hidden": true },
+    { "name": "same key repeatedly", "args": [[5, 5, 5, 5]], "expected": [1, 100, 3, 0], "hidden": true },
+    { "name": "zero is a valid cached value", "args": [[0, 0]], "expected": [1, 0, 1, 0], "hidden": true },
+    { "name": "alternating failure and success", "args": [[-3, 3, -3, 3]], "expected": [3, 18, 1, 2], "hidden": true }
+  ]
+}

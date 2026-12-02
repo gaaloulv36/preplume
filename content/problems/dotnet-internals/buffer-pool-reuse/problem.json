@@ -1,0 +1,18 @@
+{
+  "title": "ArrayPool-Style Buffer Reuse",
+  "pattern": "memory",
+  "difficulty": "Medium",
+  "tags": ["array-pool", "gc", "allocation", "buckets"],
+  "methodName": "Run",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "reuse after return", "args": [["rent 10", "return 0", "rent 12"]], "expected": ["16:new", "ok", "16:reused"], "hidden": false },
+    { "name": "no return means no reuse", "args": [["rent 20", "rent 20"]], "expected": ["32:new", "32:new"], "hidden": false },
+    { "name": "same bucket serves smaller and equal requests", "args": [["rent 100", "rent 100", "return 0", "return 1", "rent 65", "rent 128"]], "expected": ["128:new", "128:new", "ok", "ok", "128:reused", "128:reused"], "hidden": false },
+    { "name": "double return is ignored", "args": [["rent 1", "return 0", "return 0", "rent 16", "rent 16"]], "expected": ["16:new", "ok", "ignored", "16:reused", "16:new"], "hidden": true },
+    { "name": "zero length and bucket boundaries", "args": [["rent 0", "rent 17", "return 1", "rent 16", "rent 33"]], "expected": ["16:new", "32:new", "ok", "16:new", "64:new"], "hidden": true },
+    { "name": "no operations", "args": [[]], "expected": [], "hidden": true },
+    { "name": "unknown handle", "args": [["return 5"]], "expected": ["ignored"], "hidden": true },
+    { "name": "largest allowed size", "args": [["rent 1048576", "return 0", "rent 524289"]], "expected": ["1048576:new", "ok", "1048576:reused"], "hidden": true }
+  ]
+}

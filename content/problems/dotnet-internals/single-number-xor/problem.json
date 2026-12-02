@@ -1,0 +1,16 @@
+{
+  "title": "Single Number with XOR",
+  "pattern": "bit-manipulation",
+  "difficulty": "Easy",
+  "tags": ["xor", "array", "constant-space"],
+  "methodName": "SingleNumber",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "small", "args": [[2, 2, 1]], "expected": 1, "hidden": false },
+    { "name": "mixed order", "args": [[4, 1, 2, 1, 2]], "expected": 4, "hidden": false },
+    { "name": "single element", "args": [[7]], "expected": 7, "hidden": false },
+    { "name": "negative single", "args": [[-1, -1, -5]], "expected": -5, "hidden": true },
+    { "name": "int min is the single", "args": [[1000000000, 3, 1000000000, 3, -2147483648]], "expected": -2147483648, "hidden": true },
+    { "name": "int max pair", "args": [[2147483647, 5, 2147483647]], "expected": 5, "hidden": true }
+  ]
+}

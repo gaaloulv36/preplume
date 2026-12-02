@@ -1,0 +1,17 @@
+{
+  "title": "Next Power of Two",
+  "pattern": "bit-manipulation",
+  "difficulty": "Easy",
+  "tags": ["bits", "power-of-two", "capacity"],
+  "methodName": "NextPowerOfTwo",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "round up", "args": [5], "expected": 8, "hidden": false },
+    { "name": "already a power", "args": [16], "expected": 16, "hidden": false },
+    { "name": "just above", "args": [17], "expected": 32, "hidden": false },
+    { "name": "zero", "args": [0], "expected": 1, "hidden": true },
+    { "name": "one", "args": [1], "expected": 1, "hidden": true },
+    { "name": "largest power", "args": [1073741824], "expected": 1073741824, "hidden": true },
+    { "name": "just below largest", "args": [1073741823], "expected": 1073741824, "hidden": true }
+  ]
+}

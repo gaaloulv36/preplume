@@ -1,0 +1,18 @@
+{
+  "title": "Thread-Safe LRU Cache",
+  "pattern": "collections",
+  "difficulty": "Hard",
+  "tags": ["lru", "linked-list", "dictionary", "lock", "thread-safety"],
+  "methodName": "Run",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "evicts least recently used", "args": [2, ["put 1 10", "put 2 20", "get 1", "put 3 30", "get 2", "get 3", "get 1"]], "expected": ["ok", "ok", "10", "ok", "miss", "30", "10"], "hidden": false },
+    { "name": "update does not grow the cache", "args": [2, ["put 1 1", "put 1 2", "get 1", "size", "keys"]], "expected": ["ok", "ok", "2", "1", "[1]"], "hidden": false },
+    { "name": "recency order", "args": [3, ["put 1 1", "put 2 2", "put 3 3", "get 1", "keys", "put 4 4", "keys"]], "expected": ["ok", "ok", "ok", "1", "[1,3,2]", "ok", "[4,1,3]"], "hidden": false },
+    { "name": "capacity one", "args": [1, ["put 1 1", "put 2 2", "get 1", "get 2", "size"]], "expected": ["ok", "ok", "miss", "2", "1"], "hidden": true },
+    { "name": "empty cache", "args": [2, ["get 5", "size", "keys"]], "expected": ["miss", "0", "[]"], "hidden": true },
+    { "name": "update refreshes recency", "args": [2, ["put 1 1", "put 2 2", "put 1 9", "put 3 3", "get 2", "get 1", "keys"]], "expected": ["ok", "ok", "ok", "ok", "miss", "9", "[1,3]"], "hidden": true },
+    { "name": "concurrent stress keeps capacity", "args": [10, ["stress 200", "size"]], "expected": ["stress size=10", "10"], "hidden": true },
+    { "name": "concurrent stress under capacity", "args": [100, ["stress 400", "size"]], "expected": ["stress size=50", "50"], "hidden": true }
+  ]
+}

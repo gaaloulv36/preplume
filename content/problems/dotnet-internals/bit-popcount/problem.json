@@ -1,0 +1,17 @@
+{
+  "title": "Count Set Bits Without BitOperations",
+  "pattern": "bit-manipulation",
+  "difficulty": "Easy",
+  "tags": ["bits", "kernighan", "uint"],
+  "methodName": "PopCount",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "seven", "args": [7], "expected": 3, "hidden": false },
+    { "name": "single high bit", "args": [1024], "expected": 1, "hidden": false },
+    { "name": "alternating bits", "args": [2863311530], "expected": 16, "hidden": false },
+    { "name": "zero", "args": [0], "expected": 0, "hidden": true },
+    { "name": "all ones", "args": [4294967295], "expected": 32, "hidden": true },
+    { "name": "top bit only", "args": [2147483648], "expected": 1, "hidden": true },
+    { "name": "max int", "args": [2147483647], "expected": 31, "hidden": true }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "title": "Reverse Bits",
+  "pattern": "bit-manipulation",
+  "difficulty": "Medium",
+  "tags": ["bits", "uint", "swap-halves"],
+  "methodName": "ReverseBits",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "classic example", "args": [43261596], "expected": 964176192, "hidden": false },
+    { "name": "one becomes top bit", "args": [1], "expected": 2147483648, "hidden": false },
+    { "name": "mostly ones", "args": [4294967293], "expected": 3221225471, "hidden": false },
+    { "name": "zero", "args": [0], "expected": 0, "hidden": true },
+    { "name": "all ones", "args": [4294967295], "expected": 4294967295, "hidden": true },
+    { "name": "top bit becomes one", "args": [2147483648], "expected": 1, "hidden": true },
+    { "name": "palindromic pattern", "args": [2147483649], "expected": 2147483649, "hidden": true }
+  ]
+}

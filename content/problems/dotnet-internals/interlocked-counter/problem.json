@@ -1,0 +1,17 @@
+{
+  "title": "Lock-Free Bounded Counter",
+  "pattern": "concurrency",
+  "difficulty": "Medium",
+  "tags": ["interlocked", "compare-exchange", "lock-free", "parallel"],
+  "methodName": "Run",
+  "orderInsensitive": false,
+  "tests": [
+    { "name": "no limit reached", "args": [4, 1000, 2147483647], "expected": [4000, 4000], "hidden": false },
+    { "name": "limit exactly reached", "args": [8, 500, 1000], "expected": [1000, 1000], "hidden": false },
+    { "name": "no work", "args": [1, 0, 5], "expected": [0, 0], "hidden": false },
+    { "name": "limit zero", "args": [4, 100, 0], "expected": [0, 0], "hidden": true },
+    { "name": "heavy contention", "args": [16, 2500, 40000], "expected": [40000, 40000], "hidden": true },
+    { "name": "limit not multiple of work", "args": [3, 10, 25], "expected": [25, 25], "hidden": true },
+    { "name": "far more attempts than limit", "args": [8, 1000, 5], "expected": [5, 5], "hidden": true }
+  ]
+}
