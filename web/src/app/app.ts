@@ -7,4 +7,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
-export class App {}
+export class App {
+  // Match path and the section query param, so only the current section link is active.
+  protected readonly sectionMatch = { paths: 'exact', queryParams: 'subset', fragment: 'ignored', matrixParams: 'ignored' } as const;
+}

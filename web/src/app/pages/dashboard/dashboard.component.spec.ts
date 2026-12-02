@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { ProgressDto } from '../../core/api.models';
 import { DashboardComponent } from './dashboard.component';
@@ -33,5 +33,21 @@ describe('DashboardComponent', () => {
     expect(el.querySelector('.streak')?.textContent).toContain('6');
     expect(el.textContent).toContain('3 / 12');
     expect(el.querySelector('a[href="/cards"]')).toBeTruthy();
+  });
+
+  it('shows an error message when the API fails', async () => {
+    TestBed.configureTestingModule({
+      imports: [DashboardComponent],
+      providers: [
+        provideRouter([]),
+        { provide: ApiService, useValue: { getProgress: () => throwError(() => new Error('down')) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(DashboardComponent);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.error')?.textContent).toContain('Could not reach the API');
+    expect(el.querySelector('table.topics')).toBeNull();
   });
 });

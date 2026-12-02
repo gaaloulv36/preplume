@@ -3,7 +3,9 @@
   <a class="btn" routerLink="/cards">Start review</a>
 </div>
 
-@if (!loaded()) {
+@if (failed()) {
+  <p class="error" role="alert">Could not reach the API. Is the backend running on :5080?</p>
+} @else if (!loaded()) {
   <p class="muted">Loading...</p>
 } @else {
   <div class="stats">

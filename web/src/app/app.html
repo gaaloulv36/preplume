@@ -3,8 +3,10 @@
   <nav>
     <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Dashboard</a>
     <a routerLink="/cards" routerLinkActive="active">Question Bank</a>
-    <a routerLink="/problems" [queryParams]="{ section: 'algorithms' }">Algorithms</a>
-    <a routerLink="/problems" [queryParams]="{ section: 'dotnet-internals' }">.NET Internals</a>
+    <a routerLink="/problems" [queryParams]="{ section: 'algorithms' }"
+      routerLinkActive="active" [routerLinkActiveOptions]="sectionMatch">Algorithms</a>
+    <a routerLink="/problems" [queryParams]="{ section: 'dotnet-internals' }"
+      routerLinkActive="active" [routerLinkActiveOptions]="sectionMatch">.NET Internals</a>
     <a routerLink="/il" routerLinkActive="active">IL Explorer</a>
     <a routerLink="/job-match" routerLinkActive="active">Job Match</a>
   </nav>
