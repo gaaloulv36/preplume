@@ -111,4 +111,27 @@ public class ContentTests
             Assert.That(gaps, Is.SupersetOf(new[] { "kubernetes", "rabbitmq" }));
         });
     }
+
+    [Test]
+    public void JobMatcher_OrdinaryProse_HasNoFalseHits()
+    {
+        // Everyday job-ad wording that must not be mistaken for technical skills.
+        const string prose = """
+            We react quickly to change and take ownership of outcomes; rest assured, we spring into action
+            and go ahead with swift delivery. Our cloud-based company has a solid team that drives the
+            optimization of our process, monitoring our customers' needs and alerting them early.
+            We value leadership, teamwork, collaboration and problem solving, keep stakeholders informed,
+            work in an agile way, and care about code review, refactoring, performance tuning and memory management.
+            Our office is at the helm of the harbour, where shipping containers arrive; messaging is clear and friendly.
+            You will build our frontend in JavaScript, HTML and CSS. We are proud partners of Oracle and Apollo.
+            """;
+
+        var match = new JobMatcher(Catalog.Value.Topics).Match(prose);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(match.Strengths.Select(s => s.TopicId), Is.Empty, "false strengths");
+            Assert.That(match.Gaps.Select(s => s.TopicId), Is.Empty, "false gaps");
+        });
+    }
 }

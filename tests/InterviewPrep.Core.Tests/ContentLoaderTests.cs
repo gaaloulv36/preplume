@@ -182,6 +182,23 @@ public class ContentLoaderTests
         Assert.That(ex.Reason, Does.Contain("profileWeight"));
     }
 
+    [TestCase(-1)]
+    [TestCase(4)]
+    public void Load_TopicProfileWeightOutOfRange_Throws(int weight)
+    {
+        File.WriteAllText(Path.Combine(_temp, "topics.json"), $$"""
+            [
+              { "id": "csharp-language", "name": "C# Language", "category": "dotnet", "synonyms": ["c#"], "profileWeight": {{weight}} },
+              { "id": "kubernetes", "name": "Kubernetes", "category": "devops", "synonyms": ["k8s"], "profileWeight": 0 }
+            ]
+            """);
+
+        var ex = Assert.Throws<ContentValidationException>(() => ContentLoader.Load(_temp))!;
+
+        Assert.That(ex.FilePath, Does.EndWith("topics.json"));
+        Assert.That(ex.Reason, Does.Contain("profileWeight"));
+    }
+
     [Test]
     public void Message_CombinesPathAndReason()
     {

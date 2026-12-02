@@ -66,7 +66,7 @@
       "prompt-engineering",
       "context-engineering"
     ],
-    "difficulty": "Medium"
+    "difficulty": "Easy"
   },
   {
     "id": "ai-07",
@@ -113,6 +113,18 @@
       "claude-code",
       "plugins",
       "developer-productivity"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "ai-11",
+    "kind": "Concept",
+    "question": "What is a code knowledge graph, and how does it help AI-assisted development on a large codebase?",
+    "answerMarkdown": "A **code knowledge graph** represents a codebase as **nodes and edges** instead of plain text chunks:\n- **Nodes**: projects, namespaces, types, methods, database tables, API endpoints, configuration keys, and optionally tickets, commits and documentation.\n- **Edges**: *calls*, *implements*, *inherits*, *references*, *reads/writes table*, *exposes endpoint*, *changed in commit*, *documented by*.\n\nIt is built by **static analysis** — for C#, Roslyn gives exact symbols, references and call relationships — plus metadata from version control and issue trackers, and stored in a graph database or as indexed relations.\n\nWhy it helps AI agents:\n- **Precise retrieval**: \"who calls `BookStockMovement`?\" or \"what breaks if this column changes?\" are graph traversals — far more reliable than embedding similarity, which finds code that *looks* similar.\n- **Impact analysis** before a change: callers, implementations, tests and endpoints affected.\n- **Better context engineering**: give the model the relevant method, its callers and the domain types it touches, instead of whole files.\n- **Hybrid with RAG**: vector search finds the entry point from a natural-language question; the graph expands to the exact related code.\n\nExposing the graph through an **MCP server** (tools like `find_references`, `get_call_graph`, `impact_of_change`) lets agents such as Claude Code query it on demand.\n\nChallenges: keeping the graph in sync with the code (incremental re-indexing per commit), reflection/DI-based calls that static analysis misses, and scale for large solutions.\n\n**Interview tip:** Contrast \"similar text\" (embeddings) with \"actual relationships\" (graph) — that's the core argument.",
+    "tags": [
+      "code-knowledge-graph",
+      "code-intelligence",
+      "rag"
     ],
     "difficulty": "Medium"
   }

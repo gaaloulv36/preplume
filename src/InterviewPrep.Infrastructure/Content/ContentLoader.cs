@@ -49,6 +49,8 @@ public static class ContentLoader
             if (string.IsNullOrWhiteSpace(t?.Id)) throw new ContentValidationException(path, "topic missing id");
             if (string.IsNullOrWhiteSpace(t.Name)) throw new ContentValidationException(path, $"topic '{t.Id}' missing name");
             if (t.ProfileWeight is not { } weight) throw new ContentValidationException(path, $"topic '{t.Id}' missing profileWeight");
+            if (weight is < 0 or > 3)
+                throw new ContentValidationException(path, $"topic '{t.Id}' profileWeight {weight} out of range 0..3");
             if (!seen.Add(t.Id)) throw new ContentValidationException(path, $"duplicate id '{t.Id}'");
             topics.Add(new Topic(t.Id, t.Name, t.Category ?? "", t.Synonyms ?? [], weight));
         }

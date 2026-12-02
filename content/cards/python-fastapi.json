@@ -21,7 +21,7 @@
       "async",
       "threadpool"
     ],
-    "difficulty": "Medium"
+    "difficulty": "Hard"
   },
   {
     "id": "py-03",
