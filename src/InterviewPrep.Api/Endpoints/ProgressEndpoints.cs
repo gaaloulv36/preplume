@@ -18,7 +18,9 @@ public static class ProgressEndpoints
     {
         app.MapGet("/api/progress", async (ContentCatalog catalog, AppDbContext db, TimeProvider time, CancellationToken ct) =>
         {
-            var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+            var today = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
+            DateOnly LocalDay(DateTime utc) =>
+                DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), time.LocalTimeZone));
 
             var reviews = await db.ReviewStates.AsNoTracking()
                 .Select(r => new { r.CardId, r.DueDate, r.LastReviewedUtc }).ToListAsync(ct);
@@ -51,9 +53,9 @@ public static class ProgressEndpoints
                 .OrderBy(s => s.Section, StringComparer.Ordinal)
                 .ToArray();
 
-            var days = reviews.Select(r => DateOnly.FromDateTime(r.LastReviewedUtc))
-                .Concat(submissions.Select(s => DateOnly.FromDateTime(s.CreatedUtc)))
-                .Concat(answers.Select(a => DateOnly.FromDateTime(a.AnsweredUtc)))
+            var days = reviews.Select(r => LocalDay(r.LastReviewedUtc))
+                .Concat(submissions.Select(s => LocalDay(s.CreatedUtc)))
+                .Concat(answers.Select(a => LocalDay(a.AnsweredUtc)))
                 .ToHashSet();
 
             return Results.Ok(new ProgressDto(topics, problems, Streak(days, today)));

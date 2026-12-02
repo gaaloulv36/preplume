@@ -30,7 +30,9 @@ public static class Judge
 
         var originalOut = Console.Out;
         var stdout = new CappedWriter(MaxStdoutChars);
+        var originalErr = Console.Error;
         Console.SetOut(stdout);
+        Console.SetError(new CappedWriter(MaxStdoutChars));
         try
         {
             var outcomes = ExecuteInLoadContext(compiled.Assembly, request);
@@ -42,6 +44,7 @@ public static class Judge
         finally
         {
             Console.SetOut(originalOut);
+            Console.SetError(originalErr);
         }
     }
 

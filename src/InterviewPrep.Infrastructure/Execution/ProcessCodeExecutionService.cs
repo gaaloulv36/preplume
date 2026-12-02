@@ -16,6 +16,7 @@ public sealed class ProcessCodeExecutionService(IConfiguration configuration) : 
 {
     private const int GraceMs = 2000;
     private const int MaxStderrChars = 2000;
+    private const int MaxStdoutChars = 1_048_576;
 
     private readonly string _runnerPath = configuration["Runner:Path"]
         ?? Path.Combine(AppContext.BaseDirectory, "InterviewPrep.Runner.dll");
@@ -38,11 +39,13 @@ public sealed class ProcessCodeExecutionService(IConfiguration configuration) : 
         process.Start();
 
         // Read output before writing input so a full pipe can never deadlock us.
-        var stdoutTask = process.StandardOutput.ReadToEndAsync();
-        var stderrTask = process.StandardError.ReadToEndAsync();
+        var stdoutTask = ReadBoundedAsync(process.StandardOutput, MaxStdoutChars);
+        var stderrTask = ReadBoundedAsync(process.StandardError, MaxStderrChars);
+        var clock = Stopwatch.StartNew();
+        var budgetMs = request.TimeoutMs + GraceMs;
 
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeoutCts.CancelAfter(request.TimeoutMs + GraceMs);
+        timeoutCts.CancelAfter(budgetMs);
 
         var timedOut = false;
         try
@@ -59,6 +62,14 @@ public sealed class ProcessCodeExecutionService(IConfiguration configuration) : 
             }
 
             await process.WaitForExitAsync(timeoutCts.Token);
+
+            // A grandchild that inherited the pipe handles can keep them open after the child exits.
+            var remaining = TimeSpan.FromMilliseconds(Math.Max(budgetMs - clock.ElapsedMilliseconds, 250));
+            await Task.WhenAll(stdoutTask, stderrTask).WaitAsync(remaining, timeoutCts.Token);
+        }
+        catch (TimeoutException)
+        {
+            timedOut = true;
         }
         catch (OperationCanceledException)
         {
@@ -67,7 +78,7 @@ public sealed class ProcessCodeExecutionService(IConfiguration configuration) : 
         }
         finally
         {
-            if (!process.HasExited)
+            if (timedOut || !process.HasExited)
             {
                 Kill(process);
                 // Observe the exit and pipe readers (briefly) so nothing is left unobserved.
@@ -81,7 +92,7 @@ public sealed class ProcessCodeExecutionService(IConfiguration configuration) : 
         }
 
         if (timedOut)
-            return new RunResult(RunStatus.TimeLimitExceeded, [], [], $"Time limit exceeded ({request.TimeoutMs} ms)");
+            return new RunResult(RunStatus.TimeLimitExceeded, [], [], $"Time limit exceeded ({request.TimeoutMs} ms budget incl. compile and startup)");
 
         var stdout = await stdoutTask;
         var stderr = await stderrTask;
@@ -97,6 +108,24 @@ public sealed class ProcessCodeExecutionService(IConfiguration configuration) : 
         {
             return Crashed(stderr);
         }
+    }
+
+    // Keeps at most `limit` chars and drain-discards the rest so a flooding child can never grow our memory or block on a full pipe.
+    private static async Task<string> ReadBoundedAsync(StreamReader reader, int limit)
+    {
+        var sb = new StringBuilder();
+        var buffer = new char[4096];
+        try
+        {
+            int n;
+            while ((n = await reader.ReadAsync(buffer)) > 0)
+            {
+                var room = limit - sb.Length;
+                if (room > 0) sb.Append(buffer, 0, Math.Min(n, room));
+            }
+        }
+        catch (Exception) { /* pipe closed or disposed: return what we have */ }
+        return sb.ToString();
     }
 
     private static RunResult Crashed(string stderr) =>

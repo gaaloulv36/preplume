@@ -33,6 +33,7 @@
         <th class="num">CV strength</th>
         <th class="num">Reviewed</th>
         <th class="num">Due today</th>
+        <th class="num">Avg mock score</th>
       </tr>
     </thead>
     <tbody>
@@ -42,6 +43,31 @@
           <td class="num">{{ t.profileWeight }} / 3</td>
           <td class="num">{{ t.cardsReviewed }} / {{ t.cardsTotal }}</td>
           <td class="num due" [class.has-due]="t.dueToday > 0">{{ t.dueToday }}</td>
+          <td class="num score">{{ t.avgSelfScore === null ? '—' : (t.avgSelfScore | number: '1.0-1') }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}
+
+@if (loaded() && recentSessions().length > 0) {
+  <h2>Recent sessions</h2>
+  <table class="sessions">
+    <thead>
+      <tr>
+        <th>Started</th>
+        <th class="num">Answered</th>
+        <th class="num">Avg score</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (s of recentSessions(); track s.id) {
+        <tr>
+          <td>{{ s.startedUtc | date: 'medium' }}</td>
+          <td class="num">{{ s.answeredCount }} / {{ s.questionCount }}</td>
+          <td class="num">{{ s.averageScore === null ? '—' : (s.averageScore | number: '1.0-1') }}</td>
+          <td><a [routerLink]="['/interview', s.id]">Open</a></td>
         </tr>
       }
     </tbody>

@@ -191,4 +191,19 @@ public class SessionEndpointsTests
         }));
         Assert.That(await Streak(client), Is.EqualTo(2));
     }
+
+    [Test]
+    public async Task Progress_StreakUsesLocalDays()
+    {
+        await using var factory = new ApiFactory();
+        factory.Time.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("plus10", TimeSpan.FromHours(10), "plus10", "plus10"));
+        // Local days: 13:00Z 12-01 = 23:00 local 12-01; 15:00Z 12-01 = 01:00 local 12-02. Same UTC day.
+        factory.Time.SetUtcNow(new DateTimeOffset(2026, 12, 1, 13, 0, 0, TimeSpan.Zero));
+        using var client = factory.CreateClient();
+        await client.PostAsJsonAsync("/api/cards/cs-async-await/review", new { grade = "Good" });
+        factory.Time.SetUtcNow(new DateTimeOffset(2026, 12, 1, 15, 0, 0, TimeSpan.Zero));
+        await client.PostAsJsonAsync("/api/cards/cs-value-vs-reference/review", new { grade = "Good" });
+        factory.Time.SetUtcNow(new DateTimeOffset(2026, 12, 1, 20, 0, 0, TimeSpan.Zero));
+        Assert.That(await Streak(client), Is.EqualTo(2));
+    }
 }

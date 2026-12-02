@@ -4,7 +4,7 @@ A local, single-user interview preparation app. No accounts, no LLM calls, no ne
 
 - **Three pillars**
   - **Concept and behavioral cards** with spaced-repetition review (SQLite keeps your progress).
-  - **Coding problems** in C#: write a solution in the browser, hit Submit, and a sandboxed judge process runs the tests (5 s timeout per run).
+  - **Coding problems** in C#: write a solution in the browser, hit Submit, and a judge runs your code in a separate process with a timeout (not a security sandbox: it has your user's rights) and checks the tests (5 s budget per run).
   - **.NET internals problems** alongside the algorithm set.
 - **Job match**: paste a job description and get the topics, cards and problems to focus on.
 - **Mock interview**: timed sessions drawn from the cards, with self-rating.
@@ -53,7 +53,11 @@ docker build -t interview-prep .
 docker run -p 5080:5080 -v ${PWD}/data:/app/data interview-prep
 ```
 
-Then open http://localhost:5080. The image runs as a non-root user, bundles `content/`, and keeps the SQLite database in the `/app/data` volume.
+Then open http://localhost:5080. On Linux the host `./data` directory must be writable by the container user (APP_UID 1654): run `sudo chown 1654 ./data`, or use a named volume instead (`-v interviewprep-data:/app/data`).
+
+"Today" and the streak use the local day. Containers run in UTC unless you set a time zone, e.g. `-e TZ=Africa/Tunis`.
+
+The image runs as a non-root user, bundles `content/`, and keeps the SQLite database in the `/app/data` volume.
 
 ## Tests
 

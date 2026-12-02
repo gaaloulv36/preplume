@@ -79,6 +79,21 @@ describe('JobMatchComponent', () => {
     expect(q(f, '.error')).toBeTruthy();
   });
 
+  it('shows the API error message from { error } when createSession fails', async () => {
+    const f = setup({
+      match: () => of(match),
+      createSession: () => throwError(() => ({ error: { error: 'No questions available for the selected topics.' } })),
+    });
+    await settle(f);
+    type(f, 'textarea', 'x');
+    await settle(f);
+    q(f, 'button.analyze').click();
+    await settle(f);
+    q(f, 'button.start').click();
+    await settle(f);
+    expect(q(f, '.error').textContent).toContain('No questions available for the selected topics.');
+  });
+
   it('clamps numeric inputs and writes the clamped value back', async () => {
     const f = setup({ match: () => of(match) });
     await settle(f);

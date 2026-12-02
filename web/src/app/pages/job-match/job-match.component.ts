@@ -138,7 +138,7 @@ export class JobMatchComponent {
         },
         error: err => {
           this.starting.set(false);
-          const detail = err?.error?.detail ?? err?.error?.title;
+          const detail = err?.error?.error ?? err?.error?.detail ?? err?.error?.title;
           this.startError.set(
             typeof detail === 'string' && detail
               ? `Could not start the interview: ${detail}`

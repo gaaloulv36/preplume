@@ -92,4 +92,24 @@ public class CardEndpointsTests
         var res = await client.PostAsync("/api/cards/cs-async-await/review", Body(json));
         Assert.That(res.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
+
+    [Test]
+    public async Task Review_UsesLocalDay_NotUtcDay()
+    {
+        await using var factory = new ApiFactory();
+        factory.Time.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("plus10", TimeSpan.FromHours(10), "plus10", "plus10"));
+        // 20:00Z on 12-01 is 06:00 local on 12-02.
+        factory.Time.SetUtcNow(new DateTimeOffset(2026, 12, 1, 20, 0, 0, TimeSpan.Zero));
+        using var client = factory.CreateClient();
+
+        var res = await client.PostAsync("/api/cards/cs-async-await/review", Body("""{"grade":"Good"}"""));
+        var state = await res.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.That(state.GetProperty("dueDate").GetString(), Is.EqualTo("2026-12-03"));
+
+        // Local 12-03 begins at 14:00Z on 12-02.
+        factory.Time.SetUtcNow(new DateTimeOffset(2026, 12, 2, 13, 0, 0, TimeSpan.Zero));
+        Assert.That(await DueIds(client), Is.EqualTo(new[] { "cs-value-vs-reference" }));
+        factory.Time.SetUtcNow(new DateTimeOffset(2026, 12, 2, 14, 0, 0, TimeSpan.Zero));
+        Assert.That(await DueIds(client), Is.EqualTo(new[] { "cs-async-await", "cs-value-vs-reference" }));
+    }
 }

@@ -57,7 +57,7 @@ public static class CardEndpoints
                 return Results.BadRequest(new { error = "grade must be one of: Again, Hard, Good, Easy." });
 
             var now = time.GetUtcNow().UtcDateTime;
-            var today = DateOnly.FromDateTime(now);
+            var today = Today(time);
             var entity = await db.ReviewStates.FindAsync(card.Id);
             var current = entity is null
                 ? ReviewState.New(card.Id, today)
@@ -81,7 +81,7 @@ public static class CardEndpoints
         return app;
     }
 
-    private static DateOnly Today(TimeProvider time) => DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+    private static DateOnly Today(TimeProvider time) => DateOnly.FromDateTime(time.GetLocalNow().DateTime);
 
     private static async Task<Dictionary<string, DateOnly>> LoadStates(AppDbContext db) =>
         await db.ReviewStates.AsNoTracking()
