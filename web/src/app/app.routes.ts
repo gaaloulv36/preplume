@@ -1,13 +1,20 @@
 import { Routes } from '@angular/router';
 import { DashboardComponent } from './pages/dashboard/dashboard.component';
-import { CardsComponent } from './pages/cards/cards.component';
 import { ProblemsComponent } from './pages/problems/problems.component';
 import { JobMatchComponent } from './pages/job-match/job-match.component';
 import { InterviewComponent } from './pages/interview/interview.component';
 
+const questions = () => import('./pages/questions/questions.component').then(m => m.QuestionsComponent);
+const softSkills = () => import('./pages/soft-skills/soft-skills.component').then(m => m.SoftSkillsComponent);
+
 export const routes: Routes = [
   { path: '', component: DashboardComponent, title: 'Dashboard' },
-  { path: 'cards', component: CardsComponent, title: 'Question Bank' },
+  { path: 'questions', loadComponent: questions, title: 'Questions' },
+  { path: 'questions/:sectionId', loadComponent: questions, title: 'Questions' },
+  // The old study page now lives under Questions; query params (e.g. ?topic=) carry over.
+  { path: 'cards', redirectTo: 'questions', pathMatch: 'full' },
+  { path: 'soft-skills', loadComponent: softSkills, title: 'Soft Skills' },
+  { path: 'soft-skills/:lessonId', loadComponent: softSkills, title: 'Soft Skills' },
   { path: 'problems', component: ProblemsComponent, title: 'Problems' },
   {
     path: 'problems/:id',
@@ -21,6 +28,11 @@ export const routes: Routes = [
     title: 'IL Explorer',
   },
   { path: 'job-match', component: JobMatchComponent, title: 'Job Match' },
+  {
+    path: 'interviews',
+    loadComponent: () => import('./pages/interviews/interviews.component').then(m => m.InterviewsComponent),
+    title: 'Mock Interviews',
+  },
   { path: 'interview/:id', component: InterviewComponent, title: 'Mock Interview' },
   { path: '**', redirectTo: '' },
 ];

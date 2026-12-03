@@ -13,6 +13,8 @@ const progress: ProgressDto = {
   ],
   problems: [{ section: 'algorithms', solved: 3, total: 12 }],
   streakDays: 6,
+  sections: [],
+  lessons: { completed: 0, total: 0 },
 };
 
 const sessions: SessionSummaryDto[] = Array.from({ length: 12 }, (_, i) => ({

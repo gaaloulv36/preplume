@@ -184,8 +184,69 @@ export interface SectionProgressDto {
   total: number;
 }
 
+export interface SectionProgressItemDto {
+  id: string;
+  name: string;
+  /** Lucide icon name (kebab-case). */
+  icon: string;
+  stats: SectionStatsDto;
+}
+
+export interface LessonProgressDto {
+  completed: number;
+  total: number;
+}
+
 export interface ProgressDto {
   topics: TopicProgressDto[];
   problems: SectionProgressDto[];
   streakDays: number;
+  sections: SectionProgressItemDto[];
+  lessons: LessonProgressDto;
+}
+
+// ---- Sections ----
+/** Card statistics for a section or topic. A card is mastered when its interval is >= 6 days. */
+export interface SectionStatsDto {
+  cards: number;
+  reviewed: number;
+  mastered: number;
+  dueToday: number;
+  /** round(100 * mastered / cards), 0 when there are no cards. */
+  masteryPercent: number;
+}
+
+export interface SectionTopicDto {
+  id: string;
+  name: string;
+  /** CV strength, 0-3. */
+  profileWeight: number;
+  stats: SectionStatsDto;
+}
+
+export interface SectionDto {
+  id: string;
+  name: string;
+  /** Lucide icon name (kebab-case). */
+  icon: string;
+  description: string;
+  topics: SectionTopicDto[];
+  stats: SectionStatsDto;
+}
+
+// ---- Soft skills ----
+export interface LessonSummaryDto {
+  id: string;
+  title: string;
+  summary: string;
+  minutes: number;
+  order: number;
+  relatedTopicIds: string[];
+  completed: boolean;
+}
+
+export interface LessonDetailDto extends LessonSummaryDto {
+  markdown: string;
+  prevId: string | null;
+  nextId: string | null;
 }

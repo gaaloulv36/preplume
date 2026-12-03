@@ -1,5 +1,7 @@
 <div class="head">
-  <h1>Question Bank</h1>
+  @if (showTitle()) {
+    <h1>Question Bank</h1>
+  }
   <div class="controls">
     <select aria-label="Topic" [value]="topicId()" (change)="setTopic($any($event.target).value)">
       <option value="">All topics</option>

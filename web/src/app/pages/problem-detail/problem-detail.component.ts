@@ -97,25 +97,25 @@ Expected: {{ stringify(t.expected) }}</pre>
   styles: `
     .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; }
     @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
-    .meta, .muted { color: var(--muted); }
+    .meta, .muted { color: var(--text-muted); }
     .ok { color: var(--good); }
     .error { color: var(--warn); }
     .back { font-size: 0.9rem; }
-    pre { background: var(--panel); padding: 0.6rem; border-radius: 6px; overflow-x: auto; }
+    pre { background: var(--surface); padding: 0.6rem; border-radius: 6px; overflow-x: auto; }
     .actions { display: flex; gap: 0.75rem; margin: 0.75rem 0; align-items: center; }
     .btn:disabled { opacity: 0.6; cursor: wait; }
     .spinner { display: inline-block; width: 0.9em; height: 0.9em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: -0.1em; }
     @keyframes spin { to { transform: rotate(360deg); } }
-    .badge { display: inline-block; padding: 0.15rem 0.7rem; border-radius: 999px; font-weight: 700; color: #08121f; }
+    .badge { display: inline-block; padding: 0.15rem 0.7rem; border-radius: 999px; font-weight: 700; color: var(--bg); }
     .badge.green { background: var(--good); }
-    .badge.red { background: #e05d5d; }
-    .badge.orange { background: #e08a3a; }
+    .badge.red { background: var(--bad); }
+    .badge.orange { background: var(--warn); }
     ul { list-style: none; padding: 0; margin: 0.75rem 0; }
     .test { padding: 0.25rem 0; }
     .test.pass .mark { color: var(--good); }
-    .test.fail .mark { color: #e05d5d; }
-    .detail { margin-left: 1.5rem; font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; color: var(--muted); }
-    .diagnostics { font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; color: #e05d5d; }
+    .test.fail .mark { color: var(--bad); }
+    .detail { margin-left: 1.5rem; font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; color: var(--text-muted); }
+    .diagnostics { font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; color: var(--bad); }
   `,
 })
 export class ProblemDetailComponent implements OnDestroy {

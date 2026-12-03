@@ -8,12 +8,15 @@ import {
   CreateSessionRequest,
   IlResult,
   JobMatch,
+  LessonDetailDto,
+  LessonSummaryDto,
   ProblemDetail,
   ProblemSummary,
   ProgressDto,
   ReviewGrade,
   ReviewState,
   RunResult,
+  SectionDto,
   SessionCreatedDto,
   SessionDetailDto,
   SessionSummaryDto,
@@ -28,6 +31,20 @@ function params(values: Record<string, string | number | undefined | null>): Htt
   return p;
 }
 
+export interface CardQuery {
+  topicId?: string;
+  sectionId?: string;
+  kind?: CardKind;
+}
+
+export interface DueCardQuery {
+  topicId?: string;
+  sectionId?: string;
+  limit?: number;
+}
+
+const enc = encodeURIComponent;
+
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
@@ -36,12 +53,38 @@ export class ApiService {
     return this.http.get<ProgressDto>('/api/progress');
   }
 
-  getCards(topicId?: string, kind?: CardKind): Observable<CardDto[]> {
-    return this.http.get<CardDto[]>('/api/cards', { params: params({ topicId, kind }) });
+  getSections(): Observable<SectionDto[]> {
+    return this.http.get<SectionDto[]>('/api/sections');
   }
 
-  getDueCards(topicId?: string, limit?: number): Observable<CardDto[]> {
-    return this.http.get<CardDto[]>('/api/cards/due', { params: params({ topicId, limit }) });
+  getSection(id: string): Observable<SectionDto> {
+    return this.http.get<SectionDto>(`/api/sections/${enc(id)}`);
+  }
+
+  getCards(opts: CardQuery = {}): Observable<CardDto[]> {
+    const { topicId, sectionId, kind } = opts;
+    return this.http.get<CardDto[]>('/api/cards', { params: params({ topicId, sectionId, kind }) });
+  }
+
+  getDueCards(opts: DueCardQuery = {}): Observable<CardDto[]> {
+    const { topicId, sectionId, limit } = opts;
+    return this.http.get<CardDto[]>('/api/cards/due', { params: params({ topicId, sectionId, limit }) });
+  }
+
+  getLessons(): Observable<LessonSummaryDto[]> {
+    return this.http.get<LessonSummaryDto[]>('/api/soft-skills/lessons');
+  }
+
+  getLesson(id: string): Observable<LessonDetailDto> {
+    return this.http.get<LessonDetailDto>(`/api/soft-skills/lessons/${enc(id)}`);
+  }
+
+  completeLesson(id: string): Observable<void> {
+    return this.http.post<void>(`/api/soft-skills/lessons/${enc(id)}/complete`, null);
+  }
+
+  uncompleteLesson(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/soft-skills/lessons/${enc(id)}/complete`);
   }
 
   reviewCard(id: string, grade: ReviewGrade): Observable<ReviewState> {

@@ -63,9 +63,9 @@ export const DEFAULT_SAMPLE = `public class Sample
     .spinner { display: inline-block; width: 0.9em; height: 0.9em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: -0.1em; }
     @keyframes spin { to { transform: rotate(360deg); } }
     .error { color: var(--warn); }
-    .muted { color: var(--muted); }
-    .diagnostics { list-style: none; padding: 0; font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; color: #e05d5d; }
-    pre.il { background: var(--panel); padding: 0.6rem; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; }
+    .muted { color: var(--text-muted); }
+    .diagnostics { list-style: none; padding: 0; font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; color: var(--bad); }
+    pre.il { background: var(--surface); padding: 0.6rem; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; }
     h3 { margin: 0.75rem 0 0.25rem; font-family: ui-monospace, Consolas, monospace; font-size: 0.95rem; }
   `,
 })

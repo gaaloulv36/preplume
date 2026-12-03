@@ -28,9 +28,10 @@ describe('ApiService', () => {
   });
 
   it('getCards sends only provided query params', () => {
-    api.getCards('async', 'Concept').subscribe();
+    api.getCards({ topicId: 'async', sectionId: 'dotnet', kind: 'Concept' }).subscribe();
     const req = http.expectOne(r => r.url === '/api/cards');
     expect(req.request.params.get('topicId')).toBe('async');
+    expect(req.request.params.get('sectionId')).toBe('dotnet');
     expect(req.request.params.get('kind')).toBe('Concept');
     req.flush([]);
     api.getCards().subscribe();
@@ -51,5 +52,36 @@ describe('ApiService', () => {
     const req = http.expectOne('/api/sessions/s1/answers');
     expect(req.request.body).toEqual({ cardId: 'c1', answerText: 'text', selfScore: 3 });
     req.flush({ answerMarkdown: '' });
+  });
+
+  it('getDueCards sends sectionId and limit', () => {
+    api.getDueCards({ sectionId: 'backend', limit: 20 }).subscribe();
+    const req = http.expectOne(r => r.url === '/api/cards/due');
+    expect(req.request.params.get('sectionId')).toBe('backend');
+    expect(req.request.params.get('limit')).toBe('20');
+    expect(req.request.params.has('topicId')).toBe(false);
+    req.flush([]);
+  });
+
+  it('getSections and getSection hit /api/sections', () => {
+    api.getSections().subscribe();
+    http.expectOne('/api/sections').flush([]);
+    api.getSection('a b').subscribe();
+    http.expectOne('/api/sections/a%20b').flush({});
+  });
+
+  it('lesson endpoints map to /api/soft-skills/lessons', () => {
+    api.getLessons().subscribe();
+    http.expectOne('/api/soft-skills/lessons').flush([]);
+    api.getLesson('star').subscribe();
+    http.expectOne('/api/soft-skills/lessons/star').flush({});
+    api.completeLesson('star').subscribe();
+    const post = http.expectOne('/api/soft-skills/lessons/star/complete');
+    expect(post.request.method).toBe('POST');
+    post.flush(null, { status: 204, statusText: 'No Content' });
+    api.uncompleteLesson('star').subscribe();
+    const del = http.expectOne('/api/soft-skills/lessons/star/complete');
+    expect(del.request.method).toBe('DELETE');
+    del.flush(null, { status: 204, statusText: 'No Content' });
   });
 });

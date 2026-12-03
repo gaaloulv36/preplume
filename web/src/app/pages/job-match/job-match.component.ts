@@ -62,19 +62,20 @@ function clamp(value: string, min: number, max: number, fallback: number): numbe
     }
   `,
   styles: `
-    textarea { width: 100%; box-sizing: border-box; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem; font: inherit; }
+    textarea { width: 100%; box-sizing: border-box; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem; font: inherit; }
     .actions { margin: 0.75rem 0; }
     .btn:disabled { opacity: 0.6; }
     .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
     .chip { padding: 0.2rem 0.7rem; border-radius: 999px; border: 1px solid var(--border); font-size: 0.9rem; }
-    .chip.strength.w0 { background: #2a3a2f; }
-    .chip.strength.w1 { background: #2f5a41; }
-    .chip.strength.w2 { background: #2f7a50; }
-    .chip.strength.w3 { background: var(--good); color: #08121f; font-weight: 600; }
+    .chip.strength { border-color: color-mix(in srgb, var(--good) 35%, var(--border)); }
+    .chip.strength.w0 { background: color-mix(in srgb, var(--good) 8%, transparent); }
+    .chip.strength.w1 { background: color-mix(in srgb, var(--good) 18%, transparent); }
+    .chip.strength.w2 { background: color-mix(in srgb, var(--good) 32%, transparent); }
+    .chip.strength.w3 { background: var(--good); color: var(--bg); font-weight: 600; }
     .chip.gap { background: transparent; border-color: var(--warn); color: var(--warn); }
     .start-box { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; margin-top: 1.5rem; }
     input[type=number] { width: 4.5rem; }
-    .muted { color: var(--muted); }
+    .muted { color: var(--text-muted); }
     .error { color: var(--warn); }
   `,
 })

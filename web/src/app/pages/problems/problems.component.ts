@@ -61,9 +61,9 @@ const SECTIONS: Record<string, string> = {
   `,
   styles: `
     .filters { display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
-    label { display: flex; gap: 0.4rem; align-items: center; color: var(--muted); font-size: 0.9rem; }
+    label { display: flex; gap: 0.4rem; align-items: center; color: var(--text-muted); font-size: 0.9rem; }
     .solved-col { color: var(--good); width: 4rem; }
-    .muted { color: var(--muted); }
+    .muted { color: var(--text-muted); }
     .error { color: var(--warn); }
   `,
 })

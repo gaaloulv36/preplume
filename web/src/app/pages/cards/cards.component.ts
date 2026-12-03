@@ -1,4 +1,4 @@
-import { Component, HostListener, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of } from 'rxjs';
@@ -17,6 +17,9 @@ const GRADES: ReviewGrade[] = ['Again', 'Hard', 'Good', 'Easy'];
 })
 export class CardsComponent {
   private readonly api = inject(ApiService);
+
+  /** Hide the built-in heading when a host page supplies its own header. */
+  readonly showTitle = input(true);
 
   protected readonly grades = GRADES;
   private readonly topicState = toSignal(
@@ -105,7 +108,7 @@ export class CardsComponent {
     this.loadFailed.set(false);
     this.reviewFailed.set(false);
     const topic = this.topicId() || undefined;
-    const source = this.mode() === 'due' ? this.api.getDueCards(topic) : this.api.getCards(topic);
+    const source = this.mode() === 'due' ? this.api.getDueCards({ topicId: topic }) : this.api.getCards({ topicId: topic });
     source.subscribe({
       next: cards => {
         if (seq !== this.requestSeq) return;

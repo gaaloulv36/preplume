@@ -89,14 +89,14 @@ function pad(n: number): string {
   styles: `
     .head { display: flex; justify-content: space-between; align-items: center; }
     .countdown { font-variant-numeric: tabular-nums; font-size: 1.4rem; font-weight: 700; }
-    .countdown.late { color: #e05d5d; }
-    .meta, .muted { color: var(--muted); }
+    .countdown.late { color: var(--bad); }
+    .meta, .muted { color: var(--text-muted); }
     .error { color: var(--warn); }
     .question { font-size: 1.3rem; font-weight: 600; margin-bottom: 0.75rem; }
-    textarea { width: 100%; box-sizing: border-box; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem; font: inherit; }
+    textarea { width: 100%; box-sizing: border-box; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem; font: inherit; }
     .scores { display: flex; gap: 0.5rem; align-items: center; margin: 0.75rem 0; }
     .score { cursor: pointer; &.active { font-weight: 700; color: var(--accent); border-color: var(--accent); } }
-    .model-answer { background: var(--panel); border-radius: 6px; padding: 0.75rem 1rem; margin: 1rem 0; }
+    .model-answer { background: var(--surface); border-radius: 6px; padding: 0.75rem 1rem; margin: 1rem 0; }
     .done { margin-top: 1.5rem; }
     .done-item { margin: 0.75rem 0; }
   `,
