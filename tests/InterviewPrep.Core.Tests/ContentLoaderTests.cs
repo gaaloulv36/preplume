@@ -259,4 +259,48 @@ public class ContentLoaderTests
         var ex = new ContentValidationException("a/b.json", "bad");
         Assert.That(ex.Message, Is.EqualTo("a/b.json: bad"));
     }
+
+    [Test]
+    public void Load_Lessons_OrderedWithMarkdown()
+    {
+        var catalog = ContentLoader.Load(Fixture);
+
+        Assert.That(catalog.Lessons.Select(l => l.Id), Is.EqualTo(new[] { "first-lesson", "second-lesson" }));
+        Assert.That(catalog.FindLesson("FIRST-LESSON")!.Markdown, Does.Contain("First body"));
+    }
+
+    [Test]
+    public void Load_LessonMissingMarkdown_Throws()
+    {
+        File.Delete(Path.Combine(_temp, "soft-skills", "first-lesson.md"));
+
+        var ex = Assert.Throws<ContentValidationException>(() => ContentLoader.Load(_temp))!;
+
+        Assert.That(ex.FilePath, Does.EndWith("first-lesson.md"));
+    }
+
+    [Test]
+    public void Load_LessonUnknownRelatedTopic_Throws()
+    {
+        File.WriteAllText(Path.Combine(_temp, "soft-skills", "lessons.json"),
+            """[ { "id": "first-lesson", "title": "t", "summary": "s", "minutes": 1, "order": 1, "relatedTopicIds": ["nope"] } ]""");
+
+        var ex = Assert.Throws<ContentValidationException>(() => ContentLoader.Load(_temp))!;
+
+        Assert.That(ex.Reason, Does.Contain("unknown topic"));
+    }
+
+    [Test]
+    public void Load_DuplicateLessonId_Throws()
+    {
+        File.WriteAllText(Path.Combine(_temp, "soft-skills", "lessons.json"),
+            """
+            [ { "id": "first-lesson", "title": "t", "summary": "s", "minutes": 1, "order": 1, "relatedTopicIds": [] },
+              { "id": "first-lesson", "title": "t", "summary": "s", "minutes": 1, "order": 2, "relatedTopicIds": [] } ]
+            """);
+
+        var ex = Assert.Throws<ContentValidationException>(() => ContentLoader.Load(_temp))!;
+
+        Assert.That(ex.Reason, Does.Contain("duplicate id"));
+    }
 }

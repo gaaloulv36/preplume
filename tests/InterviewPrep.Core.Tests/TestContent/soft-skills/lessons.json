@@ -1,0 +1,4 @@
+[
+  { "id": "second-lesson", "title": "Second Lesson", "summary": "Comes second.", "minutes": 7, "order": 2, "relatedTopicIds": ["kubernetes"] },
+  { "id": "first-lesson", "title": "First Lesson", "summary": "Comes first.", "minutes": 5, "order": 1, "relatedTopicIds": ["csharp-language"] }
+]

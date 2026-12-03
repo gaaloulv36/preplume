@@ -66,6 +66,7 @@ app.MapMatchEndpoints();
 app.MapProblemEndpoints();
 app.MapCardEndpoints();
 app.MapSectionEndpoints();
+app.MapLessonEndpoints();
 app.MapSessionEndpoints();
 app.MapProgressEndpoints();
 app.MapIlEndpoints();

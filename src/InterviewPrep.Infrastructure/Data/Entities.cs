@@ -21,6 +21,12 @@ public class ReviewStateEntity
     public DateTime LastReviewedUtc { get; set; }
 }
 
+public class LessonProgress
+{
+    public string LessonId { get; set; } = "";
+    public DateTime CompletedUtc { get; set; }
+}
+
 public class InterviewSession
 {
     public Guid Id { get; set; }

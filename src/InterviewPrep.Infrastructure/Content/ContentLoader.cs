@@ -30,6 +30,9 @@ public static class ContentLoader
         string? Title, string? Pattern, Difficulty? Difficulty, string[]? Tags, string? MethodName,
         bool OrderInsensitive, TestCaseDto[]? Tests);
 
+    private sealed record LessonDto(
+        string? Id, string? Title, string? Summary, int? Minutes, int? Order, string[]? RelatedTopicIds);
+
     public static ContentCatalog Load(string contentRoot)
     {
         if (!Directory.Exists(contentRoot))
@@ -39,7 +42,8 @@ public static class ContentLoader
         var topics = LoadTopics(Path.Combine(contentRoot, "topics.json"), sections);
         var cards = LoadCards(Path.Combine(contentRoot, "cards"), topics);
         var problems = LoadProblems(Path.Combine(contentRoot, "problems"));
-        return new ContentCatalog(sections, topics, cards, problems);
+        var lessons = LoadLessons(Path.Combine(contentRoot, "soft-skills"), topics);
+        return new ContentCatalog(sections, topics, cards, problems, lessons);
     }
 
     private static List<Section> LoadSections(string path)
@@ -79,6 +83,36 @@ public static class ContentLoader
         }
         return topics;
     }
+
+    private static List<Lesson> LoadLessons(string dir, List<Topic> topics)
+    {
+        var lessons = new List<Lesson>();
+        var path = Path.Combine(dir, "lessons.json");
+        if (!File.Exists(path)) return lessons;
+
+        var topicIds = new HashSet<string>(topics.Select(t => t.Id), StringComparer.OrdinalIgnoreCase);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var dto in ReadJson<LessonDto[]>(path))
+        {
+            if (dto is null || string.IsNullOrWhiteSpace(dto.Id)) throw new ContentValidationException(path, "lesson missing id");
+            if (!IsKebab(dto.Id)) throw new ContentValidationException(path, $"lesson id '{dto.Id}' is not kebab-case");
+            if (string.IsNullOrWhiteSpace(dto.Title)) throw new ContentValidationException(path, $"lesson '{dto.Id}' missing title");
+            if (string.IsNullOrWhiteSpace(dto.Summary)) throw new ContentValidationException(path, $"lesson '{dto.Id}' missing summary");
+            if (dto.Minutes is not { } minutes || minutes <= 0) throw new ContentValidationException(path, $"lesson '{dto.Id}' missing or invalid minutes");
+            if (dto.Order is not { } order) throw new ContentValidationException(path, $"lesson '{dto.Id}' missing order");
+            if (!seen.Add(dto.Id)) throw new ContentValidationException(path, $"duplicate id '{dto.Id}'");
+            var related = dto.RelatedTopicIds ?? [];
+            foreach (var topicId in related)
+                if (!topicIds.Contains(topicId))
+                    throw new ContentValidationException(path, $"lesson '{dto.Id}' has unknown topic '{topicId}'");
+            var markdown = ReadText(Path.Combine(dir, dto.Id + ".md"));
+            lessons.Add(new Lesson(dto.Id, dto.Title, dto.Summary, minutes, order, related, markdown));
+        }
+        return lessons;
+    }
+
+    private static bool IsKebab(string id) =>
+        id.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9' or '-') && !id.StartsWith('-') && !id.EndsWith('-');
 
     private static List<QuestionCard> LoadCards(string dir, List<Topic> topics)
     {

@@ -13,8 +13,11 @@ public record SectionProgressDto(string Section, int Solved, int Total);
 
 public record SectionProgressItemDto(string Id, string Name, string Icon, SectionStatsDto Stats);
 
+public record LessonProgressDto(int Completed, int Total);
+
 public record ProgressDto(
-    TopicProgressDto[] Topics, SectionProgressDto[] Problems, int StreakDays, SectionProgressItemDto[] Sections);
+    TopicProgressDto[] Topics, SectionProgressDto[] Problems, int StreakDays, SectionProgressItemDto[] Sections,
+    LessonProgressDto Lessons);
 
 public static class ProgressEndpoints
 {
@@ -56,9 +59,14 @@ public static class ProgressEndpoints
                 .OrderBy(s => s.Section, StringComparer.Ordinal)
                 .ToArray();
 
+            var lessonDone = await db.LessonProgress.AsNoTracking().Select(l => new { l.LessonId, l.CompletedUtc }).ToListAsync(ct);
+            var lessonProgress = new LessonProgressDto(
+                lessonDone.Count(l => catalog.FindLesson(l.LessonId) is not null), catalog.Lessons.Count);
+
             var days = reviews.Select(r => LocalDay(r.LastReviewedUtc))
                 .Concat(submissions.Select(s => LocalDay(s.CreatedUtc)))
                 .Concat(answers.Select(a => LocalDay(a.AnsweredUtc)))
+                .Concat(lessonDone.Select(l => LocalDay(l.CompletedUtc)))
                 .ToHashSet();
 
             var sections = catalog.Sections.Select(s => new SectionProgressItemDto(s.Id, s.Name, s.Icon,
@@ -67,7 +75,7 @@ public static class ProgressEndpoints
                         string.Equals(c.TopicId, t.Id, StringComparison.OrdinalIgnoreCase))),
                     reviewByCard, today))).ToArray();
 
-            return Results.Ok(new ProgressDto(topics, problems, Streak(days, today), sections));
+            return Results.Ok(new ProgressDto(topics, problems, Streak(days, today), sections, lessonProgress));
         });
 
         return app;

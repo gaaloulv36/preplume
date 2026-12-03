@@ -7,6 +7,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Submission> Submissions => Set<Submission>();
     public DbSet<ReviewStateEntity> ReviewStates => Set<ReviewStateEntity>();
 
+    public DbSet<LessonProgress> LessonProgress => Set<LessonProgress>();
+
     public DbSet<InterviewSession> Sessions => Set<InterviewSession>();
     public DbSet<SessionQuestion> SessionQuestions => Set<SessionQuestion>();
     public DbSet<SessionAnswer> SessionAnswers => Set<SessionAnswer>();
@@ -14,6 +16,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<ReviewStateEntity>().HasKey(r => r.CardId);
+
+        modelBuilder.Entity<LessonProgress>().HasKey(l => l.LessonId);
 
         modelBuilder.Entity<InterviewSession>(e =>
         {
