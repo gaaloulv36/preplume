@@ -1,0 +1,47 @@
+using InterviewPrep.Api.Stats;
+using InterviewPrep.Core.Content;
+using InterviewPrep.Infrastructure.Data;
+
+namespace InterviewPrep.Api.Endpoints;
+
+public record SectionTopicDto(string Id, string Name, int ProfileWeight, SectionStatsDto Stats);
+
+public record SectionDto(
+    string Id, string Name, string Icon, string Description, SectionTopicDto[] Topics, SectionStatsDto Stats);
+
+public static class SectionEndpoints
+{
+    public static IEndpointRouteBuilder MapSectionEndpoints(this IEndpointRouteBuilder app)
+    {
+        app.MapGet("/api/sections", async (ContentCatalog catalog, AppDbContext db, TimeProvider time, CancellationToken ct) =>
+        {
+            var states = await CardStats.LoadStates(db, ct);
+            var today = CardStats.Today(time);
+            return Results.Ok(catalog.Sections.Select(s => ToDto(s, catalog, states, today)).ToArray());
+        });
+
+        app.MapGet("/api/sections/{id}", async (string id, ContentCatalog catalog, AppDbContext db, TimeProvider time, CancellationToken ct) =>
+        {
+            var section = catalog.FindSection(id);
+            if (section is null) return Results.NotFound();
+            var states = await CardStats.LoadStates(db, ct);
+            return Results.Ok(ToDto(section, catalog, states, CardStats.Today(time)));
+        });
+
+        return app;
+    }
+
+    private static SectionDto ToDto(
+        Section section, ContentCatalog catalog, IReadOnlyDictionary<string, ReviewStateEntity> states, DateOnly today)
+    {
+        var topics = catalog.TopicsInSection(section.Id);
+        var topicDtos = topics.Select(t => new SectionTopicDto(t.Id, t.Name, t.ProfileWeight,
+            CardStats.Compute(CardsOf(catalog, t.Id), states, today))).ToArray();
+        var sectionCards = topics.SelectMany(t => CardsOf(catalog, t.Id));
+        return new SectionDto(section.Id, section.Name, section.Icon, section.Description, topicDtos,
+            CardStats.Compute(sectionCards, states, today));
+    }
+
+    private static IEnumerable<QuestionCard> CardsOf(ContentCatalog catalog, string topicId) =>
+        catalog.Cards.Where(c => string.Equals(c.TopicId, topicId, StringComparison.OrdinalIgnoreCase));
+}

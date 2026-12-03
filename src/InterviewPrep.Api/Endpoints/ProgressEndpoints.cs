@@ -1,3 +1,4 @@
+using InterviewPrep.Api.Stats;
 using InterviewPrep.Core.Content;
 using InterviewPrep.Core.Execution;
 using InterviewPrep.Infrastructure.Data;
@@ -10,7 +11,10 @@ public record TopicProgressDto(
 
 public record SectionProgressDto(string Section, int Solved, int Total);
 
-public record ProgressDto(TopicProgressDto[] Topics, SectionProgressDto[] Problems, int StreakDays);
+public record SectionProgressItemDto(string Id, string Name, string Icon, SectionStatsDto Stats);
+
+public record ProgressDto(
+    TopicProgressDto[] Topics, SectionProgressDto[] Problems, int StreakDays, SectionProgressItemDto[] Sections);
 
 public static class ProgressEndpoints
 {
@@ -18,13 +22,12 @@ public static class ProgressEndpoints
     {
         app.MapGet("/api/progress", async (ContentCatalog catalog, AppDbContext db, TimeProvider time, CancellationToken ct) =>
         {
-            var today = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
+            var today = CardStats.Today(time);
             DateOnly LocalDay(DateTime utc) =>
                 DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), time.LocalTimeZone));
 
-            var reviews = await db.ReviewStates.AsNoTracking()
-                .Select(r => new { r.CardId, r.DueDate, r.LastReviewedUtc }).ToListAsync(ct);
-            var reviewByCard = reviews.ToDictionary(r => r.CardId, StringComparer.OrdinalIgnoreCase);
+            var reviewByCard = await CardStats.LoadStates(db, ct);
+            var reviews = reviewByCard.Values;
 
             var answers = await db.SessionAnswers.AsNoTracking()
                 .Select(a => new { a.CardId, a.SelfScore, a.AnsweredUtc }).ToListAsync(ct);
@@ -38,7 +41,7 @@ public static class ProgressEndpoints
             {
                 var cards = catalog.Cards.Where(c => string.Equals(c.TopicId, t.Id, StringComparison.OrdinalIgnoreCase)).ToList();
                 var reviewed = cards.Count(c => reviewByCard.ContainsKey(c.Id));
-                var due = cards.Count(c => !reviewByCard.TryGetValue(c.Id, out var r) || r.DueDate <= today);
+                var due = cards.Count(c => !reviewByCard.TryGetValue(c.Id, out var r) || CardStats.IsDue(r.DueDate, today));
                 return new TopicProgressDto(t.Id, t.Name, t.ProfileWeight, cards.Count, reviewed, due,
                     scoresByTopic.TryGetValue(t.Id, out var avg) ? avg : null);
             }).ToArray();
@@ -58,7 +61,13 @@ public static class ProgressEndpoints
                 .Concat(answers.Select(a => LocalDay(a.AnsweredUtc)))
                 .ToHashSet();
 
-            return Results.Ok(new ProgressDto(topics, problems, Streak(days, today)));
+            var sections = catalog.Sections.Select(s => new SectionProgressItemDto(s.Id, s.Name, s.Icon,
+                CardStats.Compute(
+                    catalog.TopicsInSection(s.Id).SelectMany(t => catalog.Cards.Where(c =>
+                        string.Equals(c.TopicId, t.Id, StringComparison.OrdinalIgnoreCase))),
+                    reviewByCard, today))).ToArray();
+
+            return Results.Ok(new ProgressDto(topics, problems, Streak(days, today), sections));
         });
 
         return app;

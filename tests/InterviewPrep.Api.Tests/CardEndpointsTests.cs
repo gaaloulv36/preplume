@@ -112,4 +112,25 @@ public class CardEndpointsTests
         factory.Time.SetUtcNow(new DateTimeOffset(2026, 12, 2, 14, 0, 0, TimeSpan.Zero));
         Assert.That(await DueIds(client), Is.EqualTo(new[] { "cs-async-await", "cs-value-vs-reference" }));
     }
+
+    [Test]
+    public async Task DueCards_FilterBySection()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        Assert.That(await DueIds(client, "?sectionId=dotnet"), Is.EqualTo(new[] { "cs-async-await", "cs-value-vs-reference" }));
+        Assert.That(await DueIds(client, "?sectionId=cloud-devops"), Is.Empty);
+        Assert.That(await DueIds(client, "?sectionId=dotnet&topicId=kubernetes"), Is.Empty);
+        var all = await client.GetFromJsonAsync<JsonElement>("/api/cards?sectionId=dotnet");
+        Assert.That(all.GetArrayLength(), Is.EqualTo(2));
+    }
+
+    [Test]
+    public async Task Cards_UnknownSection_404()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        Assert.That((await client.GetAsync("/api/cards?sectionId=nope")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        Assert.That((await client.GetAsync("/api/cards/due?sectionId=nope")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+    }
 }

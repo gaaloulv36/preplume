@@ -1,4 +1,5 @@
 using System.Text.Json;
+using InterviewPrep.Api.Stats;
 using InterviewPrep.Core.Content;
 using InterviewPrep.Core.Review;
 using InterviewPrep.Infrastructure.Data;
@@ -22,26 +23,30 @@ public static class CardEndpoints
 {
     public static IEndpointRouteBuilder MapCardEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/cards", async (string? topicId, CardKind? kind, ContentCatalog catalog, AppDbContext db) =>
+        app.MapGet("/api/cards", async (string? topicId, string? sectionId, CardKind? kind, ContentCatalog catalog, AppDbContext db) =>
         {
+            if (!TryInSection(catalog, sectionId, out var inSection)) return Results.NotFound();
             var states = await LoadStates(db);
             var cards = catalog.Cards
                 .Where(c => topicId is null || string.Equals(c.TopicId, topicId, StringComparison.OrdinalIgnoreCase))
+                .Where(inSection)
                 .Where(c => kind is null || c.Kind == kind)
                 .Select(c => ToDto(c, states))
                 .ToList();
             return Results.Ok(cards);
         });
 
-        app.MapGet("/api/cards/due", async (string? topicId, int? limit, ContentCatalog catalog, AppDbContext db, TimeProvider time) =>
+        app.MapGet("/api/cards/due", async (string? topicId, string? sectionId, int? limit, ContentCatalog catalog, AppDbContext db, TimeProvider time) =>
         {
-            var today = Today(time);
+            if (!TryInSection(catalog, sectionId, out var inSection)) return Results.NotFound();
+            var today = CardStats.Today(time);
             var max = Math.Clamp(limit ?? 20, 1, 100);
             var states = await LoadStates(db);
             var due = catalog.Cards
                 .Where(c => topicId is null || string.Equals(c.TopicId, topicId, StringComparison.OrdinalIgnoreCase))
+                .Where(inSection)
                 .Select(c => ToDto(c, states))
-                .Where(d => d.DueDate is null || d.DueDate <= today)
+                .Where(d => CardStats.IsDue(d.DueDate, today))
                 .OrderBy(d => d.DueDate ?? today)
                 .ThenBy(d => d.Id, StringComparer.Ordinal)
                 .Take(max)
@@ -57,7 +62,7 @@ public static class CardEndpoints
                 return Results.BadRequest(new { error = "grade must be one of: Again, Hard, Good, Easy." });
 
             var now = time.GetUtcNow().UtcDateTime;
-            var today = Today(time);
+            var today = CardStats.Today(time);
             var entity = await db.ReviewStates.FindAsync(card.Id);
             var current = entity is null
                 ? ReviewState.New(card.Id, today)
@@ -81,11 +86,20 @@ public static class CardEndpoints
         return app;
     }
 
-    private static DateOnly Today(TimeProvider time) => DateOnly.FromDateTime(time.GetLocalNow().DateTime);
+    // Resolves the optional sectionId filter; false means the section does not exist (404).
+    private static bool TryInSection(ContentCatalog catalog, string? sectionId, out Func<QuestionCard, bool> predicate)
+    {
+        predicate = _ => true;
+        if (sectionId is null) return true;
+        var section = catalog.FindSection(sectionId);
+        if (section is null) return false;
+        var topicIds = catalog.TopicsInSection(section.Id).Select(t => t.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        predicate = c => topicIds.Contains(c.TopicId);
+        return true;
+    }
 
     private static async Task<Dictionary<string, DateOnly>> LoadStates(AppDbContext db) =>
-        await db.ReviewStates.AsNoTracking()
-            .ToDictionaryAsync(r => r.CardId, r => r.DueDate, StringComparer.OrdinalIgnoreCase);
+        (await CardStats.LoadStates(db)).ToDictionary(kv => kv.Key, kv => kv.Value.DueDate, StringComparer.OrdinalIgnoreCase);
 
     private static CardDto ToDto(QuestionCard c, Dictionary<string, DateOnly> states) =>
         new(c.Id, c.TopicId, c.Kind, c.Question, c.AnswerMarkdown, c.Tags, c.Difficulty,

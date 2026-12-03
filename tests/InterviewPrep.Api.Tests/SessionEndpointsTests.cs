@@ -206,4 +206,17 @@ public class SessionEndpointsTests
         factory.Time.SetUtcNow(new DateTimeOffset(2026, 12, 1, 20, 0, 0, TimeSpan.Zero));
         Assert.That(await Streak(client), Is.EqualTo(2));
     }
+
+    [Test]
+    public async Task Progress_IncludesSections()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        var p = await client.GetFromJsonAsync<JsonElement>("/api/progress");
+        var sections = p.GetProperty("sections").EnumerateArray().ToList();
+        Assert.That(sections.Select(s => s.GetProperty("id").GetString()), Is.EqualTo(new[] { "dotnet", "cloud-devops" }));
+        Assert.That(sections[0].GetProperty("name").GetString(), Is.EqualTo(".NET & C#"));
+        Assert.That(sections[0].GetProperty("icon").GetString(), Is.EqualTo("code-2"));
+        Assert.That(sections[0].GetProperty("stats").GetProperty("cards").GetInt32(), Is.EqualTo(2));
+    }
 }
