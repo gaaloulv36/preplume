@@ -171,8 +171,8 @@ public class ContentLoaderTests
     {
         File.WriteAllText(Path.Combine(_temp, "topics.json"), """
             [
-              { "id": "csharp-language", "name": "C# Language", "category": "dotnet", "synonyms": ["c#"], "profileWeight": 3 },
-              { "id": "kubernetes", "name": "Kubernetes", "category": "devops", "synonyms": ["k8s"] }
+              { "id": "csharp-language", "name": "C# Language", "section": "dotnet", "synonyms": ["c#"], "profileWeight": 3 },
+              { "id": "kubernetes", "name": "Kubernetes", "section": "cloud-devops", "synonyms": ["k8s"] }
             ]
             """);
 
@@ -188,8 +188,8 @@ public class ContentLoaderTests
     {
         File.WriteAllText(Path.Combine(_temp, "topics.json"), $$"""
             [
-              { "id": "csharp-language", "name": "C# Language", "category": "dotnet", "synonyms": ["c#"], "profileWeight": {{weight}} },
-              { "id": "kubernetes", "name": "Kubernetes", "category": "devops", "synonyms": ["k8s"], "profileWeight": 0 }
+              { "id": "csharp-language", "name": "C# Language", "section": "dotnet", "synonyms": ["c#"], "profileWeight": {{weight}} },
+              { "id": "kubernetes", "name": "Kubernetes", "section": "cloud-devops", "synonyms": ["k8s"], "profileWeight": 0 }
             ]
             """);
 
@@ -197,6 +197,60 @@ public class ContentLoaderTests
 
         Assert.That(ex.FilePath, Does.EndWith("topics.json"));
         Assert.That(ex.Reason, Does.Contain("profileWeight"));
+    }
+
+    [Test]
+    public void Load_ValidFixture_ExposesSectionsInOrder()
+    {
+        var catalog = ContentLoader.Load(Fixture);
+
+        Assert.That(catalog.Sections.Select(s => s.Id), Is.EqualTo(new[] { "dotnet", "cloud-devops" }));
+        Assert.That(catalog.FindSection("DOTNET")!.Icon, Is.EqualTo("code-2"));
+        Assert.That(catalog.FindSection("nope"), Is.Null);
+        Assert.That(catalog.TopicsInSection("cloud-devops").Select(t => t.Id), Is.EqualTo(new[] { "kubernetes" }));
+        Assert.That(catalog.FindTopic("csharp-language")!.SectionId, Is.EqualTo("dotnet"));
+    }
+
+    [Test]
+    public void Load_TopicWithUnknownSection_Throws()
+    {
+        File.WriteAllText(Path.Combine(_temp, "topics.json"), """
+            [
+              { "id": "csharp-language", "name": "C# Language", "section": "bogus", "synonyms": ["c#"], "profileWeight": 3 },
+              { "id": "kubernetes", "name": "Kubernetes", "section": "cloud-devops", "synonyms": ["k8s"], "profileWeight": 0 }
+            ]
+            """);
+
+        var ex = Assert.Throws<ContentValidationException>(() => ContentLoader.Load(_temp))!;
+
+        Assert.That(ex.FilePath, Does.EndWith("topics.json"));
+        Assert.That(ex.Reason, Does.Contain("unknown section"));
+    }
+
+    [Test]
+    public void Load_DuplicateSectionId_Throws()
+    {
+        File.WriteAllText(Path.Combine(_temp, "sections.json"), """
+            [
+              { "id": "dotnet", "name": "A", "icon": "code-2", "description": "d" },
+              { "id": "DotNet", "name": "B", "icon": "cloud", "description": "d" }
+            ]
+            """);
+
+        var ex = Assert.Throws<ContentValidationException>(() => ContentLoader.Load(_temp))!;
+
+        Assert.That(ex.FilePath, Does.EndWith("sections.json"));
+        Assert.That(ex.Reason, Does.Contain("duplicate id"));
+    }
+
+    [Test]
+    public void Load_MissingSectionsFile_Throws()
+    {
+        File.Delete(Path.Combine(_temp, "sections.json"));
+
+        var ex = Assert.Throws<ContentValidationException>(() => ContentLoader.Load(_temp))!;
+
+        Assert.That(ex.FilePath, Does.EndWith("sections.json"));
     }
 
     [Test]

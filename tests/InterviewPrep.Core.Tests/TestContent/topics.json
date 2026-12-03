@@ -1,4 +1,4 @@
 [
-  { "id": "csharp-language", "name": "C# Language", "category": "dotnet", "synonyms": ["c#", "csharp"], "profileWeight": 3 },
-  { "id": "kubernetes", "name": "Kubernetes", "category": "devops", "synonyms": ["k8s"], "profileWeight": 0 }
+  { "id": "csharp-language", "name": "C# Language", "section": "dotnet", "synonyms": ["c#", "csharp"], "profileWeight": 3 },
+  { "id": "kubernetes", "name": "Kubernetes", "section": "cloud-devops", "synonyms": ["k8s"], "profileWeight": 0 }
 ]

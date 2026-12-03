@@ -35,6 +35,41 @@ public class ContentTests
         Assert.DoesNotThrow(() => ContentLoader.Load(Root.Value));
     }
 
+    private static readonly Dictionary<string, string[]> SectionMapping = new()
+    {
+        ["dotnet"] = ["csharp-language", "dotnet-runtime-internals", "async-concurrency"],
+        ["backend"] = ["python-fastapi", "signalr", "testing-nunit"],
+        ["api"] = ["aspnet-core-webapi", "rest-odata", "graphql", "grpc"],
+        ["database"] = ["sql-databases", "ef-core", "redis", "nosql-cosmos"],
+        ["architecture"] = ["solid-design-patterns", "clean-architecture-ddd", "plugin-event-architecture",
+            "microservices-messaging", "kafka", "rabbitmq"],
+        ["web"] = ["angular-typescript", "blazor", "react"],
+        ["ai"] = ["ai-llm-engineering"],
+        ["cloud-devops"] = ["docker-cicd", "observability", "azure-cloud", "aws", "kubernetes", "terraform"],
+        ["domain"] = ["erp-wms-aps-domain", "optimization-algorithms"],
+        ["soft"] = ["behavioral", "product-management"],
+    };
+
+    [Test]
+    public void Sections_MatchSpecMapping()
+    {
+        var catalog = Catalog.Value;
+
+        Assert.That(catalog.Sections.Select(s => s.Id), Is.EqualTo(SectionMapping.Keys));
+        Assert.That(catalog.Topics, Has.Count.EqualTo(SectionMapping.Values.Sum(v => v.Length)));
+        foreach (var (section, topicIds) in SectionMapping)
+        {
+            Assert.That(catalog.TopicsInSection(section).Select(t => t.Id), Is.EquivalentTo(topicIds), section);
+        }
+    }
+
+    [Test]
+    public void EverySection_HasAtLeastOneTopic()
+    {
+        foreach (var section in Catalog.Value.Sections)
+            Assert.That(Catalog.Value.TopicsInSection(section.Id), Is.Not.Empty, section.Id);
+    }
+
     [TestCaseSource(nameof(CvTopics))]
     public void EveryCvTopic_HasAtLeast6Cards(Topic topic)
     {

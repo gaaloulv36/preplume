@@ -6,7 +6,9 @@ public enum Difficulty { Easy, Medium, Hard }
 
 public enum CardKind { Technical, Concept, Behavioral }
 
-public record Topic(string Id, string Name, string Category, string[] Synonyms, int ProfileWeight);
+public record Section(string Id, string Name, string Icon, string Description);
+
+public record Topic(string Id, string Name, string SectionId, string[] Synonyms, int ProfileWeight);
 
 public record QuestionCard(
     string Id,

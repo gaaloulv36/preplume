@@ -16,7 +16,9 @@ public static class ContentLoader
     };
 
     // DTOs use nullable members so a missing field is detected explicitly (no silent defaults).
-    private sealed record TopicDto(string? Id, string? Name, string? Category, string[]? Synonyms, int? ProfileWeight);
+    private sealed record TopicDto(string? Id, string? Name, string? Section, string[]? Synonyms, int? ProfileWeight);
+
+    private sealed record SectionDto(string? Id, string? Name, string? Icon, string? Description);
 
     private sealed record CardDto(
         string? Id, CardKind? Kind, string? Question, string? AnswerMarkdown, string[]? Tags, Difficulty? Difficulty);
@@ -33,14 +35,33 @@ public static class ContentLoader
         if (!Directory.Exists(contentRoot))
             throw new ContentValidationException(contentRoot, "content directory not found");
 
-        var topics = LoadTopics(Path.Combine(contentRoot, "topics.json"));
+        var sections = LoadSections(Path.Combine(contentRoot, "sections.json"));
+        var topics = LoadTopics(Path.Combine(contentRoot, "topics.json"), sections);
         var cards = LoadCards(Path.Combine(contentRoot, "cards"), topics);
         var problems = LoadProblems(Path.Combine(contentRoot, "problems"));
-        return new ContentCatalog(topics, cards, problems);
+        return new ContentCatalog(sections, topics, cards, problems);
     }
 
-    private static List<Topic> LoadTopics(string path)
+    private static List<Section> LoadSections(string path)
     {
+        var raw = ReadJson<SectionDto[]>(path);
+        var sections = new List<Section>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var s in raw)
+        {
+            if (string.IsNullOrWhiteSpace(s?.Id)) throw new ContentValidationException(path, "section missing id");
+            if (string.IsNullOrWhiteSpace(s.Name)) throw new ContentValidationException(path, $"section '{s.Id}' missing name");
+            if (string.IsNullOrWhiteSpace(s.Icon)) throw new ContentValidationException(path, $"section '{s.Id}' missing icon");
+            if (string.IsNullOrWhiteSpace(s.Description)) throw new ContentValidationException(path, $"section '{s.Id}' missing description");
+            if (!seen.Add(s.Id)) throw new ContentValidationException(path, $"duplicate id '{s.Id}'");
+            sections.Add(new Section(s.Id, s.Name, s.Icon, s.Description));
+        }
+        return sections;
+    }
+
+    private static List<Topic> LoadTopics(string path, List<Section> sections)
+    {
+        var sectionIds = new HashSet<string>(sections.Select(s => s.Id), StringComparer.OrdinalIgnoreCase);
         var raw = ReadJson<TopicDto[]>(path);
         var topics = new List<Topic>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -51,8 +72,10 @@ public static class ContentLoader
             if (t.ProfileWeight is not { } weight) throw new ContentValidationException(path, $"topic '{t.Id}' missing profileWeight");
             if (weight is < 0 or > 3)
                 throw new ContentValidationException(path, $"topic '{t.Id}' profileWeight {weight} out of range 0..3");
+            if (string.IsNullOrWhiteSpace(t.Section) || !sectionIds.Contains(t.Section))
+                throw new ContentValidationException(path, $"topic '{t.Id}' has unknown section '{t.Section}'");
             if (!seen.Add(t.Id)) throw new ContentValidationException(path, $"duplicate id '{t.Id}'");
-            topics.Add(new Topic(t.Id, t.Name, t.Category ?? "", t.Synonyms ?? [], weight));
+            topics.Add(new Topic(t.Id, t.Name, t.Section, t.Synonyms ?? [], weight));
         }
         return topics;
     }

@@ -71,7 +71,7 @@ npx ng test --watch=false
 
 All content lives in `content/` and is validated on startup (bad content stops the app) and by tests.
 
-- **Topics**: `content/topics.json`, an array of `{ id, name, category, profileWeight, synonyms[] }`. Synonyms drive job-match keyword detection.
+- **Topics**: `content/topics.json`, an array of `{ id, name, section, profileWeight, synonyms[] }` (`section` must be an id from `content/sections.json`, an ordered array of `{ id, name, icon, description }`). Synonyms drive job-match keyword detection.
 - **Cards**: `content/cards/<topic-id>.json`, one file per topic, each an array of `{ id, kind, question, answerMarkdown, difficulty, tags[] }`. `kind` is `Concept`, `Technical` or `Behavioral`; `difficulty` is `Easy`, `Medium` or `Hard`. Card ids must be unique.
 - **Problems**: `content/problems/<set>/<problem-id>/` (sets: `algorithms`, `dotnet-internals`) containing
   - `problem.json`: `title`, `pattern`, `difficulty`, `tags`, `methodName`, optional `orderInsensitive`, and `tests[]` of `{ name, args[], expected, hidden }`
