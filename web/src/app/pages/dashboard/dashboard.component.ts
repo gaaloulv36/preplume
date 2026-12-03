@@ -1,44 +1,126 @@
-import { Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { catchError, map, of } from 'rxjs';
-import { RouterLink } from '@angular/router';
 import { DatePipe, DecimalPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { Observable, catchError, map, of } from 'rxjs';
 import { ApiService } from '../../core/api.service';
+import { SessionSummaryDto } from '../../core/api.models';
+import { BadgeComponent, BadgeTone } from '../../shared/ui/badge.component';
+import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
+import { IconComponent } from '../../shared/ui/icon.component';
+import { PageHeaderComponent } from '../../shared/ui/page-header.component';
+import { ProgressBarComponent } from '../../shared/ui/progress-bar.component';
+import { SkeletonComponent } from '../../shared/ui/skeleton.component';
+import { StatTileComponent } from '../../shared/ui/stat-tile.component';
+import { NextRowComponent } from './next-row.component';
+import { SectionCardComponent } from './section-card.component';
+
+/** Request state: undefined while loading, then data or an error flag. */
+interface Loaded<T> {
+  data: T | undefined;
+  error: boolean;
+}
+
+/** Display names and icons of the problem sections (ids come from the API). */
+const PROBLEM_SECTIONS: Record<string, { name: string; icon: string }> = {
+  algorithms: { name: 'Algorithms', icon: 'binary' },
+  'dotnet-internals': { name: '.NET Internals', icon: 'cpu' },
+};
+
+const SOFT = 'soft';
+
+/** Greeting for a local hour: 5-11 morning, 12-17 afternoon, otherwise evening. */
+export function greetingFor(hour: number): string {
+  if (hour >= 5 && hour <= 11) return 'Good morning';
+  if (hour >= 12 && hour <= 17) return 'Good afternoon';
+  return 'Good evening';
+}
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, DatePipe, DecimalPipe],
+  imports: [
+    RouterLink, DatePipe, DecimalPipe, PageHeaderComponent, StatTileComponent, ProgressBarComponent,
+    BadgeComponent, EmptyStateComponent, SkeletonComponent, IconComponent, NextRowComponent, SectionCardComponent,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
 export class DashboardComponent {
-  // Error-state pattern for pages: map the request into a state, turn failures into { error: true }.
+  // Error-state pattern for pages: map each request into a state, turn failures into { error: true }.
+  // The four sources load in parallel and degrade independently.
   private readonly api = inject(ApiService);
-  private readonly state = toSignal(
-    this.api
-      .getProgress()
-      .pipe(
+
+  private readonly progressState = this.load(this.api.getProgress());
+  private readonly sessionsState = this.load(this.api.getSessions());
+  private readonly problemsState = this.load(this.api.getProblems());
+  private readonly lessonsState = this.load(this.api.getLessons());
+
+  protected readonly greeting = greetingFor(new Date().getHours());
+
+  private readonly progress = computed(() => this.progressState()?.data);
+  protected readonly progressLoading = computed(() => this.progressState() === undefined);
+  protected readonly failed = computed(() => this.progressState()?.error === true);
+  protected readonly streak = computed(() => this.progress()?.streakDays ?? 0);
+
+  // ---- KPI tiles ----
+  private readonly allSections = computed(() => this.progress()?.sections ?? []);
+  protected readonly technicalSections = computed(() => this.allSections().filter(s => s.id !== SOFT));
+  protected readonly dueToday = computed(() => this.allSections().reduce((n, s) => n + s.stats.dueToday, 0));
+  protected readonly mastered = computed(() => this.technicalSections().reduce((n, s) => n + s.stats.mastered, 0));
+  protected readonly technicalCards = computed(() => this.technicalSections().reduce((n, s) => n + s.stats.cards, 0));
+  protected readonly problemSections = computed(() =>
+    (this.progress()?.problems ?? []).map(p => ({
+      ...p,
+      name: PROBLEM_SECTIONS[p.section]?.name ?? p.section,
+      icon: PROBLEM_SECTIONS[p.section]?.icon ?? 'code-xml',
+      percent: p.total === 0 ? 0 : (100 * p.solved) / p.total,
+    })),
+  );
+  protected readonly problemsSolved = computed(() => this.problemSections().reduce((n, p) => n + p.solved, 0));
+  protected readonly problemsTotal = computed(() => this.problemSections().reduce((n, p) => n + p.total, 0));
+  protected readonly lessons = computed(() => this.progress()?.lessons ?? { completed: 0, total: 0 });
+
+  // ---- Up next ----
+  protected readonly upNextLoading = computed(
+    () => this.progressLoading() || this.problemsState() === undefined || this.lessonsState() === undefined,
+  );
+  /** First unsolved problem, algorithms before the other sections, API order otherwise. */
+  protected readonly nextProblem = computed(() => {
+    const unsolved = (this.problemsState()?.data ?? []).filter(p => !p.solved);
+    return unsolved.find(p => p.section === 'algorithms') ?? unsolved[0];
+  });
+  protected readonly nextLesson = computed(() =>
+    [...(this.lessonsState()?.data ?? [])].sort((a, b) => a.order - b.order).find(l => !l.completed),
+  );
+  protected readonly nothingToDo = computed(
+    () => this.dueToday() === 0 && !this.nextProblem() && !this.nextLesson(),
+  );
+
+  // ---- Recent interviews ----
+  protected readonly sessionsLoading = computed(() => this.sessionsState() === undefined);
+  protected readonly sessionsFailed = computed(() => this.sessionsState()?.error === true);
+  protected readonly recentSessions = computed(() =>
+    [...(this.sessionsState()?.data ?? [])].sort((a, b) => b.startedUtc.localeCompare(a.startedUtc)).slice(0, 5),
+  );
+
+  protected scoreTone(score: number | null): BadgeTone {
+    if (score === null) return 'default';
+    if (score >= 3) return 'good';
+    if (score >= 2) return 'accent';
+    return 'warn';
+  }
+
+  protected answeredPercent(s: SessionSummaryDto): number {
+    return s.questionCount === 0 ? 0 : (100 * s.answeredCount) / s.questionCount;
+  }
+
+  private load<T>(source: Observable<T>) {
+    return toSignal<Loaded<T>>(
+      source.pipe(
         map(data => ({ data, error: false })),
         catchError(() => of({ data: undefined, error: true })),
       ),
-  );
-  // Recent sessions are secondary: a failure here just hides the list.
-  private readonly sessionList = toSignal(this.api.getSessions().pipe(catchError(() => of([]))));
-  private readonly progress = computed(() => this.state()?.data);
-
-  protected readonly loaded = computed(() => this.progress() !== undefined);
-  protected readonly failed = computed(() => this.state()?.error === true);
-  protected readonly streak = computed(() => this.progress()?.streakDays ?? 0);
-  protected readonly sections = computed(() => this.progress()?.problems ?? []);
-  protected readonly topics = computed(() =>
-    [...(this.progress()?.topics ?? [])].sort(
-      (a, b) => b.dueToday - a.dueToday || a.name.localeCompare(b.name),
-    ),
-  );
-  protected readonly recentSessions = computed(() =>
-    [...(this.sessionList() ?? [])]
-      .sort((a, b) => b.startedUtc.localeCompare(a.startedUtc))
-      .slice(0, 10),
-  );
-  protected readonly totalDue = computed(() => this.topics().reduce((n, t) => n + t.dueToday, 0));
+    );
+  }
 }

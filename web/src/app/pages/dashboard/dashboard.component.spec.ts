@@ -1,23 +1,71 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import { ApiService } from '../../core/api.service';
-import { ProgressDto, SessionSummaryDto } from '../../core/api.models';
+import {
+  LessonSummaryDto,
+  ProblemSummary,
+  ProgressDto,
+  SectionProgressItemDto,
+  SessionSummaryDto,
+} from '../../core/api.models';
 import { DashboardComponent } from './dashboard.component';
 
-const progress: ProgressDto = {
-  topics: [
-    { topicId: 'a', name: 'Alpha', profileWeight: 3, cardsTotal: 10, cardsReviewed: 4, dueToday: 2, avgSelfScore: null },
-    { topicId: 'b', name: 'Beta', profileWeight: 1, cardsTotal: 5, cardsReviewed: 5, dueToday: 7, avgSelfScore: 2.5 },
-    { topicId: 'c', name: 'Gamma', profileWeight: 2, cardsTotal: 8, cardsReviewed: 0, dueToday: 8, avgSelfScore: null },
-  ],
-  problems: [{ section: 'algorithms', solved: 3, total: 12 }],
-  streakDays: 6,
-  sections: [],
-  lessons: { completed: 0, total: 0 },
-};
+const section = (
+  id: string,
+  stats: Partial<SectionProgressItemDto['stats']> = {},
+): SectionProgressItemDto => ({
+  id,
+  name: id.toUpperCase(),
+  icon: 'server',
+  stats: { cards: 10, reviewed: 0, mastered: 0, dueToday: 0, masteryPercent: 0, ...stats },
+});
 
-const sessions: SessionSummaryDto[] = Array.from({ length: 12 }, (_, i) => ({
+const progress = (over: Partial<ProgressDto> = {}): ProgressDto => ({
+  topics: [],
+  problems: [
+    { section: 'algorithms', solved: 3, total: 12 },
+    { section: 'dotnet-internals', solved: 1, total: 4 },
+  ],
+  streakDays: 6,
+  sections: [
+    section('dotnet', { cards: 20, mastered: 5, dueToday: 2, masteryPercent: 25 }),
+    section('backend', { cards: 10, mastered: 1, dueToday: 3, masteryPercent: 10 }),
+    section('soft', { cards: 8, mastered: 4, dueToday: 4, masteryPercent: 50 }),
+  ],
+  lessons: { completed: 2, total: 7 },
+  ...over,
+});
+
+const problem = (id: string, section: string, solved: boolean): ProblemSummary => ({
+  id,
+  title: `Title ${id}`,
+  section,
+  pattern: 'p',
+  difficulty: 'Easy',
+  tags: [],
+  solved,
+});
+
+const problems: ProblemSummary[] = [
+  problem('il-1', 'dotnet-internals', false),
+  problem('two-sum', 'algorithms', true),
+  problem('three-sum', 'algorithms', false),
+];
+
+const lesson = (id: string, order: number, completed: boolean): LessonSummaryDto => ({
+  id,
+  title: `Lesson ${id}`,
+  summary: '',
+  minutes: 5,
+  order,
+  relatedTopicIds: [],
+  completed,
+});
+
+const lessons: LessonSummaryDto[] = [lesson('star', 2, false), lesson('intro', 1, true), lesson('conflict', 3, false)];
+
+const sessions: SessionSummaryDto[] = Array.from({ length: 8 }, (_, i) => ({
   id: `s${i}`,
   startedUtc: new Date(Date.UTC(2026, 11, 1 + i, 10)).toISOString(),
   endsUtc: new Date(Date.UTC(2026, 11, 1 + i, 11)).toISOString(),
@@ -26,78 +74,149 @@ const sessions: SessionSummaryDto[] = Array.from({ length: 12 }, (_, i) => ({
   averageScore: i === 0 ? null : 2.5,
 }));
 
-const api = (over: object = {}) => ({
-  provide: ApiService,
-  useValue: { getProgress: () => of(progress), getSessions: () => of(sessions), ...over },
-});
+function setup(over: Partial<Record<'getProgress' | 'getSessions' | 'getProblems' | 'getLessons', () => unknown>> = {}) {
+  TestBed.configureTestingModule({
+    imports: [DashboardComponent],
+    providers: [
+      provideRouter([]),
+      {
+        provide: ApiService,
+        useValue: {
+          getProgress: () => of(progress()),
+          getSessions: () => of(sessions),
+          getProblems: () => of(problems),
+          getLessons: () => of(lessons),
+          ...over,
+        },
+      },
+    ],
+  });
+  const fixture = TestBed.createComponent(DashboardComponent);
+  fixture.detectChanges();
+  return fixture.nativeElement as HTMLElement;
+}
+
+const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 describe('DashboardComponent', () => {
-  it('renders a row per topic (due desc) and the streak', async () => {
-    TestBed.configureTestingModule({
-      imports: [DashboardComponent],
-      providers: [provideRouter([]), api()],
+  afterEach(() => vi.useRealTimers());
+
+  it.each([
+    [5, 'Good morning'],
+    [11, 'Good morning'],
+    [12, 'Good afternoon'],
+    [17, 'Good afternoon'],
+    [18, 'Good evening'],
+    [2, 'Good evening'],
+  ])('greets by the local hour (%i h -> %s)', (hour, greeting) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 4, hour, 30));
+    const el = setup();
+    expect(text(el.querySelector('app-page-header h1'))).toBe(greeting);
+  });
+
+  it('shows the streak as a badge in the header', () => {
+    const el = setup();
+    expect(text(el.querySelector('.streak'))).toContain('6-day streak');
+  });
+
+  it('shows the four KPI tiles with the right values', () => {
+    const el = setup();
+    const tiles = Array.from(el.querySelectorAll('app-stat-tile')).map(text);
+    expect(tiles.length).toBe(4);
+    // Due today: all sections, soft included (2 + 3 + 4).
+    expect(tiles[0]).toContain('Due today');
+    expect(tiles[0]).toContain('9');
+    // Cards mastered: technical sections only (5 + 1 of 20 + 10).
+    expect(tiles[1]).toContain('Cards mastered');
+    expect(tiles[1]).toContain('6 / 30');
+    // Problems solved across both sections.
+    expect(tiles[2]).toContain('Problems solved');
+    expect(tiles[2]).toContain('4 / 16');
+    expect(tiles[3]).toContain('Lessons completed');
+    expect(tiles[3]).toContain('2 / 7');
+  });
+
+  it('lists up-next actions: due review, first unsolved problem (algorithms first), first incomplete lesson', () => {
+    const el = setup();
+    const rows = Array.from(el.querySelectorAll<HTMLAnchorElement>('.up-next a.next-row'));
+    expect(rows.map(r => r.getAttribute('href'))).toEqual(['/questions', '/problems/three-sum', '/soft-skills/star']);
+    expect(text(rows[0])).toContain('Review 9 due cards');
+    expect(text(rows[1])).toContain('Next problem: Title three-sum');
+    expect(text(rows[2])).toContain('Continue lesson: Lesson star');
+  });
+
+  it('hides up-next rows when there is nothing to do', () => {
+    const el = setup({
+      getProgress: () =>
+        of(progress({ sections: [section('dotnet', { dueToday: 0 }), section('soft', { dueToday: 0 })] })),
+      getProblems: () => of(problems.map(p => ({ ...p, solved: true }))),
+      getLessons: () => of(lessons.map(l => ({ ...l, completed: true }))),
     });
-    const fixture = TestBed.createComponent(DashboardComponent);
-    await fixture.whenStable();
-    fixture.detectChanges();
-    const el = fixture.nativeElement as HTMLElement;
-    const rows = el.querySelectorAll('table.topics tbody tr');
-    expect(rows.length).toBe(3);
-    expect(rows[0].textContent).toContain('Gamma');
-    expect(rows[1].textContent).toContain('Beta');
-    expect(rows[2].textContent).toContain('Alpha');
-    expect(el.querySelector('.streak')?.textContent).toContain('6');
-    expect(el.textContent).toContain('3 / 12');
-    expect(el.querySelector('a[href="/cards"]')).toBeTruthy();
+    expect(el.querySelectorAll('.up-next a.next-row').length).toBe(0);
+    expect(text(el.querySelector('.up-next'))).toContain('all caught up');
   });
 
-  it('shows an error message when the API fails', async () => {
-    TestBed.configureTestingModule({
-      imports: [DashboardComponent],
-      providers: [provideRouter([]), api({ getProgress: () => throwError(() => new Error('down')) })],
+  it('hides only the rows whose source has nothing (or failed)', () => {
+    const el = setup({ getProblems: () => throwError(() => new Error('down')) });
+    const hrefs = Array.from(el.querySelectorAll('.up-next a.next-row')).map(r => r.getAttribute('href'));
+    expect(hrefs).toEqual(['/questions', '/soft-skills/star']);
+  });
+
+  it('shows a readiness card per technical section (no soft) linking to /questions/:id', () => {
+    const el = setup();
+    const cards = Array.from(el.querySelectorAll<HTMLAnchorElement>('.readiness a.section-card'));
+    expect(cards.map(c => c.getAttribute('href'))).toEqual(['/questions/dotnet', '/questions/backend']);
+    expect(cards[0].querySelector('app-progress-ring')).toBeTruthy();
+    expect(text(cards[0])).toContain('DOTNET');
+    expect(text(cards[0])).toContain('25%');
+    expect(text(cards[0])).toContain('due 2');
+    expect(text(cards[0])).toContain('20 cards');
+  });
+
+  it('lists the 5 newest mock interviews with a See all link', () => {
+    const el = setup();
+    const rows = Array.from(el.querySelectorAll('.recent a.session-row'));
+    expect(rows.length).toBe(5);
+    expect(rows[0].getAttribute('href')).toBe('/interview/s7');
+    expect(rows[4].getAttribute('href')).toBe('/interview/s3');
+    expect(el.querySelector('.recent a[href="/interviews"]')).toBeTruthy();
+  });
+
+  it('shows a progress bar per problem section', () => {
+    const el = setup();
+    const rows = Array.from(el.querySelectorAll('.problems-panel .problem-section'));
+    expect(rows.length).toBe(2);
+    expect(text(rows[0])).toContain('Algorithms');
+    expect(text(rows[0])).toContain('3 / 12');
+    expect(rows[0].querySelector('app-progress-bar')).toBeTruthy();
+    expect(text(rows[1])).toContain('.NET Internals');
+  });
+
+  it('shows skeletons while loading', () => {
+    const el = setup({
+      getProgress: () => NEVER,
+      getSessions: () => NEVER,
+      getProblems: () => NEVER,
+      getLessons: () => NEVER,
     });
-    const fixture = TestBed.createComponent(DashboardComponent);
-    await fixture.whenStable();
-    fixture.detectChanges();
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.error')?.textContent).toContain('Could not reach the API');
-    expect(el.querySelector('table.topics')).toBeNull();
+    expect(el.querySelectorAll('app-skeleton').length).toBeGreaterThanOrEqual(4);
+    expect(el.querySelector('app-stat-tile')).toBeNull();
+    expect(el.querySelector('.error')).toBeNull();
   });
 
-  it('shows avg mock score per topic, with a dash when null', async () => {
-    TestBed.configureTestingModule({ imports: [DashboardComponent], providers: [provideRouter([]), api()] });
-    const fixture = TestBed.createComponent(DashboardComponent);
-    await fixture.whenStable();
-    fixture.detectChanges();
-    const rows = (fixture.nativeElement as HTMLElement).querySelectorAll('table.topics tbody tr');
-    expect(rows[0].querySelector('.score')?.textContent?.trim()).toBe('—'); // Gamma
-    expect(rows[1].querySelector('.score')?.textContent?.trim()).toBe('2.5'); // Beta
+  it('shows the API-down error when progress fails, but other blocks still render', () => {
+    const el = setup({ getProgress: () => throwError(() => new Error('down')) });
+    expect(text(el.querySelector('.error'))).toContain('Could not reach the API');
+    expect(el.querySelector('app-stat-tile')).toBeNull();
+    expect(el.querySelector('.readiness a.section-card')).toBeNull();
+    expect(el.querySelectorAll('.recent a.session-row').length).toBe(5);
   });
 
-  it('lists the 10 newest sessions linking to /interview/:id', async () => {
-    TestBed.configureTestingModule({ imports: [DashboardComponent], providers: [provideRouter([]), api()] });
-    const fixture = TestBed.createComponent(DashboardComponent);
-    await fixture.whenStable();
-    fixture.detectChanges();
-    const el = fixture.nativeElement as HTMLElement;
-    const rows = el.querySelectorAll('table.sessions tbody tr');
-    expect(rows.length).toBe(10);
-    expect(rows[0].querySelector('a')?.getAttribute('href')).toBe('/interview/s11');
-    expect(rows[0].textContent).toContain('11 / 10');
-    expect(rows[0].textContent).toContain('2.5');
-    expect(rows[9].querySelector('a')?.getAttribute('href')).toBe('/interview/s2');
-  });
-
-  it('still renders the dashboard when sessions fail to load', async () => {
-    TestBed.configureTestingModule({
-      imports: [DashboardComponent],
-      providers: [provideRouter([]), api({ getSessions: () => throwError(() => new Error('down')) })],
-    });
-    const fixture = TestBed.createComponent(DashboardComponent);
-    await fixture.whenStable();
-    fixture.detectChanges();
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('table.topics')).toBeTruthy();
-    expect(el.querySelector('table.sessions')).toBeNull();
+  it('does not show the API-down error when only sessions fail', () => {
+    const el = setup({ getSessions: () => throwError(() => new Error('down')) });
+    expect(el.querySelector('.error')).toBeNull();
+    expect(el.querySelectorAll('app-stat-tile').length).toBe(4);
+    expect(el.querySelector('.recent a.session-row')).toBeNull();
   });
 });

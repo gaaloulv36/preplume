@@ -1,75 +1,154 @@
-<div class="head">
-  <h1>Dashboard</h1>
-  <a class="btn" routerLink="/cards">Start review</a>
-</div>
+<section class="hero">
+  <app-page-header [title]="greeting" subtitle="Here is how ready you are, and what to do next.">
+    @if (!progressLoading() && !failed()) {
+      <app-badge class="streak" [tone]="streak() > 0 ? 'warn' : 'default'">
+        <app-icon name="flame" [size]="14" />
+        @if (streak() > 0) {
+          {{ streak() }}-day streak
+        } @else {
+          Start a streak today
+        }
+      </app-badge>
+    }
+  </app-page-header>
+</section>
 
 @if (failed()) {
-  <p class="error" role="alert">Could not reach the API. Is the backend running on :5080?</p>
-} @else if (!loaded()) {
-  <p class="muted">Loading...</p>
-} @else {
-  <div class="stats">
-    <div class="card">
-      <div class="label">Streak</div>
-      <div class="value streak">{{ streak() }} day{{ streak() === 1 ? '' : 's' }}</div>
-    </div>
-    <div class="card">
-      <div class="label">Due today</div>
-      <div class="value">{{ totalDue() }}</div>
-    </div>
-    @for (s of sections(); track s.section) {
-      <div class="card">
-        <div class="label">Solved: {{ s.section }}</div>
-        <div class="value">{{ s.solved }} / {{ s.total }}</div>
-      </div>
+  <p class="error" role="alert">
+    <app-icon name="triangle-alert" [size]="18" />
+    Could not reach the API. Is the backend running on :5080?
+  </p>
+}
+
+<!-- KPI tiles -->
+@if (progressLoading()) {
+  <div class="tiles">
+    @for (i of [0, 1, 2, 3]; track i) {
+      <div class="card"><app-skeleton [lines]="2" /></div>
     }
   </div>
-
-  <h2>Topics</h2>
-  <table class="topics">
-    <thead>
-      <tr>
-        <th>Topic</th>
-        <th class="num">CV strength</th>
-        <th class="num">Reviewed</th>
-        <th class="num">Due today</th>
-        <th class="num">Avg mock score</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (t of topics(); track t.topicId) {
-        <tr>
-          <td>{{ t.name }}</td>
-          <td class="num">{{ t.profileWeight }} / 3</td>
-          <td class="num">{{ t.cardsReviewed }} / {{ t.cardsTotal }}</td>
-          <td class="num due" [class.has-due]="t.dueToday > 0">{{ t.dueToday }}</td>
-          <td class="num score">{{ t.avgSelfScore === null ? '—' : (t.avgSelfScore | number: '1.0-1') }}</td>
-        </tr>
-      }
-    </tbody>
-  </table>
+} @else if (!failed()) {
+  <div class="tiles">
+    <app-stat-tile label="Due today" [value]="dueToday()" icon="calendar-check" [tone]="dueToday() > 0 ? 'warn' : 'good'"
+      [hint]="dueToday() > 0 ? 'cards waiting for review' : 'nothing due, nice'" />
+    <app-stat-tile label="Cards mastered" [value]="mastered() + ' / ' + technicalCards()" icon="brain-circuit" tone="accent"
+      hint="technical sections" />
+    <app-stat-tile label="Problems solved" [value]="problemsSolved() + ' / ' + problemsTotal()" icon="code-xml" tone="good"
+      hint="algorithms and .NET internals" />
+    <app-stat-tile label="Lessons completed" [value]="lessons().completed + ' / ' + lessons().total" icon="graduation-cap"
+      hint="soft skills" />
+  </div>
 }
 
-@if (loaded() && recentSessions().length > 0) {
-  <h2>Recent sessions</h2>
-  <table class="sessions">
-    <thead>
-      <tr>
-        <th>Started</th>
-        <th class="num">Answered</th>
-        <th class="num">Avg score</th>
-        <th></th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (s of recentSessions(); track s.id) {
-        <tr>
-          <td>{{ s.startedUtc | date: 'medium' }}</td>
-          <td class="num">{{ s.answeredCount }} / {{ s.questionCount }}</td>
-          <td class="num">{{ s.averageScore === null ? '—' : (s.averageScore | number: '1.0-1') }}</td>
-          <td><a [routerLink]="['/interview', s.id]">Open</a></td>
-        </tr>
+<!-- Up next -->
+<section class="panel up-next" aria-labelledby="up-next-title">
+  <h2 id="up-next-title"><app-icon name="target" [size]="18" /> Up next</h2>
+  @if (upNextLoading()) {
+    <app-skeleton [lines]="3" />
+  } @else if (nothingToDo()) {
+    <p class="caught-up"><app-icon name="circle-check" [size]="18" /> You are all caught up. Come back tomorrow.</p>
+  } @else {
+    <ul class="next-list">
+      @if (dueToday() > 0) {
+        <li>
+          <app-next-row link="/questions" icon="layers" tone="warn"
+            [title]="'Review ' + dueToday() + ' due card' + (dueToday() === 1 ? '' : 's')"
+            sub="Spaced repetition keeps what you know fresh" />
+        </li>
       }
-    </tbody>
-  </table>
+      @if (nextProblem(); as p) {
+        <li>
+          <app-next-row [link]="['/problems', p.id]" icon="code-xml" tone="good"
+            [title]="'Next problem: ' + p.title" [sub]="p.pattern + ' · ' + p.difficulty" />
+        </li>
+      }
+      @if (nextLesson(); as l) {
+        <li>
+          <app-next-row [link]="['/soft-skills', l.id]" icon="graduation-cap"
+            [title]="'Continue lesson: ' + l.title" [sub]="l.minutes + ' min read'" />
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+<!-- Readiness by section -->
+@if (!failed()) {
+  <section class="readiness" aria-labelledby="readiness-title">
+    <h2 id="readiness-title"><app-icon name="trophy" [size]="18" /> Readiness by section</h2>
+    <div class="section-grid">
+      @if (progressLoading()) {
+        @for (i of [0, 1, 2, 3, 4, 5]; track i) {
+          <div class="card"><app-skeleton [lines]="3" /></div>
+        }
+      } @else {
+        @for (s of technicalSections(); track s.id) {
+          <app-section-card [section]="s" />
+        } @empty {
+          <app-empty-state icon="library" title="No sections yet" message="Add question cards to content/ to see your readiness here." />
+        }
+      }
+    </div>
+  </section>
 }
+
+<!-- Two columns: recent interviews + problems -->
+<div class="columns">
+  <section class="panel recent" aria-labelledby="recent-title">
+    <div class="panel-head">
+      <h2 id="recent-title"><app-icon name="mic" [size]="18" /> Recent mock interviews</h2>
+      <a class="see-all" routerLink="/interviews">See all <app-icon name="chevron-right" [size]="16" /></a>
+    </div>
+    @if (sessionsLoading()) {
+      <app-skeleton [lines]="4" />
+    } @else if (sessionsFailed()) {
+      <p class="muted">Could not load your interviews.</p>
+    } @else if (recentSessions().length === 0) {
+      <p class="muted">No mock interviews yet. <a routerLink="/job-match">Start one from a job description.</a></p>
+    } @else {
+      <ul class="session-list">
+        @for (s of recentSessions(); track s.id) {
+          <li>
+            <a class="session-row" [routerLink]="['/interview', s.id]">
+              <span class="session-when">
+                <span class="session-date">{{ s.startedUtc | date: 'EEE d MMM' }}</span>
+                <span class="session-count">{{ s.answeredCount }} / {{ s.questionCount }} answered</span>
+              </span>
+              <app-progress-bar class="session-bar" [percent]="answeredPercent(s)"
+                [label]="'Answered ' + s.answeredCount + ' of ' + s.questionCount" />
+              <app-badge [tone]="scoreTone(s.averageScore)">
+                {{ s.averageScore === null ? 'Not scored' : (s.averageScore | number: '1.1-1') + ' / 4' }}
+              </app-badge>
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <section class="panel problems-panel" aria-labelledby="problems-title">
+    <div class="panel-head">
+      <h2 id="problems-title"><app-icon name="code-xml" [size]="18" /> Problems</h2>
+      <a class="see-all" routerLink="/problems">Open <app-icon name="chevron-right" [size]="16" /></a>
+    </div>
+    @if (progressLoading()) {
+      <app-skeleton [lines]="3" />
+    } @else if (failed()) {
+      <p class="muted">Unavailable while the API is down.</p>
+    } @else {
+      <ul class="problem-list">
+        @for (p of problemSections(); track p.section) {
+          <li class="problem-section">
+            <div class="problem-line">
+              <span class="problem-name"><app-icon [name]="p.icon" [size]="16" /> {{ p.name }}</span>
+              <span class="problem-count">{{ p.solved }} / {{ p.total }}</span>
+            </div>
+            <app-progress-bar [percent]="p.percent" tone="good" [label]="p.name + ': ' + p.solved + ' of ' + p.total + ' solved'" />
+          </li>
+        } @empty {
+          <li class="muted">No problems yet.</li>
+        }
+      </ul>
+    }
+  </section>
+</div>
