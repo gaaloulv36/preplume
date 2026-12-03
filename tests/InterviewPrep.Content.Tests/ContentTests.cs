@@ -30,7 +30,6 @@ public class ContentTests
         Catalog.Value.Topics.Where(t => t.ProfileWeight >= 1).Select(t => new TestCaseData(t).SetArgDisplayNames(t.Id));
 
     [Test]
-    [Ignore("Task 4 adds lessons")]
     public void Lessons_AtLeast12()
     {
         Assert.That(Catalog.Value.Lessons.Count, Is.GreaterThanOrEqualTo(12));
