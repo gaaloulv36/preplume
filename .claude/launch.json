@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/InterviewPrep.Api"],
+      "port": 5080
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["--prefix", "web", "ng", "serve", "--port", "4200"],
+      "port": 4200
+    }
+  ]
+}
