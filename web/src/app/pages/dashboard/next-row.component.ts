@@ -10,7 +10,7 @@ export type NextTone = 'accent' | 'good' | 'warn';
   imports: [RouterLink, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a class="next-row" [routerLink]="link()">
+    <a class="next-row" [routerLink]="link()" [attr.title]="title()">
       <span [class]="'bubble tone-' + tone()"><app-icon [name]="icon()" [size]="18" /></span>
       <span class="text">
         <span class="title">{{ title() }}</span>

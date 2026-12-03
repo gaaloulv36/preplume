@@ -93,9 +93,14 @@ export class DashboardComponent {
   protected readonly nextLesson = computed(() =>
     [...(this.lessonsState()?.data ?? [])].sort((a, b) => a.order - b.order).find(l => !l.completed),
   );
-  protected readonly nothingToDo = computed(
-    () => this.dueToday() === 0 && !this.nextProblem() && !this.nextLesson(),
+  private readonly hasNextRows = computed(() => this.dueToday() > 0 || !!this.nextProblem() || !!this.nextLesson());
+  /** A source behind Up next failed, so an empty panel would not mean "nothing to do". */
+  private readonly upNextIncomplete = computed(
+    () => this.failed() || this.problemsState()?.error === true || this.lessonsState()?.error === true,
   );
+  /** Only claim "all caught up" when every source loaded and none has anything to do. */
+  protected readonly nothingToDo = computed(() => !this.hasNextRows() && !this.upNextIncomplete());
+  protected readonly suggestionsUnavailable = computed(() => !this.hasNextRows() && this.upNextIncomplete());
 
   // ---- Recent interviews ----
   protected readonly sessionsLoading = computed(() => this.sessionsState() === undefined);

@@ -23,6 +23,7 @@ ul { list-style: none; margin: 0; padding: 0; }
   ::ng-deep h1 {
     background: var(--accent-gradient); -webkit-background-clip: text; background-clip: text; color: transparent;
     width: fit-content;
+    @media (forced-colors: active) { color: CanvasText; background: none; }
   }
 }
 .streak { font-size: var(--text-sm); }

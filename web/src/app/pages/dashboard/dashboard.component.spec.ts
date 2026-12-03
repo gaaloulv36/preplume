@@ -122,8 +122,11 @@ describe('DashboardComponent', () => {
 
   it('shows the four KPI tiles with the right values', () => {
     const el = setup();
-    const tiles = Array.from(el.querySelectorAll('app-stat-tile')).map(text);
+    const tileEls = Array.from(el.querySelectorAll('app-stat-tile'));
+    const tiles = tileEls.map(text);
+    const values = tileEls.map(t => text(t.querySelector('.value')));
     expect(tiles.length).toBe(4);
+    expect(values).toEqual(['9', '6 / 30', '4 / 16', '2 / 7']);
     // Due today: all sections, soft included (2 + 3 + 4).
     expect(tiles[0]).toContain('Due today');
     expect(tiles[0]).toContain('9');
@@ -161,6 +164,30 @@ describe('DashboardComponent', () => {
     const el = setup({ getProblems: () => throwError(() => new Error('down')) });
     const hrefs = Array.from(el.querySelectorAll('.up-next a.next-row')).map(r => r.getAttribute('href'));
     expect(hrefs).toEqual(['/questions', '/soft-skills/star']);
+  });
+
+  it('does not claim "all caught up" when every source failed', () => {
+    const down = () => throwError(() => new Error('down'));
+    const el = setup({ getProgress: down, getSessions: down, getProblems: down, getLessons: down });
+    expect(text(el.querySelector('.up-next'))).not.toContain('all caught up');
+    expect(text(el.querySelector('.up-next'))).toContain("Couldn't load suggestions");
+  });
+
+  it('does not claim "all caught up" when only progress failed and the other sources are empty', () => {
+    const el = setup({
+      getProgress: () => throwError(() => new Error('down')),
+      getProblems: () => of([]),
+      getLessons: () => of([]),
+    });
+    expect(el.querySelectorAll('.up-next app-next-row').length).toBe(0);
+    expect(text(el.querySelector('.up-next'))).not.toContain('all caught up');
+    expect(text(el.querySelector('.up-next'))).toContain("Couldn't load suggestions");
+  });
+
+  it('gives up-next rows a title tooltip with the full text', () => {
+    const el = setup();
+    const rows = Array.from(el.querySelectorAll('.up-next a.next-row'));
+    expect(rows[1].getAttribute('title')).toBe('Next problem: Title three-sum');
   });
 
   it('shows a readiness card per technical section (no soft) linking to /questions/:id', () => {

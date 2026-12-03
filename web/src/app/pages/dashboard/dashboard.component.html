@@ -45,6 +45,8 @@
   <h2 id="up-next-title"><app-icon name="target" [size]="18" /> Up next</h2>
   @if (upNextLoading()) {
     <app-skeleton [lines]="3" />
+  } @else if (suggestionsUnavailable()) {
+    <p class="muted">Couldn't load suggestions right now.</p>
   } @else if (nothingToDo()) {
     <p class="caught-up"><app-icon name="circle-check" [size]="18" /> You are all caught up. Come back tomorrow.</p>
   } @else {
