@@ -1,37 +1,44 @@
-import { Component, HostListener, computed, inject, input, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { catchError, map, of } from 'rxjs';
+import { ChangeDetectionStrategy, Component, HostListener, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { catchError, of } from 'rxjs';
 import { ApiService } from '../../core/api.service';
-import { CardDto, ReviewGrade } from '../../core/api.models';
+import { CardDto, ReviewGrade, SectionDto } from '../../core/api.models';
 import { MarkdownPipe } from '../../shared/markdown.pipe';
+import { BadgeComponent } from '../../shared/ui/badge.component';
+import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
+import { IconComponent } from '../../shared/ui/icon.component';
+import { PageHeaderComponent } from '../../shared/ui/page-header.component';
+import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
 type Mode = 'due' | 'all';
 const GRADES: ReviewGrade[] = ['Again', 'Hard', 'Good', 'Easy'];
 
+/**
+ * Flashcard study session. Scope comes from the query string: `section`, `topic` and
+ * `mode=due|all` (default due). Space/Enter reveals, 1-4 grades.
+ */
 @Component({
-  selector: 'app-cards',
-  imports: [RouterLink, MarkdownPipe],
-  templateUrl: './cards.component.html',
-  styleUrl: './cards.component.scss',
+  selector: 'app-study',
+  imports: [RouterLink, MarkdownPipe, PageHeaderComponent, EmptyStateComponent, SkeletonComponent, BadgeComponent, IconComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './study.component.html',
+  styleUrl: './study.component.scss',
 })
-export class CardsComponent {
+export class StudyComponent {
   private readonly api = inject(ApiService);
-
-  /** Hide the built-in heading when a host page supplies its own header. */
-  readonly showTitle = input(true);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly grades = GRADES;
-  private readonly topicState = toSignal(
-    this.api.getProgress().pipe(
-      map(p => p.topics.map(t => ({ id: t.topicId, name: t.name }))),
-      catchError(() => of([] as { id: string; name: string }[])),
-    ),
+  private readonly sectionList = toSignal(
+    this.api.getSections().pipe(catchError(() => of([] as SectionDto[]))),
+    { initialValue: [] as SectionDto[] },
   );
-  protected readonly topics = computed(() => this.topicState() ?? []);
 
   protected readonly mode = signal<Mode>('due');
-  protected readonly topicId = signal<string>('');
+  protected readonly sectionId = signal('');
+  protected readonly topicId = signal('');
   protected readonly cards = signal<CardDto[]>([]);
   protected readonly index = signal(0);
   protected readonly revealed = signal(false);
@@ -41,15 +48,31 @@ export class CardsComponent {
   protected readonly grading = signal(false);
 
   protected readonly current = computed<CardDto | undefined>(() => this.cards()[this.index()]);
+  protected readonly section = computed(() => this.sectionList().find(s => s.id === this.sectionId()));
+  /** Topics offered in the filter: the section's own, or every topic when unscoped. */
+  protected readonly topics = computed(() => {
+    const sec = this.section();
+    return (sec ? [sec] : this.sectionList()).flatMap(s => s.topics.map(t => ({ id: t.id, name: t.name })));
+  });
+  protected readonly topicLabel = computed(() => (this.topicId() ? this.topicName(this.topicId()) : ''));
 
   private requestSeq = 0;
 
   constructor() {
-    this.load();
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {
+      const mode: Mode = params.get('mode') === 'all' ? 'all' : 'due';
+      const section = params.get('section') ?? '';
+      const topic = params.get('topic') ?? '';
+      this.mode.set(mode);
+      this.sectionId.set(section);
+      this.topicId.set(topic);
+      this.load();
+    });
   }
 
   protected topicName(id: string): string {
-    return this.topics().find(t => t.id === id)?.name ?? id;
+    const all = this.sectionList().flatMap(s => s.topics);
+    return all.find(t => t.id === id)?.name ?? id;
   }
 
   protected restart(): void {
@@ -59,13 +82,15 @@ export class CardsComponent {
 
   protected setMode(mode: Mode): void {
     if (this.mode() === mode) return;
-    this.mode.set(mode);
-    this.load();
+    this.navigate({ mode });
   }
 
   protected setTopic(value: string): void {
-    this.topicId.set(value);
-    this.load();
+    this.navigate({ topic: value || null });
+  }
+
+  private navigate(queryParams: Record<string, string | null>): void {
+    void this.router.navigate([], { relativeTo: this.route, queryParams, queryParamsHandling: 'merge' });
   }
 
   protected reveal(): void {
@@ -107,8 +132,8 @@ export class CardsComponent {
     this.loading.set(true);
     this.loadFailed.set(false);
     this.reviewFailed.set(false);
-    const topic = this.topicId() || undefined;
-    const source = this.mode() === 'due' ? this.api.getDueCards({ topicId: topic }) : this.api.getCards({ topicId: topic });
+    const opts = { sectionId: this.sectionId() || undefined, topicId: this.topicId() || undefined };
+    const source = this.mode() === 'due' ? this.api.getDueCards(opts) : this.api.getCards(opts);
     source.subscribe({
       next: cards => {
         if (seq !== this.requestSeq) return;

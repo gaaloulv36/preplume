@@ -1,0 +1,190 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { of, throwError } from 'rxjs';
+import { ApiService } from '../../core/api.service';
+import { CardDto, SectionDto } from '../../core/api.models';
+import { StudyComponent } from './study.component';
+
+const card = (id: string, q: string): CardDto => ({
+  id,
+  topicId: 'a',
+  kind: 'Concept',
+  question: q,
+  answerMarkdown: `**answer ${id}**`,
+  tags: [],
+  difficulty: 'Medium',
+  dueDate: null,
+});
+const stats = { cards: 1, reviewed: 0, mastered: 0, dueToday: 0, masteryPercent: 0 };
+const sections: SectionDto[] = [
+  {
+    id: 'sec',
+    name: 'Section One',
+    icon: 'database',
+    description: '',
+    stats,
+    topics: [{ id: 'a', name: 'Alpha', profileWeight: 1, stats }],
+  },
+];
+
+async function setup(api: Partial<Record<keyof ApiService, unknown>>, url = '/questions/study') {
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([{ path: 'questions/study', component: StudyComponent }]),
+      { provide: ApiService, useValue: { getSections: () => of(sections), getCards: () => of([]), ...api } },
+    ],
+  });
+  const harness = await RouterTestingHarness.create(url);
+  await settle(harness);
+  return { harness, el: harness.routeNativeElement as HTMLElement };
+}
+async function settle(h: RouterTestingHarness) {
+  for (let i = 0; i < 3; i++) {
+    await h.fixture.whenStable();
+    h.detectChanges();
+  }
+}
+const click = (el: HTMLElement, sel: string) => (el.querySelector(sel) as HTMLElement).click();
+
+describe('StudyComponent', () => {
+  it('shows question, reveals answer on click', async () => {
+    const { harness, el } = await setup({ getDueCards: () => of([card('c1', 'What is X?')]) });
+    expect(el.textContent).toContain('What is X?');
+    expect(el.textContent).toContain('1 / 1');
+    expect(el.querySelector('.answer')).toBeNull();
+    click(el, 'button.show');
+    await settle(harness);
+    expect(el.querySelector('.answer strong')?.textContent).toBe('answer c1');
+    expect(el.querySelectorAll('button.grade').length).toBe(4);
+  });
+
+  it('grade button calls reviewCard and advances', async () => {
+    const reviewCard = vi.fn(() => of({}));
+    const { harness, el } = await setup({ getDueCards: () => of([card('c1', 'Q1'), card('c2', 'Q2')]), reviewCard });
+    click(el, 'button.show');
+    await settle(harness);
+    (el.querySelectorAll('button.grade')[2] as HTMLElement).click();
+    await settle(harness);
+    expect(reviewCard).toHaveBeenCalledWith('c1', 'Good');
+    expect(el.textContent).toContain('Q2');
+    expect(el.textContent).toContain('2 / 2');
+    expect(el.querySelector('.answer')).toBeNull();
+  });
+
+  it('keyboard: space reveals, digit grades', async () => {
+    const reviewCard = vi.fn(() => of({}));
+    const { harness } = await setup({ getDueCards: () => of([card('c1', 'Q1'), card('c2', 'Q2')]), reviewCard });
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '1' }));
+    expect(reviewCard).not.toHaveBeenCalled();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
+    await settle(harness);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '1' }));
+    await settle(harness);
+    expect(reviewCard).toHaveBeenCalledWith('c1', 'Again');
+  });
+
+  it('empty due list shows empty state linking to /job-match', async () => {
+    const { el } = await setup({ getDueCards: () => of([]) });
+    expect(el.textContent).toContain('Nothing due');
+    expect(el.querySelector('a[href="/job-match"]')).toBeTruthy();
+    expect(el.querySelector('button.show-all')).toBeTruthy();
+  });
+
+  it('shows inline error and does not advance when review fails', async () => {
+    const { harness, el } = await setup({
+      getDueCards: () => of([card('c1', 'Q1'), card('c2', 'Q2')]),
+      reviewCard: () => throwError(() => new Error('x')),
+    });
+    click(el, 'button.show');
+    await settle(harness);
+    click(el, 'button.grade');
+    await settle(harness);
+    expect(el.querySelector('.error')).toBeTruthy();
+    expect(el.textContent).toContain('Q1');
+  });
+
+  it('browse all mode uses getCards', async () => {
+    const getCards = vi.fn(() => of([card('c9', 'Browse Q')]));
+    const { harness, el } = await setup({ getDueCards: () => of([]), getCards });
+    click(el, 'button.mode-all');
+    await settle(harness);
+    expect(getCards).toHaveBeenCalled();
+    expect(el.textContent).toContain('Browse Q');
+  });
+
+  it('mode=all in the URL starts in browse mode', async () => {
+    const getCards = vi.fn(() => of([card('c9', 'Browse Q')]));
+    const getDueCards = vi.fn(() => of([]));
+    const { el } = await setup({ getDueCards, getCards }, '/questions/study?mode=all');
+    expect(getDueCards).not.toHaveBeenCalled();
+    expect(el.textContent).toContain('Browse Q');
+  });
+
+  it('grading the last due card re-fetches and shows the empty state', async () => {
+    const getDueCards = vi.fn().mockReturnValueOnce(of([card('c1', 'Q1')])).mockReturnValue(of([]));
+    const { harness, el } = await setup({ getDueCards, reviewCard: () => of({}) });
+    click(el, 'button.show');
+    await settle(harness);
+    click(el, 'button.grade');
+    await settle(harness);
+    expect(getDueCards).toHaveBeenCalledTimes(2);
+    expect(el.textContent).toContain('Nothing due');
+  });
+
+  it('browse mode shows an end message with start over', async () => {
+    const { harness, el } = await setup(
+      { getDueCards: () => of([]), getCards: () => of([card('c9', 'Only')]), reviewCard: () => of({}) },
+      '/questions/study?mode=all',
+    );
+    click(el, 'button.show');
+    await settle(harness);
+    click(el, 'button.grade');
+    await settle(harness);
+    expect(el.textContent).toContain("You've reached the end");
+    click(el, 'button.restart');
+    await settle(harness);
+    expect(el.textContent).toContain('Only');
+  });
+
+  it('shows the topic name', async () => {
+    const { el } = await setup({ getDueCards: () => of([card('c1', 'Q1')]) });
+    expect(el.querySelector('.meta')?.textContent).toContain('Alpha');
+  });
+
+  it('passes section and topic query params to getDueCards', async () => {
+    const getDueCards = vi.fn(() => of([card('c1', 'Q1')]));
+    await setup({ getDueCards }, '/questions/study?section=sec&topic=a');
+    expect(getDueCards).toHaveBeenCalledWith({ sectionId: 'sec', topicId: 'a' });
+  });
+
+  it('passes the section to getCards when browsing', async () => {
+    const getCards = vi.fn(() => of([card('c1', 'Q1')]));
+    await setup({ getDueCards: () => of([]), getCards }, '/questions/study?section=sec&mode=all');
+    expect(getCards).toHaveBeenCalledWith({ sectionId: 'sec', topicId: undefined });
+  });
+
+  it('shows a breadcrumb Questions > Section > Topic', async () => {
+    const { el } = await setup({ getDueCards: () => of([card('c1', 'Q1')]) }, '/questions/study?section=sec&topic=a');
+    const crumb = el.querySelector('nav.breadcrumb')!;
+    expect(crumb.textContent).toContain('Questions');
+    expect(crumb.textContent).toContain('Section One');
+    expect(crumb.textContent).toContain('Alpha');
+    expect(crumb.querySelector('a[href="/questions/sec"]')).toBeTruthy();
+  });
+
+  it('works for the soft section even when it has no listed topics', async () => {
+    const getDueCards = vi.fn(() => of([]));
+    await setup({ getDueCards }, '/questions/study?section=soft');
+    expect(getDueCards).toHaveBeenCalledWith({ sectionId: 'soft', topicId: undefined });
+  });
+
+  it('reloads when the query params change', async () => {
+    const getDueCards = vi.fn(() => of([card('c1', 'Q1')]));
+    const { harness } = await setup({ getDueCards });
+    await TestBed.inject(Router).navigateByUrl('/questions/study?section=sec');
+    await settle(harness);
+    expect(getDueCards).toHaveBeenCalledTimes(2);
+    expect(getDueCards).toHaveBeenLastCalledWith({ sectionId: 'sec', topicId: undefined });
+  });
+});

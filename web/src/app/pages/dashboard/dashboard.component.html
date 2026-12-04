@@ -53,7 +53,7 @@
     <ul class="next-list">
       @if (dueToday() > 0) {
         <li>
-          <app-next-row link="/questions" icon="layers" tone="warn"
+          <app-next-row link="/questions/study" [queryParams]="{ mode: 'due' }" icon="layers" tone="warn"
             [title]="'Review ' + dueToday() + ' due card' + (dueToday() === 1 ? '' : 's')"
             sub="Spaced repetition keeps what you know fresh" />
         </li>

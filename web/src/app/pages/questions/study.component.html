@@ -1,0 +1,77 @@
+<app-page-header [title]="topicLabel() || section()?.name || 'Study'" [subtitle]="mode() === 'due' ? 'Due cards, graded with spaced repetition.' : 'Browsing every card in scope.'">
+  <select aria-label="Topic" [value]="topicId()" (change)="setTopic($any($event.target).value)">
+    <option value="">All topics</option>
+    @for (t of topics(); track t.id) {
+      <option [value]="t.id" [selected]="t.id === topicId()">{{ t.name }}</option>
+    }
+  </select>
+  <div class="toggle" role="group" aria-label="Study mode">
+    <button class="mode-due" [class.active]="mode() === 'due'" [attr.aria-pressed]="mode() === 'due'" (click)="setMode('due')">Due</button>
+    <button class="mode-all" [class.active]="mode() === 'all'" [attr.aria-pressed]="mode() === 'all'" (click)="setMode('all')">Browse all</button>
+  </div>
+</app-page-header>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a routerLink="/questions">Questions</a>
+  @if (sectionId()) {
+    <app-icon name="chevron-right" [size]="14" />
+    @if (topicId()) {
+      <a [routerLink]="['/questions', sectionId()]">{{ section()?.name ?? sectionId() }}</a>
+      <app-icon name="chevron-right" [size]="14" />
+      <span aria-current="page">{{ topicLabel() }}</span>
+    } @else {
+      <span aria-current="page">{{ section()?.name ?? sectionId() }}</span>
+    }
+  } @else if (topicId()) {
+    <app-icon name="chevron-right" [size]="14" />
+    <span aria-current="page">{{ topicLabel() }}</span>
+  }
+</nav>
+
+@if (loadFailed()) {
+  <p class="error" role="alert">Could not reach the API. Is the backend running on :5080?</p>
+} @else if (loading()) {
+  <div class="card"><app-skeleton [lines]="4" /></div>
+} @else if (current(); as card) {
+  <div class="card">
+    <div class="meta">
+      <app-badge tone="accent"><span class="progress">{{ index() + 1 }} / {{ cards().length }}</span></app-badge>
+      <span>{{ topicName(card.topicId) }}</span>
+      <span>{{ card.kind }}</span>
+      <span>{{ card.difficulty }}</span>
+    </div>
+    <p class="question">{{ card.question }}</p>
+
+    @if (!revealed()) {
+      <div class="reveal-row">
+        <button class="btn show" (click)="reveal()">Show answer</button>
+        <span class="hint"><kbd>Space</kbd></span>
+      </div>
+    } @else {
+      <div class="answer" [innerHTML]="card.answerMarkdown | markdown"></div>
+      <div class="grades">
+        @for (g of grades; track g; let i = $index) {
+          <button [class]="'btn btn-secondary grade g-' + g.toLowerCase()" [disabled]="grading()" (click)="grade(g)">
+            {{ g }} <kbd>{{ i + 1 }}</kbd>
+          </button>
+        }
+      </div>
+      @if (reviewFailed()) {
+        <p class="error" role="alert">Could not save the review. Try again.</p>
+      }
+    }
+  </div>
+} @else if (mode() === 'due') {
+  <app-empty-state icon="circle-check" title="Nothing due" message="You are caught up here. Browse every card, or practise out loud in a mock interview.">
+    <div class="empty-actions">
+      <button class="btn show-all" (click)="setMode('all')">Browse all cards</button>
+      <a class="btn btn-secondary" routerLink="/job-match">Start a mock interview</a>
+    </div>
+  </app-empty-state>
+} @else if (cards().length > 0) {
+  <app-empty-state icon="trophy" title="You've reached the end" message="That was every card in this scope.">
+    <button class="btn restart" (click)="restart()">Start over</button>
+  </app-empty-state>
+} @else {
+  <app-empty-state icon="inbox" title="No cards to show" message="There are no questions in this scope yet." />
+}

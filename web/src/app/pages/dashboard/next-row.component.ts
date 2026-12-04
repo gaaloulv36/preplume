@@ -10,7 +10,7 @@ export type NextTone = 'accent' | 'good' | 'warn';
   imports: [RouterLink, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a class="next-row" [routerLink]="link()" [attr.title]="title()">
+    <a class="next-row" [routerLink]="link()" [queryParams]="queryParams()" [attr.title]="title()">
       <span [class]="'bubble tone-' + tone()"><app-icon [name]="icon()" [size]="18" /></span>
       <span class="text">
         <span class="title">{{ title() }}</span>
@@ -49,6 +49,7 @@ export type NextTone = 'accent' | 'good' | 'warn';
 })
 export class NextRowComponent {
   readonly link = input.required<string | unknown[]>();
+  readonly queryParams = input<Record<string, string> | undefined>(undefined);
   readonly icon = input.required<string>();
   readonly title = input.required<string>();
   readonly sub = input('');

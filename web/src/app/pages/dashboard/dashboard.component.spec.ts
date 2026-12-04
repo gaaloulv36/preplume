@@ -143,7 +143,7 @@ describe('DashboardComponent', () => {
   it('lists up-next actions: due review, first unsolved problem (algorithms first), first incomplete lesson', () => {
     const el = setup();
     const rows = Array.from(el.querySelectorAll<HTMLAnchorElement>('.up-next a.next-row'));
-    expect(rows.map(r => r.getAttribute('href'))).toEqual(['/questions', '/problems/three-sum', '/soft-skills/star']);
+    expect(rows.map(r => r.getAttribute('href'))).toEqual(['/questions/study?mode=due', '/problems/three-sum', '/soft-skills/star']);
     expect(text(rows[0])).toContain('Review 9 due cards');
     expect(text(rows[1])).toContain('Next problem: Title three-sum');
     expect(text(rows[2])).toContain('Continue lesson: Lesson star');
@@ -163,7 +163,7 @@ describe('DashboardComponent', () => {
   it('hides only the rows whose source has nothing (or failed)', () => {
     const el = setup({ getProblems: () => throwError(() => new Error('down')) });
     const hrefs = Array.from(el.querySelectorAll('.up-next a.next-row')).map(r => r.getAttribute('href'));
-    expect(hrefs).toEqual(['/questions', '/soft-skills/star']);
+    expect(hrefs).toEqual(['/questions/study?mode=due', '/soft-skills/star']);
   });
 
   it('does not claim "all caught up" when every source failed', () => {

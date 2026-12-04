@@ -5,12 +5,16 @@ import { JobMatchComponent } from './pages/job-match/job-match.component';
 import { InterviewComponent } from './pages/interview/interview.component';
 
 const questions = () => import('./pages/questions/questions.component').then(m => m.QuestionsComponent);
+const questionStudy = () => import('./pages/questions/study.component').then(m => m.StudyComponent);
+const questionSection = () => import('./pages/questions/section.component').then(m => m.SectionComponent);
 const softSkills = () => import('./pages/soft-skills/soft-skills.component').then(m => m.SoftSkillsComponent);
 
 export const routes: Routes = [
   { path: '', component: DashboardComponent, title: 'Dashboard' },
   { path: 'questions', loadComponent: questions, title: 'Questions' },
-  { path: 'questions/:sectionId', loadComponent: questions, title: 'Questions' },
+  // `study` must stay above `:sectionId` or it would be read as a section id.
+  { path: 'questions/study', loadComponent: questionStudy, title: 'Study' },
+  { path: 'questions/:sectionId', loadComponent: questionSection, title: 'Section' },
   // The old study page now lives under Questions; query params (e.g. ?topic=) carry over.
   { path: 'cards', redirectTo: 'questions', pathMatch: 'full' },
   { path: 'soft-skills', loadComponent: softSkills, title: 'Soft Skills' },
