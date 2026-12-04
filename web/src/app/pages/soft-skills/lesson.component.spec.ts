@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { Subject, of, throwError } from 'rxjs';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { LessonDetailDto } from '../../core/api.models';
 import { LessonComponent } from './lesson.component';
@@ -20,23 +20,33 @@ const detail = (over: Partial<LessonDetailDto> = {}): LessonDetailDto => ({
 });
 
 function setup(api: Record<string, unknown>, lessonId = 'star') {
+  const params = new BehaviorSubject(convertToParamMap({ lessonId }));
   TestBed.configureTestingModule({
     imports: [LessonComponent],
     providers: [
       provideRouter([]),
       { provide: ApiService, useValue: api },
-      { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ lessonId })) } },
+      { provide: ActivatedRoute, useValue: { paramMap: params } },
     ],
   });
   const f = TestBed.createComponent(LessonComponent);
   f.detectChanges();
   const el = f.nativeElement as HTMLElement;
-  return { f, el };
+  const go = (id: string) => {
+    params.next(convertToParamMap({ lessonId: id }));
+    f.detectChanges();
+  };
+  return { f, el, go };
 }
 const btn = (el: HTMLElement, text: string) =>
   Array.from(el.querySelectorAll<HTMLButtonElement>('button')).find(b => b.textContent!.includes(text))!;
 
 describe('LessonComponent', () => {
+  let scrollTo: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  });
+
   it('renders title, minutes and markdown', () => {
     const { el } = setup({ getLesson: () => of(detail()) });
     expect(el.querySelector('h1')!.textContent).toContain('STAR stories');
@@ -91,5 +101,43 @@ describe('LessonComponent', () => {
     const { el } = setup({ getLesson: () => throwError(() => ({ status: 404 })) }, 'nope');
     expect(el.querySelector('app-empty-state')).not.toBeNull();
     expect(el.textContent).toContain('Lesson not found');
+  });
+
+  it('scrolls to top on lesson-to-lesson navigation but not on first load', () => {
+    const { go } = setup({ getLesson: (id: string) => of(detail({ id })) });
+    expect(scrollTo).not.toHaveBeenCalled();
+    go('negotiation');
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+  });
+
+  it('a pending toggle does not leak onto the next lesson', () => {
+    const inflight = new Subject<void>();
+    const { f, el, go } = setup({
+      getLesson: (id: string) => of(detail({ id })),
+      completeLesson: () => inflight,
+    });
+    btn(el, 'Mark as complete').click();
+    f.detectChanges();
+    go('negotiation');
+    expect(btn(el, 'Mark as complete').disabled).toBe(false);
+    expect(el.querySelector('[role=alert]')).toBeNull();
+    inflight.error(new Error('late'));
+    f.detectChanges();
+    expect(el.querySelector('[role=alert]')).toBeNull();
+    expect(btn(el, 'Mark as complete').disabled).toBe(false);
+  });
+
+  it('shows an error message (not the empty state) for non-404 failures', () => {
+    const { el } = setup({ getLesson: () => throwError(() => ({ status: 500 })) });
+    expect(el.querySelector('[role=alert]')!.textContent).toContain('Could not load this lesson');
+    expect(el.querySelector('app-empty-state')).toBeNull();
+  });
+
+  it('prose styling is global: stylesheet defines .prose table/blockquote rules', () => {
+    // [innerHTML] content has no scoping attributes, so rules must not live in component styles.
+    const { f } = setup({ getLesson: () => of(detail()) });
+    const componentCss = Array.from(document.querySelectorAll('style')).map(s => s.textContent).join('');
+    expect(componentCss).not.toMatch(/\.prose\[_ngcontent[^}]*(table|blockquote)/);
+    expect(f.nativeElement.querySelector('.prose')).not.toBeNull();
   });
 });

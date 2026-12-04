@@ -83,27 +83,7 @@ type State = { status: 'loading' } | { status: 'ok'; lesson: LessonDetailDto } |
     .flip { display: inline-flex; transform: rotate(180deg); }
     h1 { margin: 0; font-size: var(--text-2xl); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
     .meta { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-2); color: var(--text-muted); font-size: var(--text-sm); }
-    .prose { margin-top: var(--space-6); line-height: 1.75; font-size: 1.0625rem; }
-    .prose :is(h2, h3) { line-height: 1.3; letter-spacing: -0.01em; }
-    .prose h2 { margin: 2.2em 0 0.6em; font-size: 1.4rem; padding-bottom: var(--space-2); border-bottom: 1px solid var(--border); }
-    .prose h3 { margin: 1.8em 0 0.5em; font-size: 1.15rem; }
-    .prose p { margin: 0 0 1.1em; }
-    .prose :is(ul, ol) { margin: 0 0 1.2em; padding-left: 1.4em; }
-    .prose li { margin: 0.35em 0; }
-    .prose li::marker { color: var(--accent); }
-    .prose blockquote {
-      margin: 1.4em 0; padding: var(--space-3) var(--space-4);
-      border-left: 3px solid var(--accent); border-radius: 0 var(--radius-md) var(--radius-md) 0;
-      background: var(--accent-soft); color: var(--text);
-    }
-    .prose blockquote > :last-child { margin-bottom: 0; }
-    .prose table { width: 100%; margin: 1.4em 0; border-collapse: collapse; font-size: var(--text-sm); display: block; overflow-x: auto; }
-    .prose :is(th, td) { padding: var(--space-2) var(--space-3); border: 1px solid var(--border); text-align: left; vertical-align: top; }
-    .prose th { background: var(--surface-2); font-weight: 600; }
-    .prose code { padding: 0.1em 0.35em; border-radius: var(--radius-sm, 4px); background: var(--surface-2); font-size: 0.9em; }
-    .prose pre { overflow-x: auto; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface-2); }
-    .prose pre code { padding: 0; background: none; }
-    .prose hr { border: 0; border-top: 1px solid var(--border); margin: 2em 0; }
+    .prose { margin-top: var(--space-6); }
     .practice { margin-top: var(--space-4); }
     .footer { position: sticky; bottom: 0; margin-top: var(--space-8); padding: var(--space-3) 0; background: var(--bg); border-top: 1px solid var(--border); }
     .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-3); }
@@ -115,16 +95,20 @@ export class LessonComponent {
   private readonly api = inject(ApiService);
 
   private readonly override = signal<{ id: string; value: boolean } | null>(null);
-  protected readonly busy = signal(false);
-  protected readonly error = signal<string | null>(null);
+  /** Id of the lesson with a completion request in flight / a failed save, so late results never leak onto another lesson. */
+  private readonly pendingId = signal<string | null>(null);
+  private readonly failedId = signal<string | null>(null);
+  private readonly lessonId = signal('');
+  private first = true;
 
   protected readonly state = toSignal(
     inject(ActivatedRoute).paramMap.pipe(
       map(p => p.get('lessonId') ?? ''),
-      tap(() => {
+      tap(id => {
+        this.lessonId.set(id);
         this.override.set(null);
-        this.error.set(null);
-        this.scrollTop();
+        if (!this.first) this.scrollTop();
+        this.first = false;
       }),
       switchMap(id =>
         this.api.getLesson(id).pipe(
@@ -137,6 +121,11 @@ export class LessonComponent {
     { initialValue: { status: 'loading' } as State },
   );
 
+  protected readonly busy = computed(() => this.pendingId() !== null && this.pendingId() === this.lessonId());
+  protected readonly error = computed(() =>
+    this.failedId() !== null && this.failedId() === this.lessonId() ? 'Could not save your progress. Please try again.' : null,
+  );
+
   protected readonly completed = computed(() => {
     const s = this.state();
     if (s.status !== 'ok') return false;
@@ -147,26 +136,25 @@ export class LessonComponent {
   protected toggle(lesson: LessonDetailDto): void {
     if (this.busy()) return;
     const target = !this.completed();
-    this.busy.set(true);
-    this.error.set(null);
+    this.pendingId.set(lesson.id);
+    this.failedId.set(null);
     this.override.set({ id: lesson.id, value: target });
     const call = target ? this.api.completeLesson(lesson.id) : this.api.uncompleteLesson(lesson.id);
     call.subscribe({
-      next: () => this.busy.set(false),
+      next: () => this.settle(lesson.id),
       error: () => {
         this.override.set({ id: lesson.id, value: !target });
-        this.busy.set(false);
-        this.error.set('Could not save your progress. Please try again.');
+        this.settle(lesson.id);
+        this.failedId.set(lesson.id);
       },
     });
   }
 
+  private settle(id: string): void {
+    if (this.pendingId() === id) this.pendingId.set(null);
+  }
+
   private scrollTop(): void {
-    try {
-      window.scrollTo?.({ top: 0 });
-      document.querySelector('main')?.scrollTo?.({ top: 0 });
-    } catch {
-      /* non-browser environments */
-    }
+    window.scrollTo({ top: 0 });
   }
 }

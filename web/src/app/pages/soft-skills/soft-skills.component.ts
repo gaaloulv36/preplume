@@ -60,11 +60,11 @@ type State = { status: 'loading' } | { status: 'ok'; lessons: LessonSummaryDto[]
                 <li>
                   <a class="lesson-card" [class.is-done]="l.completed" [routerLink]="['/soft-skills', l.id]">
                     <span class="num">{{ l.order }}</span>
-                    <span class="body">
+                    <div class="body">
                       <h3>{{ l.title }}</h3>
                       <span class="summary">{{ l.summary }}</span>
                       <span class="meta">{{ l.minutes }} min</span>
-                    </span>
+                    </div>
                     @if (l.completed) {
                       <span class="done" role="img" aria-label="Completed"><app-icon name="circle-check" [size]="22" /></span>
                     }
@@ -107,7 +107,7 @@ type State = { status: 'loading' } | { status: 'ok'; lessons: LessonSummaryDto[]
       font-weight: 700; font-size: var(--text-sm); color: var(--accent); background: var(--accent-soft);
     }
     .body { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; padding-right: var(--space-5); }
-    h3 { margin: 0; font-size: var(--text-md, 1rem); font-weight: 650; }
+    h3 { margin: 0; font-size: var(--text-base); font-weight: 650; }
     .summary { color: var(--text-muted); font-size: var(--text-sm); line-height: 1.5; }
     .meta { margin-top: var(--space-1); font-size: var(--text-xs); color: var(--text-muted); }
     .done { position: absolute; top: var(--space-3); right: var(--space-3); display: inline-flex; color: var(--good); }

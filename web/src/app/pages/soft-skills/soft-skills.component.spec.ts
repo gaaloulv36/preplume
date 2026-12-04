@@ -60,4 +60,23 @@ describe('SoftSkillsComponent', () => {
     expect(el.textContent).not.toContain('due today');
     expect(cards(el).length).toBe(1);
   });
+
+  it('shows the empty state when there are no lessons', () => {
+    const el = setup([]);
+    expect(el.querySelector('app-empty-state')).not.toBeNull();
+    expect(el.querySelector('a.continue')).toBeNull();
+  });
+
+  it('shows an error when lessons fail to load', () => {
+    TestBed.configureTestingModule({
+      imports: [SoftSkillsComponent],
+      providers: [
+        provideRouter([]),
+        { provide: ApiService, useValue: { getLessons: () => throwError(() => new Error('x')), getSection: () => of(soft) } },
+      ],
+    });
+    const f = TestBed.createComponent(SoftSkillsComponent);
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('[role=alert]')).not.toBeNull();
+  });
 });
