@@ -2,6 +2,9 @@ import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { JobMatch } from '../../core/api.models';
+import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
+import { PageHeaderComponent } from '../../shared/ui/page-header.component';
+import { ProgressBarComponent } from '../../shared/ui/progress-bar.component';
 
 function clamp(value: string, min: number, max: number, fallback: number): number {
   const n = Math.round(Number(value));
@@ -11,8 +14,9 @@ function clamp(value: string, min: number, max: number, fallback: number): numbe
 
 @Component({
   selector: 'app-job-match',
+  imports: [PageHeaderComponent, EmptyStateComponent, ProgressBarComponent],
   template: `
-    <h1>Job Match</h1>
+    <app-page-header title="Job Match" subtitle="Paste a job description to see how your CV covers it, then start a tailored mock interview." />
     <textarea
       rows="12"
       placeholder="Paste a job description…"
@@ -24,12 +28,15 @@ function clamp(value: string, min: number, max: number, fallback: number): numbe
         @if (analyzing()) { Analyzing… } @else { Analyze }
       </button>
     </div>
-    @if (analyzeError()) { <p class="error">Could not analyze the job description. Please try again.</p> }
+    @if (analyzeError()) { <p class="error" role="alert">Could not analyze the job description. Please try again.</p> }
     @if (result(); as r) {
       @if (!r.strengths.length && !r.gaps.length) {
-        <p class="muted">No known skills found in this text.</p>
+        <app-empty-state icon="inbox" title="No known skills found" message="No known skills found in this text. Try pasting a longer job description." />
       } @else {
-        <p class="coverage">Coverage: <strong>{{ r.coveragePercent }}%</strong></p>
+        <div class="coverage-card card">
+          <p class="coverage">Coverage: <strong>{{ r.coveragePercent }}%</strong></p>
+          <app-progress-bar label="Job coverage" [percent]="r.coveragePercent" [tone]="r.coveragePercent >= 70 ? 'good' : 'accent'" />
+        </div>
         @if (r.strengths.length) {
           <h2>Strengths</h2>
           <div class="chips">
@@ -53,29 +60,30 @@ function clamp(value: string, min: number, max: number, fallback: number): numbe
           </ol>
         }
       }
-      <div class="start-box">
+      <div class="start-box card">
         <label>Questions <input class="count" type="number" min="1" max="30" [value]="questionCount()" (change)="questionCount.set(toInt($any($event.target).value, 1, 30, 10)); $any($event.target).value = questionCount()" /></label>
         <label>Minutes <input class="minutes" type="number" min="5" max="120" [value]="minutes()" (change)="minutes.set(toInt($any($event.target).value, 5, 120, 45)); $any($event.target).value = minutes()" /></label>
         <button class="btn start" [disabled]="starting()" (click)="start()">Start mock interview</button>
       </div>
-      @if (startError()) { <p class="error">{{ startError() }}</p> }
+      @if (startError()) { <p class="error" role="alert">{{ startError() }}</p> }
     }
   `,
   styles: `
-    textarea { width: 100%; box-sizing: border-box; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem; font: inherit; }
-    .actions { margin: 0.75rem 0; }
-    .btn:disabled { opacity: 0.6; }
-    .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-    .chip { padding: 0.2rem 0.7rem; border-radius: 999px; border: 1px solid var(--border); font-size: 0.9rem; }
+    textarea { width: 100%; box-sizing: border-box; }
+    .actions { margin: var(--space-3) 0 var(--space-5); }
+    .coverage-card { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-4); }
+    .coverage { margin: 0; }
+    .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .chip { padding: 2px var(--space-3); border-radius: 999px; border: 1px solid var(--border); font-size: var(--text-sm); }
     .chip.strength { border-color: color-mix(in srgb, var(--good) 35%, var(--border)); }
     .chip.strength.w0 { background: color-mix(in srgb, var(--good) 8%, transparent); }
     .chip.strength.w1 { background: color-mix(in srgb, var(--good) 18%, transparent); }
     .chip.strength.w2 { background: color-mix(in srgb, var(--good) 32%, transparent); }
     .chip.strength.w3 { background: var(--good); color: var(--bg); font-weight: 600; }
     .chip.gap { background: transparent; border-color: var(--warn); color: var(--warn); }
-    .start-box { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; margin-top: 1.5rem; }
+    .start-box { display: flex; gap: var(--space-4); align-items: center; flex-wrap: wrap; margin-top: var(--space-6); }
+    .start-box label { display: flex; gap: var(--space-2); align-items: center; color: var(--text-muted); font-size: var(--text-sm); }
     input[type=number] { width: 4.5rem; }
-    .muted { color: var(--text-muted); }
     .error { color: var(--warn); }
   `,
 })

@@ -4,6 +4,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 @Component({
   selector: 'app-page-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // `title` is a component input; stop a static title="..." attribute from also showing as a native tooltip.
+  host: { '[attr.title]': 'null' },
   template: `
     <header class="page-header">
       <div class="text">

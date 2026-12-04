@@ -1,10 +1,15 @@
-import { Component, OnDestroy, inject, signal } from '@angular/core';
+import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
-import { ProblemDetail, RunResult, RunStatus } from '../../core/api.models';
+import { Difficulty, ProblemDetail, RunResult, RunStatus } from '../../core/api.models';
 import { CodeEditorComponent } from '../../shared/code-editor.component';
 import { MarkdownPipe } from '../../shared/markdown.pipe';
+import { BadgeComponent, BadgeTone } from '../../shared/ui/badge.component';
+import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
+import { IconComponent } from '../../shared/ui/icon.component';
+import { PageHeaderComponent } from '../../shared/ui/page-header.component';
+import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
 const DRAFT_DEBOUNCE_MS = 500;
 
@@ -16,23 +21,37 @@ function readDraft(id: string): string | null {
   }
 }
 
+/** Drops a leading `# H1` from the markdown when it only repeats the problem title (the page header shows it). */
+export function stripLeadingTitle(markdown: string, title: string): string {
+  const m = /^\s*#[ \t]+(.*?)[ \t]*(?:\r?\n|$)/.exec(markdown);
+  if (!m || m[1].trim().toLowerCase() !== title.trim().toLowerCase()) return markdown;
+  return markdown.slice(m[0].length).replace(/^(?:[ \t]*\r?\n)+/, '');
+}
+
 @Component({
   selector: 'app-problem-detail',
-  imports: [RouterLink, MarkdownPipe, CodeEditorComponent],
+  imports: [
+    RouterLink, MarkdownPipe, CodeEditorComponent, PageHeaderComponent, BadgeComponent,
+    EmptyStateComponent, SkeletonComponent, IconComponent,
+  ],
   template: `
     @if (loading()) {
-      <p class="muted">Loading…</p>
+      <app-skeleton [lines]="8" />
     } @else if (loadFailed() || !problem()) {
-      <p class="error">Could not load this problem.</p>
-      <a routerLink="/problems">Back to problems</a>
+      <app-empty-state icon="triangle-alert" title="Could not load this problem" message="Check that the backend is running on :5080.">
+        <a class="btn btn-secondary" routerLink="/problems">Back to problems</a>
+      </app-empty-state>
     } @else {
       @let p = problem()!;
+      <a class="back" [routerLink]="['/problems']" [queryParams]="{ section: p.section }">&larr; Problems</a>
+      <app-page-header [title]="p.title">
+        <app-badge [tone]="difficultyTone(p.difficulty)">{{ p.difficulty }}</app-badge>
+        <app-badge>{{ p.pattern }}</app-badge>
+        @if (p.solved) { <app-badge tone="good"><app-icon name="circle-check" [size]="12" /> ✓ solved</app-badge> }
+      </app-page-header>
       <div class="layout">
         <section class="left">
-          <a class="back" [routerLink]="['/problems']" [queryParams]="{ section: p.section }">&larr; Problems</a>
-          <h1>{{ p.title }}</h1>
-          <div class="meta">{{ p.difficulty }} &middot; {{ p.pattern }}@if (p.solved) { &middot; <span class="ok">✓ solved</span> }</div>
-          <div class="desc" [innerHTML]="p.descriptionMarkdown | markdown"></div>
+          <div class="desc prose" [innerHTML]="description() | markdown"></div>
           @if (p.visibleTests.length) {
             <div class="examples">
               <h2>Examples</h2>
@@ -49,12 +68,12 @@ Expected: {{ stringify(t.expected) }}</pre>
             <button class="btn submit" [disabled]="submitting()" (click)="submit()">
               @if (submitting()) { <span class="spinner"></span> Running… } @else { Submit }
             </button>
-            <button class="reset" (click)="reset()">Reset to starter</button>
+            <button class="btn btn-secondary reset" (click)="reset()">Reset to starter</button>
           </div>
-          @if (submitError()) { <p class="error">Submit failed. Please try again.</p> }
+          @if (submitError()) { <p class="error" role="alert">Submit failed. Please try again.</p> }
           @if (result(); as r) {
-            <div class="results">
-              <span class="badge" [class]="badgeClass(r.status)">{{ r.status }}</span>
+            <div class="results card">
+              <app-badge [tone]="statusTone(r.status)">{{ r.status }}</app-badge>
               @if (r.diagnostics.length) {
                 <ul class="diagnostics">
                   @for (d of r.diagnostics; track $index) { <li>{{ d.line }}:{{ d.column }} {{ d.message }}</li> }
@@ -79,7 +98,7 @@ Expected: {{ stringify(t.expected) }}</pre>
               }
               @if (r.stdout) { <pre class="stdout">{{ r.stdout }}</pre> }
               @if (solution() === null) {
-                <button class="reveal" (click)="reveal()">Reveal solution</button>
+                <button class="btn btn-secondary btn-sm reveal" (click)="reveal()">Reveal solution</button>
               }
             </div>
           }
@@ -89,33 +108,31 @@ Expected: {{ stringify(t.expected) }}</pre>
               <app-code-editor [value]="solution()!" [readOnly]="true" />
             </div>
           }
-          @if (solutionError()) { <p class="error">Could not load the solution.</p> }
+          @if (solutionError()) { <p class="error" role="alert">Could not load the solution.</p> }
         </section>
       </div>
     }
   `,
   styles: `
-    .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-6); align-items: start; }
     @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
-    .meta, .muted { color: var(--text-muted); }
-    .ok { color: var(--good); }
     .error { color: var(--warn); }
-    .back { font-size: 0.9rem; }
-    pre { background: var(--surface); padding: 0.6rem; border-radius: 6px; overflow-x: auto; }
-    .actions { display: flex; gap: 0.75rem; margin: 0.75rem 0; align-items: center; }
-    .btn:disabled { opacity: 0.6; cursor: wait; }
+    .back { display: inline-block; margin-bottom: var(--space-3); font-size: var(--text-sm); }
+    .desc { font-size: var(--text-base); }
+    .examples h2 { margin-top: var(--space-6); font-size: var(--text-lg); }
+    pre { margin: 0 0 var(--space-3); font-size: var(--text-sm); }
+    .actions { display: flex; gap: var(--space-3); margin: var(--space-3) 0; align-items: center; }
     .spinner { display: inline-block; width: 0.9em; height: 0.9em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: -0.1em; }
     @keyframes spin { to { transform: rotate(360deg); } }
-    .badge { display: inline-block; padding: 0.15rem 0.7rem; border-radius: 999px; font-weight: 700; color: var(--bg); }
-    .badge.green { background: var(--good); }
-    .badge.red { background: var(--bad); }
-    .badge.orange { background: var(--warn); }
-    ul { list-style: none; padding: 0; margin: 0.75rem 0; }
-    .test { padding: 0.25rem 0; }
+    .results { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding: var(--space-4); }
+    .results pre { align-self: stretch; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    .test { padding: var(--space-1) 0; }
     .test.pass .mark { color: var(--good); }
     .test.fail .mark { color: var(--bad); }
-    .detail { margin-left: 1.5rem; font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; color: var(--text-muted); }
-    .diagnostics { font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; color: var(--bad); }
+    .detail { margin-left: var(--space-5); font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text-muted); }
+    .diagnostics { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--bad); }
+    .solution h2 { font-size: var(--text-lg); margin-top: var(--space-5); }
   `,
 })
 export class ProblemDetailComponent implements OnDestroy {
@@ -131,6 +148,10 @@ export class ProblemDetailComponent implements OnDestroy {
   protected readonly result = signal<RunResult | null>(null);
   protected readonly solution = signal<string | null>(null);
   protected readonly solutionError = signal(false);
+  protected readonly description = computed(() => {
+    const p = this.problem();
+    return p ? stripLeadingTitle(p.descriptionMarkdown, p.title) : '';
+  });
 
   private requestSeq = 0;
   private draftTimer?: ReturnType<typeof setTimeout>;
@@ -147,15 +168,19 @@ export class ProblemDetailComponent implements OnDestroy {
     return JSON.stringify(v);
   }
 
-  protected badgeClass(status: RunStatus): string {
+  protected difficultyTone(d: Difficulty): BadgeTone {
+    return d === 'Easy' ? 'good' : d === 'Medium' ? 'warn' : 'bad';
+  }
+
+  protected statusTone(status: RunStatus): BadgeTone {
     switch (status) {
       case 'Passed':
-        return 'green';
+        return 'good';
       case 'TimeLimitExceeded':
       case 'Crashed':
-        return 'orange';
+        return 'warn';
       default:
-        return 'red';
+        return 'bad';
     }
   }
 

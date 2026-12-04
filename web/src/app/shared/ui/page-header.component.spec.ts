@@ -26,4 +26,10 @@ describe('PageHeaderComponent', () => {
     f.detectChanges();
     expect((f.nativeElement as HTMLElement).querySelector('.subtitle')).toBeNull();
   });
+
+  it('does not leak a native tooltip from a static title attribute', () => {
+    const f = TestBed.createComponent(Host);
+    f.detectChanges();
+    expect((f.nativeElement as HTMLElement).querySelector('app-page-header')!.hasAttribute('title')).toBe(false);
+  });
 });

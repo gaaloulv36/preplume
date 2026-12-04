@@ -6,6 +6,8 @@ import { IconComponent } from './icon.component';
   selector: 'app-empty-state',
   imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // `title` is a component input; stop a static title="..." attribute from also showing as a native tooltip.
+  host: { '[attr.title]': 'null' },
   template: `
     <div class="empty">
       <span class="bubble"><app-icon [name]="icon()" [size]="28" /></span>

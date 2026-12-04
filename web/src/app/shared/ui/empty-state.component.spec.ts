@@ -18,4 +18,10 @@ describe('EmptyStateComponent', () => {
     expect(el.querySelector('.message')!.textContent?.trim()).toBe('Try later');
     expect(el.querySelector('.action a.cta')).toBeTruthy();
   });
+
+  it('does not leak a native tooltip from a static title attribute', () => {
+    const f = TestBed.createComponent(Host);
+    f.detectChanges();
+    expect((f.nativeElement as HTMLElement).querySelector('app-empty-state')!.hasAttribute('title')).toBe(false);
+  });
 });

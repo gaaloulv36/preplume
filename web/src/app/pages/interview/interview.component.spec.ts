@@ -117,6 +117,6 @@ describe('InterviewComponent', () => {
       },
     });
     await settle(f);
-    expect(q(f, '.error')).toBeTruthy();
+    expect(q(f, 'app-empty-state').textContent).toContain('Could not load this interview');
   });
 });

@@ -25,4 +25,9 @@ describe('IconComponent', () => {
     expect(el.querySelector('svg')).toBeTruthy();
     expect(el.getAttribute('data-icon')).toBe('circle-question-mark');
   });
+
+  it('does not resolve inherited object keys as icons', () => {
+    expect(render('constructor').getAttribute('data-icon')).toBe('circle-question-mark');
+    expect(render('toString').getAttribute('data-icon')).toBe('circle-question-mark');
+  });
 });

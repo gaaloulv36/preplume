@@ -3,6 +3,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { Difficulty, ProblemSummary } from '../../core/api.models';
+import { BadgeComponent, BadgeTone } from '../../shared/ui/badge.component';
+import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
+import { IconComponent } from '../../shared/ui/icon.component';
+import { PageHeaderComponent } from '../../shared/ui/page-header.component';
+import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
 const SECTIONS: Record<string, string> = {
   algorithms: 'Algorithms',
@@ -11,9 +16,9 @@ const SECTIONS: Record<string, string> = {
 
 @Component({
   selector: 'app-problems',
-  imports: [RouterLink],
+  imports: [RouterLink, PageHeaderComponent, BadgeComponent, EmptyStateComponent, SkeletonComponent, IconComponent],
   template: `
-    <h1>{{ heading() }}</h1>
+    <app-page-header [title]="heading()" [subtitle]="subtitle()" />
     <div class="filters">
       <label>Difficulty
         <select class="difficulty" (change)="difficulty.set($any($event.target).value)">
@@ -36,11 +41,11 @@ const SECTIONS: Record<string, string> = {
       </label>
     </div>
     @if (loading()) {
-      <p class="muted">Loading…</p>
+      <app-skeleton [lines]="6" />
     } @else if (loadFailed()) {
-      <p class="error">Could not load problems.</p>
+      <p class="error" role="alert">Could not load problems.</p>
     } @else if (filtered().length === 0) {
-      <p class="muted">No problems match.</p>
+      <app-empty-state icon="inbox" title="No problems match" message="Try a different difficulty, pattern or status filter." />
     } @else {
       <table>
         <thead>
@@ -49,10 +54,10 @@ const SECTIONS: Record<string, string> = {
         <tbody>
           @for (p of filtered(); track p.id) {
             <tr>
-              <td class="solved-col">{{ p.solved ? '✓' : '' }}</td>
+              <td class="solved-col">@if (p.solved) { <app-icon name="circle-check" [size]="18" /> <span class="visually-hidden">✓ solved</span> }</td>
               <td><a [routerLink]="['/problems', p.id]">{{ p.title }}</a></td>
-              <td>{{ p.difficulty }}</td>
-              <td>{{ p.pattern }}</td>
+              <td><app-badge [tone]="tone(p.difficulty)">{{ p.difficulty }}</app-badge></td>
+              <td class="muted">{{ p.pattern }}</td>
             </tr>
           }
         </tbody>
@@ -60,10 +65,10 @@ const SECTIONS: Record<string, string> = {
     }
   `,
   styles: `
-    .filters { display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
-    label { display: flex; gap: 0.4rem; align-items: center; color: var(--text-muted); font-size: 0.9rem; }
+    .filters { display: flex; gap: var(--space-4); margin-bottom: var(--space-5); flex-wrap: wrap; }
+    label { display: flex; gap: var(--space-2); align-items: center; color: var(--text-muted); font-size: var(--text-sm); }
     .solved-col { color: var(--good); width: 4rem; }
-    .muted { color: var(--text-muted); }
+    td a { font-weight: 500; }
     .error { color: var(--warn); }
   `,
 })
@@ -74,6 +79,11 @@ export class ProblemsComponent {
   protected readonly difficulties: Difficulty[] = ['Easy', 'Medium', 'Hard'];
   protected readonly section = signal('algorithms');
   protected readonly heading = computed(() => SECTIONS[this.section()]);
+  protected readonly subtitle = computed(() => {
+    const n = this.problems().length;
+    const solved = this.problems().filter(p => p.solved).length;
+    return this.loading() || this.loadFailed() ? undefined : `${solved} of ${n} solved`;
+  });
   protected readonly problems = signal<ProblemSummary[]>([]);
   protected readonly loading = signal(true);
   protected readonly loadFailed = signal(false);
@@ -95,6 +105,10 @@ export class ProblemsComponent {
   );
 
   private requestSeq = 0;
+
+  protected tone(d: Difficulty): BadgeTone {
+    return d === 'Easy' ? 'good' : d === 'Medium' ? 'warn' : 'bad';
+  }
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {

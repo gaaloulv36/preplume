@@ -5,7 +5,7 @@ import { of, throwError } from 'rxjs';
 import { CodeEditorComponent } from '../../shared/code-editor.component';
 import { ApiService } from '../../core/api.service';
 import { ProblemDetail, RunResult } from '../../core/api.models';
-import { ProblemDetailComponent } from './problem-detail.component';
+import { ProblemDetailComponent, stripLeadingTitle } from './problem-detail.component';
 
 @Component({ selector: 'app-code-editor', template: '<span class="stub">{{ value() }}</span>' })
 class StubEditor {
@@ -51,9 +51,28 @@ async function settle(f: { whenStable(): Promise<unknown>; detectChanges(): void
 }
 const q = (f: { nativeElement: unknown }, sel: string) => (f.nativeElement as HTMLElement).querySelector(sel) as HTMLElement;
 
+describe('stripLeadingTitle', () => {
+  it('removes a leading H1 equal to the title (case/space-insensitive)', () => {
+    expect(stripLeadingTitle('# Two Sum\n\nBody', 'Two Sum')).toBe('Body');
+    expect(stripLeadingTitle('  #  two sum \r\nBody', 'Two Sum')).toBe('Body');
+  });
+  it('keeps a different H1 and non-leading headings', () => {
+    expect(stripLeadingTitle('# Other\n\nBody', 'Two Sum')).toBe('# Other\n\nBody');
+    expect(stripLeadingTitle('Intro\n# Two Sum', 'Two Sum')).toBe('Intro\n# Two Sum');
+  });
+});
+
 describe('ProblemDetailComponent', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => vi.restoreAllMocks());
+
+  it('problem-detail strips leading H1 equal to title', async () => {
+    const f = setup({ getProblem: () => of(detail({ descriptionMarkdown: '# Two Sum\n\n**desc**' })) });
+    await settle(f);
+    expect((f.nativeElement as HTMLElement).querySelectorAll('h1').length).toBe(1);
+    expect(q(f, '.desc h1')).toBeNull();
+    expect(q(f, '.desc strong').textContent).toBe('desc');
+  });
 
   it('draft restored from localStorage', async () => {
     localStorage.setItem('draft:two-sum', 'MY DRAFT');
@@ -85,7 +104,7 @@ describe('ProblemDetailComponent', () => {
     q(f, 'button.submit').click();
     await settle(f);
     expect(submit).toHaveBeenCalledWith('two-sum', 'STARTER');
-    expect(q(f, '.badge').textContent).toContain('CompileError');
+    expect(q(f, '.results .badge').textContent).toContain('CompileError');
     expect(q(f, '.diagnostics').textContent).toContain('3:5 oops');
   });
 

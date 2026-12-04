@@ -115,6 +115,6 @@ export class IconComponent {
   readonly size = input(18);
   readonly strokeWidth = input(2);
 
-  protected readonly resolved = computed(() => (this.name() in ICONS ? this.name() : FALLBACK));
+  protected readonly resolved = computed(() => (Object.hasOwn(ICONS, this.name()) ? this.name() : FALLBACK));
   protected readonly data = computed(() => ICONS[this.resolved()]);
 }

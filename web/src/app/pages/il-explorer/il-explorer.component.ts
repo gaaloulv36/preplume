@@ -2,6 +2,8 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { ApiService } from '../../core/api.service';
 import { IlMethod, IlResult } from '../../core/api.models';
 import { CodeEditorComponent } from '../../shared/code-editor.component';
+import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
+import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 
 export const DEFAULT_SAMPLE = `public class Sample
 {
@@ -24,9 +26,9 @@ export const DEFAULT_SAMPLE = `public class Sample
 
 @Component({
   selector: 'app-il-explorer',
-  imports: [CodeEditorComponent],
+  imports: [CodeEditorComponent, PageHeaderComponent, EmptyStateComponent],
   template: `
-    <h1>IL Explorer</h1>
+    <app-page-header title="IL Explorer" subtitle="Compile C# and inspect the IL the compiler emits, in Debug or Release." />
     <app-code-editor [(value)]="code" />
     <div class="actions">
       <div class="toggle" role="group" aria-label="Configuration">
@@ -37,7 +39,7 @@ export const DEFAULT_SAMPLE = `public class Sample
         @if (running()) { <span class="spinner"></span> Compiling… } @else { Show IL }
       </button>
     </div>
-    @if (failed()) { <p class="error">Could not disassemble. Please try again.</p> }
+    @if (failed()) { <p class="error" role="alert">Could not disassemble. Please try again.</p> }
     @if (result(); as r) {
       @if (r.diagnostics.length) {
         <ul class="diagnostics">
@@ -53,20 +55,22 @@ export const DEFAULT_SAMPLE = `public class Sample
           }
         </section>
       }
-      @if (!r.diagnostics.length && !r.methods.length) { <p class="muted">No methods found.</p> }
+      @if (!r.diagnostics.length && !r.methods.length) { <app-empty-state icon="inbox" title="No methods found" message="The code compiled, but it declares no methods to show." /> }
     }
   `,
   styles: `
-    .actions { display: flex; gap: 1rem; align-items: center; margin: 0.75rem 0; }
-    .toggle button { cursor: pointer; &.active { font-weight: 700; color: var(--accent); } }
-    .btn:disabled { opacity: 0.6; cursor: wait; }
+    .actions { display: flex; gap: var(--space-4); align-items: center; margin: var(--space-3) 0 var(--space-5); flex-wrap: wrap; }
+    .toggle { display: inline-flex; padding: 2px; gap: 2px; border-radius: var(--radius-md); background: var(--surface-2); border: 1px solid var(--border); }
+    .toggle button { border: 0; background: transparent; color: var(--text-muted); border-radius: var(--radius-sm); padding: var(--space-1) var(--space-4); &.active { font-weight: 600; color: var(--accent-contrast); background: var(--accent); } }
+    .btn:disabled { cursor: wait; }
     .spinner { display: inline-block; width: 0.9em; height: 0.9em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: -0.1em; }
     @keyframes spin { to { transform: rotate(360deg); } }
     .error { color: var(--warn); }
     .muted { color: var(--text-muted); }
-    .diagnostics { list-style: none; padding: 0; font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; color: var(--bad); }
-    pre.il { background: var(--surface); padding: 0.6rem; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; }
-    h3 { margin: 0.75rem 0 0.25rem; font-family: ui-monospace, Consolas, monospace; font-size: 0.95rem; }
+    .diagnostics { list-style: none; padding: 0; font-family: var(--font-mono); font-size: var(--text-sm); color: var(--bad); }
+    pre.il { margin: 0 0 var(--space-3); font-size: var(--text-sm); }
+    .type h2 { font-size: var(--text-lg); margin-top: var(--space-6); }
+    h3 { margin: var(--space-3) 0 var(--space-1); font-family: var(--font-mono); font-size: var(--text-base); }
   `,
 })
 export class IlExplorerComponent {

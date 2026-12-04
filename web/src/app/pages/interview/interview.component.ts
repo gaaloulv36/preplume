@@ -5,6 +5,11 @@ import { catchError, defer, of } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { SessionAnswerDto, SessionDetailDto, SessionQuestionDto } from '../../core/api.models';
 import { MarkdownPipe } from '../../shared/markdown.pipe';
+import { BadgeComponent } from '../../shared/ui/badge.component';
+import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
+import { PageHeaderComponent } from '../../shared/ui/page-header.component';
+import { ProgressBarComponent } from '../../shared/ui/progress-bar.component';
+import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
 const SCORES = [0, 1, 2, 3, 4];
 
@@ -14,20 +19,24 @@ function pad(n: number): string {
 
 @Component({
   selector: 'app-interview',
-  imports: [RouterLink, MarkdownPipe],
+  imports: [
+    RouterLink, MarkdownPipe, PageHeaderComponent, BadgeComponent, EmptyStateComponent, SkeletonComponent,
+    ProgressBarComponent,
+  ],
   template: `
     @if (loading()) {
-      <p class="muted">Loading…</p>
+      <app-skeleton [lines]="6" />
     } @else if (loadFailed() || !session()) {
-      <p class="error">Could not load this interview.</p>
-      <a routerLink="/job-match">Back to job match</a>
+      <app-empty-state icon="triangle-alert" title="Could not load this interview" message="It may have been removed, or the backend is not running.">
+        <a class="btn btn-secondary" routerLink="/job-match">Back to job match</a>
+      </app-empty-state>
     } @else {
-      <div class="head">
-        <h1>Mock Interview</h1>
+      <app-page-header title="Mock Interview">
         <div class="countdown" [class.late]="late()">{{ countdownText() }}</div>
-      </div>
+      </app-page-header>
       @if (current(); as q) {
         <p class="meta">Question {{ position() }} / {{ questions().length }}</p>
+        <app-progress-bar label="Interview progress" [percent]="(100 * (position() - 1)) / questions().length" />
         <div class="question">{{ q.question }}</div>
         <textarea
           rows="8"
@@ -39,18 +48,18 @@ function pad(n: number): string {
         <div class="scores">
           <span>Self-score:</span>
           @for (s of scores; track s) {
-            <button class="score" [class.active]="score() === s" [disabled]="submitted()" (click)="score.set(s)">{{ s }}</button>
+            <button class="btn btn-secondary btn-sm score" [class.active]="score() === s" [disabled]="submitted()" (click)="score.set(s)">{{ s }}</button>
           }
         </div>
         @if (!submitted()) {
           <button class="btn submit" [disabled]="score() === null || submitting()" (click)="submit()">Submit</button>
         }
-        @if (submitError()) { <p class="error">Could not submit your answer. Please try again.</p> }
+        @if (submitError()) { <p class="error" role="alert">Could not submit your answer. Please try again.</p> }
         @if (submitted()) {
-          <div class="model-answer">
+          <div class="model-answer card">
             <h2>Model answer</h2>
             @if (revealed(); as md) {
-              <div [innerHTML]="md | markdown"></div>
+              <div class="prose" [innerHTML]="md | markdown"></div>
             } @else {
               <p class="muted">No model answer for this card.</p>
             }
@@ -58,7 +67,7 @@ function pad(n: number): string {
           <button class="btn next" (click)="next()">Next</button>
         }
       } @else {
-        <div class="summary">
+        <div class="summary card">
           <h2>Summary</h2>
           <p class="avg">Average score: <strong>{{ average() }}</strong> / 4</p>
           <ul>
@@ -69,12 +78,12 @@ function pad(n: number): string {
               </li>
             }
           </ul>
-          <a routerLink="/job-match">Start another</a>
+          <a class="btn" routerLink="/job-match">Start another</a>
         </div>
       }
       @if (done().length) {
         <details class="done">
-          <summary>Answered ({{ done().length }})</summary>
+          <summary>Answered <app-badge>{{ done().length }}</app-badge></summary>
           @for (a of done(); track a.cardId) {
             <div class="done-item">
               <strong>{{ questionText(a.cardId) }}</strong>
@@ -87,18 +96,25 @@ function pad(n: number): string {
     }
   `,
   styles: `
-    .head { display: flex; justify-content: space-between; align-items: center; }
-    .countdown { font-variant-numeric: tabular-nums; font-size: 1.4rem; font-weight: 700; }
-    .countdown.late { color: var(--bad); }
-    .meta, .muted { color: var(--text-muted); }
+    .countdown {
+      font-variant-numeric: tabular-nums; font-size: var(--text-xl); font-weight: 700;
+      padding: var(--space-1) var(--space-4); border-radius: var(--radius-md);
+      background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .countdown.late { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, var(--border)); }
+    .meta { color: var(--text-muted); font-size: var(--text-sm); margin-bottom: var(--space-2); }
     .error { color: var(--warn); }
-    .question { font-size: 1.3rem; font-weight: 600; margin-bottom: 0.75rem; }
-    textarea { width: 100%; box-sizing: border-box; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem; font: inherit; }
-    .scores { display: flex; gap: 0.5rem; align-items: center; margin: 0.75rem 0; }
-    .score { cursor: pointer; &.active { font-weight: 700; color: var(--accent); border-color: var(--accent); } }
-    .model-answer { background: var(--surface); border-radius: 6px; padding: 0.75rem 1rem; margin: 1rem 0; }
-    .done { margin-top: 1.5rem; }
-    .done-item { margin: 0.75rem 0; }
+    .question { font-size: var(--text-xl); font-weight: 600; margin: var(--space-5) 0 var(--space-3); line-height: 1.35; }
+    textarea { width: 100%; box-sizing: border-box; }
+    .scores { display: flex; gap: var(--space-2); align-items: center; margin: var(--space-3) 0; color: var(--text-muted); }
+    .score { min-width: 38px; &.active { font-weight: 700; color: var(--accent-contrast); background: var(--accent); border-color: var(--accent); } }
+    .model-answer { margin: var(--space-4) 0; }
+    .model-answer h2 { margin-top: 0; font-size: var(--text-lg); }
+    .summary h2 { margin-top: 0; }
+    .summary ul { padding-left: var(--space-5); }
+    .done { margin-top: var(--space-6); }
+    .done summary { cursor: pointer; font-weight: 600; }
+    .done-item { margin: var(--space-3) 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
   `,
 })
 export class InterviewComponent {
