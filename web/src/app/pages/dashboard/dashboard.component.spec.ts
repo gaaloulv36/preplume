@@ -149,6 +149,19 @@ describe('DashboardComponent', () => {
     expect(text(rows[2])).toContain('Continue lesson: Lesson star');
   });
 
+  it('says "Start lesson" until a lesson has been completed', () => {
+    const el = setup({ getLessons: () => of(lessons.map(l => ({ ...l, completed: false }))) });
+    const rows = Array.from(el.querySelectorAll('.up-next a.next-row'));
+    expect(text(rows[rows.length - 1])).toContain('Start lesson: Lesson intro');
+  });
+
+  it('Due today hint mentions behavioral cards, and the problems link carries the section', () => {
+    const el = setup();
+    expect(text(el.querySelectorAll('app-stat-tile')[0])).toContain('behavioral');
+    const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('.problems-panel a')).map(a => a.getAttribute('href'));
+    expect(links).toContain('/problems?section=algorithms');
+  });
+
   it('hides up-next rows when there is nothing to do', () => {
     const el = setup({
       getProgress: () =>

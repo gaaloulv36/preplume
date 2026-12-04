@@ -32,8 +32,8 @@ export const DEFAULT_SAMPLE = `public class Sample
     <app-code-editor [(value)]="code" />
     <div class="actions">
       <div class="toggle" role="group" aria-label="Configuration">
-        <button class="debug" [class.active]="!optimize()" (click)="optimize.set(false)">Debug</button>
-        <button class="release" [class.active]="optimize()" (click)="optimize.set(true)">Release</button>
+        <button class="debug" [class.active]="!optimize()" [attr.aria-pressed]="!optimize()" (click)="optimize.set(false)">Debug</button>
+        <button class="release" [class.active]="optimize()" [attr.aria-pressed]="optimize()" (click)="optimize.set(true)">Release</button>
       </div>
       <button class="btn show" [disabled]="running()" (click)="run()">
         @if (running()) { <span class="spinner"></span> Compiling… } @else { Show IL }
@@ -66,7 +66,6 @@ export const DEFAULT_SAMPLE = `public class Sample
     .spinner { display: inline-block; width: 0.9em; height: 0.9em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: -0.1em; }
     @keyframes spin { to { transform: rotate(360deg); } }
     .error { color: var(--warn); }
-    .muted { color: var(--text-muted); }
     .diagnostics { list-style: none; padding: 0; font-family: var(--font-mono); font-size: var(--text-sm); color: var(--bad); }
     pre.il { margin: 0 0 var(--space-3); font-size: var(--text-sm); }
     .type h2 { font-size: var(--text-lg); margin-top: var(--space-6); }

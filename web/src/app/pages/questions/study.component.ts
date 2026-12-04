@@ -44,6 +44,7 @@ export class StudyComponent {
   protected readonly revealed = signal(false);
   protected readonly loading = signal(true);
   protected readonly loadFailed = signal(false);
+  protected readonly sectionMissing = signal(false);
   protected readonly reviewFailed = signal(false);
   protected readonly grading = signal(false);
 
@@ -131,6 +132,7 @@ export class StudyComponent {
     const seq = ++this.requestSeq;
     this.loading.set(true);
     this.loadFailed.set(false);
+    this.sectionMissing.set(false);
     this.reviewFailed.set(false);
     const opts = { sectionId: this.sectionId() || undefined, topicId: this.topicId() || undefined };
     const source = this.mode() === 'due' ? this.api.getDueCards(opts) : this.api.getCards(opts);
@@ -142,11 +144,12 @@ export class StudyComponent {
         this.revealed.set(false);
         this.loading.set(false);
       },
-      error: () => {
+      error: (e: { status?: number }) => {
         if (seq !== this.requestSeq) return;
         this.cards.set([]);
         this.loading.set(false);
-        this.loadFailed.set(true);
+        if (e?.status === 404 && this.sectionId()) this.sectionMissing.set(true);
+        else this.loadFailed.set(true);
       },
     });
   }

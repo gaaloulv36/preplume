@@ -107,7 +107,7 @@ describe('InterviewComponent', () => {
     expect(q(f, '.summary .avg').textContent).toContain('3.0');
     const links = (f.nativeElement as HTMLElement).querySelectorAll('.summary a.topic');
     expect(links.length).toBe(2);
-    expect(links[0].getAttribute('href')).toContain('/cards?topic=a');
+    expect(links[0].getAttribute('href')).toBe('/questions/study?topic=a&mode=due');
   });
 
   it('shows error when session fails to load', async () => {

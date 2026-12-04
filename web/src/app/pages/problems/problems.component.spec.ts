@@ -70,6 +70,12 @@ describe('ProblemsComponent', () => {
     expect(rows(el)[0]).toContain('✓');
   });
 
+  it('does not treat Object.prototype keys as sections', async () => {
+    const { f, getProblems } = setup({ section: 'toString' });
+    await settle(f);
+    expect(getProblems).toHaveBeenCalledWith('algorithms');
+  });
+
   it('defaults unknown section to algorithms and reacts to query changes', async () => {
     const { f, q, getProblems } = setup({ section: 'bogus' });
     await settle(f);

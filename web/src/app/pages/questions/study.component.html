@@ -28,7 +28,11 @@
   }
 </nav>
 
-@if (loadFailed()) {
+@if (sectionMissing()) {
+  <app-empty-state icon="inbox" title="Section not found" message="That section does not exist.">
+    <a class="btn" routerLink="/questions">Back to questions</a>
+  </app-empty-state>
+} @else if (loadFailed()) {
   <p class="error" role="alert">Could not reach the API. Is the backend running on :5080?</p>
 } @else if (loading()) {
   <div class="card"><app-skeleton [lines]="4" /></div>

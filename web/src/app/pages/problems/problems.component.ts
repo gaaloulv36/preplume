@@ -113,7 +113,7 @@ export class ProblemsComponent {
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {
       const raw = params.get('section') ?? '';
-      this.load(raw in SECTIONS ? raw : 'algorithms');
+      this.load(Object.hasOwn(SECTIONS, raw) ? raw : 'algorithms');
     });
   }
 

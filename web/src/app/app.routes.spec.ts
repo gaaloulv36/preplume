@@ -17,8 +17,14 @@ async function go(url: string) {
 }
 
 describe('routes', () => {
-  it('/cards redirects to /questions keeping query params', async () => {
-    expect(await go('/cards?topic=x')).toBe('/questions?topic=x');
+  it('/cards with a topic lands on the due study page for that topic', async () => {
+    expect(await go('/cards?topic=x')).toBe('/questions/study?topic=x&mode=due');
+  });
+
+  it('/cards without a topic redirects to /questions keeping other params', async () => {
+    expect(await go('/cards?foo=1')).toBe('/questions?foo=1');
+    TestBed.resetTestingModule();
+    expect(await go('/cards')).toBe('/questions');
   });
 
   it('/questions/study resolves to the study page, not a section', async () => {

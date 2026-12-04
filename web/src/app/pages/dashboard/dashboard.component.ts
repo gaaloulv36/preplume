@@ -93,6 +93,7 @@ export class DashboardComponent {
   protected readonly nextLesson = computed(() =>
     [...(this.lessonsState()?.data ?? [])].sort((a, b) => a.order - b.order).find(l => !l.completed),
   );
+  protected readonly anyLessonCompleted = computed(() => (this.lessonsState()?.data ?? []).some(l => l.completed));
   private readonly hasNextRows = computed(() => this.dueToday() > 0 || !!this.nextProblem() || !!this.nextLesson());
   /** A source behind Up next failed, so an empty panel would not mean "nothing to do". */
   private readonly upNextIncomplete = computed(

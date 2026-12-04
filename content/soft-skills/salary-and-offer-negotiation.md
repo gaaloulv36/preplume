@@ -17,7 +17,7 @@ This lesson is general and applies across regions. Norms, legal rules (for examp
 When a recruiter asks for your expectations early on, you have three reasonable options:
 
 - **Defer politely:** "I'd like to learn more about the role and level first. Could you share the range budgeted for this position?"
-- **Give a researched range** if pressed or if it is customary where you are: anchor it on your research for the role, with your target towards the lower end of the range you state.
+- **Give a researched range** if pressed or if it is customary where you are: anchor it on your research for the role, and state a range whose lower bound is a figure you'd be happy to accept.
 - **Redirect to the package:** "It depends on the overall package, including bonus and equity."
 
 You are generally not obliged to share your current salary; where it is legal to ask, you can still decline politely and focus on the value of the new role.
@@ -27,7 +27,7 @@ You are generally not obliged to share your current salary; where it is legal to
 1. **Thank them and show enthusiasm** for the role. Do not accept or reject on the spot.
 2. **Ask for the full details in writing** and for a reasonable time to decide.
 3. **Evaluate the whole package** against your target and walk-away point.
-4. **Make one clear, reasoned counter.** Base it on market data, the scope of the role and the value you bring, not on personal needs.
+4. **Make one or two clear, reasoned counters.** Base it on market data, the scope of the role and the value you bring, not on personal needs.
 5. **Negotiate multiple levers** if base salary is fixed: sign-on bonus, level, equity, start date, extra leave, remote days, learning budget.
 6. **Get the final agreement in writing** before resigning from your current job.
 

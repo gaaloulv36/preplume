@@ -73,7 +73,7 @@ function pad(n: number): string {
           <ul>
             @for (t of topicScores(); track t.topicId) {
               <li>
-                <a class="topic" [routerLink]="['/cards']" [queryParams]="{ topic: t.topicId }">{{ topicName(t.topicId) }}</a>
+                <a class="topic" routerLink="/questions/study" [queryParams]="{ topic: t.topicId, mode: 'due' }">{{ topicName(t.topicId) }}</a>
                 — {{ t.avg }} ({{ t.count }} answered)
               </li>
             }

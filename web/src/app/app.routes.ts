@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { DashboardComponent } from './pages/dashboard/dashboard.component';
 import { ProblemsComponent } from './pages/problems/problems.component';
 import { JobMatchComponent } from './pages/job-match/job-match.component';
@@ -16,8 +17,16 @@ export const routes: Routes = [
   // `study` must stay above `:sectionId` or it would be read as a section id.
   { path: 'questions/study', loadComponent: questionStudy, title: 'Study' },
   { path: 'questions/:sectionId', loadComponent: questionSection, title: 'Section' },
-  // The old study page now lives under Questions; query params (e.g. ?topic=) carry over.
-  { path: 'cards', redirectTo: 'questions', pathMatch: 'full' },
+  // The old study page now lives under Questions: a ?topic= link goes straight to that topic's
+  // due cards; anything else lands on the section grid. Other query params carry over.
+  {
+    path: 'cards',
+    pathMatch: 'full',
+    redirectTo: ({ queryParams }) =>
+      queryParams['topic']
+        ? inject(Router).createUrlTree(['/questions/study'], { queryParams: { ...queryParams, mode: 'due' } })
+        : 'questions',
+  },
   { path: 'soft-skills', loadComponent: softSkills, title: 'Soft Skills' },
   { path: 'soft-skills/:lessonId', loadComponent: softLesson, title: 'Soft Skills' },
   { path: 'problems', component: ProblemsComponent, title: 'Problems' },

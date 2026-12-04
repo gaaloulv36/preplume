@@ -47,6 +47,19 @@ describe('App shell', () => {
     expect(active).toEqual(['.NET Internals']);
   });
 
+  it('highlights Mock Interviews on a single interview page', async () => {
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideRouter([{ path: 'interview/:id', component: Stub }, { path: 'interviews', component: Stub }])],
+    });
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/interview/abc');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(q(fixture.nativeElement, 'aside nav a.active').map(a => a.getAttribute('title'))).toEqual(['Mock Interviews']);
+  });
+
   it('the sidebar theme toggle flips data-theme on <html>', async () => {
     TestBed.configureTestingModule({ imports: [App], providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(App);
@@ -78,8 +91,8 @@ describe('App routes', () => {
       ],
     });
     const router = TestBed.inject(Router);
-    await router.navigateByUrl('/cards?topic=a');
-    expect(router.url).toBe('/questions?topic=a');
+    await router.navigateByUrl('/cards?foo=a');
+    expect(router.url).toBe('/questions?foo=a');
   });
 
   it('registers the new destinations', () => {

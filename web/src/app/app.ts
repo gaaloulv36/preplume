@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { IsActiveMatchOptions, Params, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { IsActiveMatchOptions, NavigationEnd, Params, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { ThemeService } from './core/theme.service';
 import { IconComponent } from './shared/ui/icon.component';
 
@@ -9,6 +11,8 @@ interface NavItem {
   link: string;
   queryParams?: Params;
   exact?: boolean;
+  /** Extra path prefixes under which this item is also the current location. */
+  alsoActive?: string[];
 }
 
 interface NavGroup {
@@ -23,13 +27,18 @@ const PREFIX_MATCH: IsActiveMatchOptions = { paths: 'subset', queryParams: 'igno
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconComponent],
+  imports: [RouterOutlet, RouterLink, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App {
   protected readonly theme = inject(ThemeService);
+  private readonly router = inject(Router);
+  private readonly url = toSignal(
+    this.router.events.pipe(filter(e => e instanceof NavigationEnd), map(() => this.router.url)),
+    { initialValue: this.router.url },
+  );
 
   protected readonly groups: NavGroup[] = [
     {
@@ -52,12 +61,19 @@ export class App {
       heading: 'Career',
       items: [
         { label: 'Job Match', icon: 'briefcase-business', link: '/job-match' },
-        { label: 'Mock Interviews', icon: 'mic', link: '/interviews' },
+        { label: 'Mock Interviews', icon: 'mic', link: '/interviews', alsoActive: ['/interview/'] },
       ],
     },
   ];
 
-  protected matchOptions(item: NavItem): IsActiveMatchOptions {
+  protected isActive(item: NavItem): boolean {
+    const url = this.url(); // read so the template re-evaluates after each navigation
+    if (item.alsoActive?.some(prefix => url.startsWith(prefix))) return true;
+    const tree = this.router.createUrlTree([item.link], { queryParams: item.queryParams });
+    return this.router.isActive(tree, this.matchOptions(item));
+  }
+
+  private matchOptions(item: NavItem): IsActiveMatchOptions {
     if (item.queryParams) return SECTION_MATCH;
     return item.exact ? EXACT_MATCH : PREFIX_MATCH;
   }

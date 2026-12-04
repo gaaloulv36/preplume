@@ -30,7 +30,7 @@
 } @else if (!failed()) {
   <div class="tiles">
     <app-stat-tile label="Due today" [value]="dueToday()" icon="calendar-check" [tone]="dueToday() > 0 ? 'warn' : 'good'"
-      [hint]="dueToday() > 0 ? 'cards waiting for review' : 'nothing due, nice'" />
+      [hint]="dueToday() > 0 ? 'cards waiting for review, behavioral included' : 'nothing due, nice'" />
     <app-stat-tile label="Cards mastered" [value]="mastered() + ' / ' + technicalCards()" icon="brain-circuit" tone="accent"
       hint="technical sections" />
     <app-stat-tile label="Problems solved" [value]="problemsSolved() + ' / ' + problemsTotal()" icon="code-xml" tone="good"
@@ -67,7 +67,7 @@
       @if (nextLesson(); as l) {
         <li>
           <app-next-row [link]="['/soft-skills', l.id]" icon="graduation-cap"
-            [title]="'Continue lesson: ' + l.title" [sub]="l.minutes + ' min read'" />
+            [title]="(anyLessonCompleted() ? 'Continue lesson: ' : 'Start lesson: ') + l.title" [sub]="l.minutes + ' min read'" />
         </li>
       }
     </ul>
@@ -131,7 +131,7 @@
   <section class="panel problems-panel" aria-labelledby="problems-title">
     <div class="panel-head">
       <h2 id="problems-title"><app-icon name="code-xml" [size]="18" /> Problems</h2>
-      <a class="see-all" routerLink="/problems">Open <app-icon name="chevron-right" [size]="16" /></a>
+      <a class="see-all" routerLink="/problems" [queryParams]="{ section: 'algorithms' }">Open <app-icon name="chevron-right" [size]="16" /></a>
     </div>
     @if (progressLoading()) {
       <app-skeleton [lines]="3" />

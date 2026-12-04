@@ -29,6 +29,17 @@ async function settle(f: { whenStable(): Promise<unknown>; detectChanges(): void
 const q = (f: { nativeElement: unknown }, sel: string) => (f.nativeElement as HTMLElement).querySelector(sel) as HTMLElement;
 
 describe('IlExplorerComponent', () => {
+  it('Debug/Release toggle exposes aria-pressed', async () => {
+    const f = setup({ disassemble: () => of({ diagnostics: [], methods: [] }) });
+    await settle(f);
+    expect(q(f, 'button.debug').getAttribute('aria-pressed')).toBe('true');
+    expect(q(f, 'button.release').getAttribute('aria-pressed')).toBe('false');
+    q(f, 'button.release').click();
+    await settle(f);
+    expect(q(f, 'button.debug').getAttribute('aria-pressed')).toBe('false');
+    expect(q(f, 'button.release').getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('il explorer toggles optimize flag in request', async () => {
     const disassemble = vi.fn((_code: string, _optimize: boolean) =>
       of({

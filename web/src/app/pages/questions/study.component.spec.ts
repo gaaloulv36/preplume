@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { CardDto, SectionDto } from '../../core/api.models';
@@ -89,6 +90,21 @@ describe('StudyComponent', () => {
     expect(el.textContent).toContain('Nothing due');
     expect(el.querySelector('a[href="/job-match"]')).toBeTruthy();
     expect(el.querySelector('button.show-all')).toBeTruthy();
+  });
+
+  it('unknown section (404) shows Section not found with a link back, not an API error', async () => {
+    const { el } = await setup(
+      { getDueCards: () => throwError(() => new HttpErrorResponse({ status: 404 })) },
+      '/questions/study?section=nope',
+    );
+    expect(el.textContent).toContain('Section not found');
+    expect(el.textContent).not.toContain('Could not reach the API');
+    expect(el.querySelector('app-empty-state a[href="/questions"]')).not.toBeNull();
+  });
+
+  it('other load failures still show the API error', async () => {
+    const { el } = await setup({ getDueCards: () => throwError(() => new HttpErrorResponse({ status: 500 })) });
+    expect(el.textContent).toContain('Could not reach the API');
   });
 
   it('shows inline error and does not advance when review fails', async () => {
