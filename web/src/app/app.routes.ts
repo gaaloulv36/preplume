@@ -8,6 +8,7 @@ const questions = () => import('./pages/questions/questions.component').then(m =
 const questionStudy = () => import('./pages/questions/study.component').then(m => m.StudyComponent);
 const questionSection = () => import('./pages/questions/section.component').then(m => m.SectionComponent);
 const softSkills = () => import('./pages/soft-skills/soft-skills.component').then(m => m.SoftSkillsComponent);
+const softLesson = () => import('./pages/soft-skills/lesson.component').then(m => m.LessonComponent);
 
 export const routes: Routes = [
   { path: '', component: DashboardComponent, title: 'Dashboard' },
@@ -18,7 +19,7 @@ export const routes: Routes = [
   // The old study page now lives under Questions; query params (e.g. ?topic=) carry over.
   { path: 'cards', redirectTo: 'questions', pathMatch: 'full' },
   { path: 'soft-skills', loadComponent: softSkills, title: 'Soft Skills' },
-  { path: 'soft-skills/:lessonId', loadComponent: softSkills, title: 'Soft Skills' },
+  { path: 'soft-skills/:lessonId', loadComponent: softLesson, title: 'Soft Skills' },
   { path: 'problems', component: ProblemsComponent, title: 'Problems' },
   {
     path: 'problems/:id',
