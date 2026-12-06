@@ -2,6 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../core/api.service';
+import { demoInterceptors, demoProviders } from './demo.providers';
+import { DEMO_MODE } from './demo-mode';
 import { demoApiInterceptor, DEMO_CATALOG_LOADER, DemoCatalog } from './demo-api.interceptor';
 import { localToday } from './logic/card-stats';
 
@@ -218,5 +220,33 @@ describe('demoApiInterceptor', () => {
     expect(await status(firstValueFrom(api.getProblem('nope')))).toBe(404);
     expect(await status(firstValueFrom(api.submit('nope', 'x')))).toBe(404);
     expect(await status(firstValueFrom(api.getSolution('nope')))).toBe(404);
+  });
+
+  it('rejects an invalid card kind with 400', async () => {
+    expect(await status(firstValueFrom(api.getCards({ kind: 'Bogus' as never })))).toBe(400);
+  });
+
+  it('maps a catalog load failure to 503', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([demoApiInterceptor])),
+        { provide: DEMO_CATALOG_LOADER, useValue: () => Promise.reject(new Error('boom')) },
+      ],
+    });
+    expect(await status(firstValueFrom(TestBed.inject(ApiService).getProgress()))).toBe(503);
+  });
+
+  it('the real demo providers intercept /api calls and turn on DEMO_MODE', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors(demoInterceptors)),
+        ...demoProviders,
+        { provide: DEMO_CATALOG_LOADER, useValue: () => Promise.resolve(CATALOG) },
+      ],
+    });
+    expect(TestBed.inject(DEMO_MODE)).toBe(true);
+    expect((await firstValueFrom(TestBed.inject(ApiService).getSections())).length).toBe(2);
   });
 });

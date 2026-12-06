@@ -6,7 +6,7 @@ import {
   HttpResponse,
 } from '@angular/common/http';
 import { Injectable, InjectionToken, inject } from '@angular/core';
-import { Observable, from, switchMap, throwError, of } from 'rxjs';
+import { Observable, catchError, from, switchMap, throwError, of } from 'rxjs';
 import {
   CardDto,
   CardKind,
@@ -89,6 +89,7 @@ const NOTICE_IL = 'IL Explorer needs the full Preplume app — not available in 
 
 const GRADES: ReviewGrade[] = ['Again', 'Hard', 'Good', 'Easy'];
 const KINDS: CardKind[] = ['Technical', 'Concept', 'Behavioral'];
+const KIND_ERROR = 'kind must be one of: Technical, Concept, Behavioral.';
 
 interface Reply {
   status: number;
@@ -292,6 +293,7 @@ class DemoApi {
   }
 
   private cards(topicId?: string, sectionId?: string, kind?: string): Reply {
+    if (kind !== undefined && !KINDS.some((k) => eq(k, kind))) return bad(KIND_ERROR);
     const inSection = this.sectionFilter(sectionId);
     if (!inSection) return notFound();
     const out = this.cat.cards
@@ -545,6 +547,11 @@ export const demoApiInterceptor: HttpInterceptorFn = (req, next): Observable<Htt
   const catalog = inject(DemoCatalogService);
   const store = inject(DemoStore);
   return from(catalog.load()).pipe(
+    catchError(() =>
+      throwError(
+        () => new HttpErrorResponse({ status: 503, statusText: 'Service Unavailable', url: req.url, error: { error: 'The demo catalog could not be loaded.' } }),
+      ),
+    ),
     switchMap((cat) => {
       const reply = new DemoApi(req, cat, store).handle();
       if (reply.status >= 400) {
