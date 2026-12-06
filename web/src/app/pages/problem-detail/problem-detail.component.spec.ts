@@ -5,6 +5,7 @@ import { of, throwError } from 'rxjs';
 import { CodeEditorComponent } from '../../shared/code-editor.component';
 import { ApiService } from '../../core/api.service';
 import { ProblemDetail, RunResult } from '../../core/api.models';
+import { DEMO_MODE } from '../../demo/demo-mode';
 import { ProblemDetailComponent, stripLeadingTitle } from './problem-detail.component';
 
 @Component({ selector: 'app-code-editor', template: '<span class="stub">{{ value() }}</span>' })
@@ -30,12 +31,13 @@ const detail = (over: Partial<ProblemDetail> = {}): ProblemDetail => ({
 });
 const result = (over: Partial<RunResult>): RunResult => ({ status: 'Passed', diagnostics: [], tests: [], stdout: '', ...over });
 
-function setup(api: Record<string, unknown>) {
+function setup(api: Record<string, unknown>, demo = false) {
   TestBed.configureTestingModule({
     imports: [ProblemDetailComponent],
     providers: [
       provideRouter([]),
       { provide: ApiService, useValue: api },
+      { provide: DEMO_MODE, useValue: demo },
       { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'two-sum' })) } },
     ],
   }).overrideComponent(ProblemDetailComponent, {
@@ -148,6 +150,36 @@ describe('ProblemDetailComponent', () => {
     q(f, 'button.reveal').click();
     await settle(f);
     expect(q(f, '.solution .stub').textContent).toBe('SOLUTION');
+  });
+
+  it('demo mode: Crashed notice shows as neutral info, without badge or Reveal solution', async () => {
+    const notice = "The code judge runs only in the full Preplume app.";
+    const f = setup({ getProblem: () => of(detail()), submit: () => of(result({ status: 'Crashed', stdout: notice })) }, true);
+    await settle(f);
+    q(f, 'button.submit').click();
+    await settle(f);
+    expect(q(f, '.demo-notice').textContent).toContain(notice);
+    expect(q(f, '.results app-badge')).toBeNull();
+    expect(q(f, 'button.reveal')).toBeNull();
+  });
+
+  it('demo mode: hides Reveal solution for other results too', async () => {
+    const f = setup({ getProblem: () => of(detail()), submit: () => of(result({ status: 'Failed' })) }, true);
+    await settle(f);
+    q(f, 'button.submit').click();
+    await settle(f);
+    expect(q(f, '.results app-badge')).not.toBeNull();
+    expect(q(f, 'button.reveal')).toBeNull();
+  });
+
+  it('real app: Crashed keeps the badge and Reveal solution', async () => {
+    const f = setup({ getProblem: () => of(detail()), submit: () => of(result({ status: 'Crashed', stdout: 'boom' })) });
+    await settle(f);
+    q(f, 'button.submit').click();
+    await settle(f);
+    expect(q(f, '.demo-notice')).toBeNull();
+    expect(q(f, '.results app-badge').textContent).toContain('Crashed');
+    expect(q(f, 'button.reveal')).not.toBeNull();
   });
 
   it('reset to starter clears draft after confirm', async () => {

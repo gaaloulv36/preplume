@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { Difficulty, ProblemDetail, RunResult, RunStatus } from '../../core/api.models';
+import { DEMO_MODE } from '../../demo/demo-mode';
 import { CodeEditorComponent } from '../../shared/code-editor.component';
 import { MarkdownPipe } from '../../shared/markdown.pipe';
 import { BadgeComponent, BadgeTone } from '../../shared/ui/badge.component';
@@ -72,6 +73,12 @@ Expected: {{ stringify(t.expected) }}</pre>
           </div>
           @if (submitError()) { <p class="error" role="alert">Submit failed. Please try again.</p> }
           @if (result(); as r) {
+            @if (demo && r.status === 'Crashed') {
+              <div class="results card demo-notice" role="status">
+                <app-icon name="info" [size]="16" />
+                <p>{{ r.stdout }}</p>
+              </div>
+            } @else {
             <div class="results card">
               <app-badge [tone]="statusTone(r.status)">{{ r.status }}</app-badge>
               @if (r.diagnostics.length) {
@@ -97,10 +104,11 @@ Expected: {{ stringify(t.expected) }}</pre>
                 </ul>
               }
               @if (r.stdout) { <pre class="stdout">{{ r.stdout }}</pre> }
-              @if (solution() === null) {
+              @if (solution() === null && !demo) {
                 <button class="btn btn-secondary btn-sm reveal" (click)="reveal()">Reveal solution</button>
               }
             </div>
+            }
           }
           @if (solution() !== null) {
             <div class="solution">
@@ -125,6 +133,8 @@ Expected: {{ stringify(t.expected) }}</pre>
     .spinner { display: inline-block; width: 0.9em; height: 0.9em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: -0.1em; }
     @keyframes spin { to { transform: rotate(360deg); } }
     .results { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding: var(--space-4); }
+    .demo-notice { flex-direction: row; align-items: center; color: var(--text-muted); }
+    .demo-notice p { margin: 0; }
     .results pre { align-self: stretch; }
     ul { list-style: none; padding: 0; margin: 0; }
     .test { padding: var(--space-1) 0; }
@@ -138,6 +148,7 @@ Expected: {{ stringify(t.expected) }}</pre>
 export class ProblemDetailComponent implements OnDestroy {
   private readonly api = inject(ApiService);
   private readonly route = inject(ActivatedRoute);
+  protected readonly demo = inject(DEMO_MODE);
 
   protected readonly problem = signal<ProblemDetail | null>(null);
   protected readonly loading = signal(true);

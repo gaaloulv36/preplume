@@ -66,6 +66,7 @@ export class DashboardComponent {
   // ---- KPI tiles ----
   private readonly allSections = computed(() => this.progress()?.sections ?? []);
   protected readonly technicalSections = computed(() => this.allSections().filter(s => s.id !== SOFT));
+  protected readonly softHasCards = computed(() => this.allSections().some(s => s.id === SOFT && s.stats.cards > 0));
   protected readonly dueToday = computed(() => this.allSections().reduce((n, s) => n + s.stats.dueToday, 0));
   protected readonly mastered = computed(() => this.technicalSections().reduce((n, s) => n + s.stats.mastered, 0));
   protected readonly technicalCards = computed(() => this.technicalSections().reduce((n, s) => n + s.stats.cards, 0));

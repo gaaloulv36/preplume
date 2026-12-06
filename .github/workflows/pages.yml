@@ -24,6 +24,8 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: web/package-lock.json
+      - name: Test scripts
+        run: node --test scripts/*.test.mjs
       - name: Build demo catalog
         run: node scripts/build-demo-data.mjs content web/demo-data/catalog.json
       - name: Build demo app

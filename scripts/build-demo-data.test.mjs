@@ -80,3 +80,12 @@ test('fails closed when a test case has no boolean hidden flag', () => {
   assert.throws(() => execFileSync('node', [script, root, out], { stdio: 'pipe' }), /two-sum/);
   assert.ok(!existsSync(out));
 });
+
+test('sorts lessons by order then ordinal id', () => {
+  const { root, out } = fixture();
+  const mk = (id, order) => ({ id, title: id, summary: 's', minutes: 1, order, relatedTopicIds: [] });
+  writeFileSync(join(root, 'soft-skills/lessons.json'), JSON.stringify([mk('b', 2), mk('a', 2), mk('Z', 2), mk('z', 1)]));
+  for (const id of ['a', 'b', 'Z', 'z']) writeFileSync(join(root, 'soft-skills', id + '.md'), id);
+  execFileSync('node', [script, root, out]);
+  assert.deepEqual(JSON.parse(readFileSync(out, 'utf8')).lessons.map((l) => l.id), ['z', 'Z', 'a', 'b']);
+});

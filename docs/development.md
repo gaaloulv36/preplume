@@ -50,7 +50,7 @@ Then open http://localhost:5080.
 
 - The image runs as a non-root user, bundles `content/`, and keeps the SQLite database in the `/app/data` volume.
 - On Linux the host `./data` directory must be writable by the container user (APP_UID 1654): run `sudo chown 1654 ./data`, or use a named volume (`-v preplume-data:/app/data`).
-- "Today" and the streak use the local day. Containers run in UTC unless you set a time zone, e.g. `-e TZ=Africa/Tunis`.
+- "Today" and the streak use the local day. Containers run in UTC unless you set a time zone, e.g. `-e TZ=Europe/Berlin`.
 
 ## Tests
 

@@ -120,6 +120,21 @@ describe('DashboardComponent', () => {
     expect(text(el.querySelector('.streak'))).toContain('6-day streak');
   });
 
+  it('mentions behavioral in the Due today hint only when the soft section has cards', () => {
+    const withSoft = setup();
+    expect(text(withSoft.querySelector('app-stat-tile'))).toContain('behavioral included');
+    TestBed.resetTestingModule();
+    const noSoft = setup({
+      getProgress: () => of(progress({ sections: [section('dotnet', { dueToday: 2 }), section('soft', { cards: 0, dueToday: 0 })] })),
+    });
+    const hint = text(noSoft.querySelector('app-stat-tile'));
+    expect(hint).toContain('cards waiting for review');
+    expect(hint).not.toContain('behavioral');
+    TestBed.resetTestingModule();
+    const noSection = setup({ getProgress: () => of(progress({ sections: [section('dotnet', { dueToday: 2 })] })) });
+    expect(text(noSection.querySelector('app-stat-tile'))).not.toContain('behavioral');
+  });
+
   it('shows the four KPI tiles with the right values', () => {
     const el = setup();
     const tileEls = Array.from(el.querySelectorAll('app-stat-tile'));

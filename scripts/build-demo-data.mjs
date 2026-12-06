@@ -48,6 +48,9 @@ export function buildCatalog(root) {
     }
   }
 
+  // Match ContentCatalog: order, then ordinal id.
+  lessons.sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+
   const problems = [];
   const probDir = join(root, 'problems');
   if (existsSync(probDir)) {

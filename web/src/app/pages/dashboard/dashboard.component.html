@@ -30,7 +30,7 @@
 } @else if (!failed()) {
   <div class="tiles">
     <app-stat-tile label="Due today" [value]="dueToday()" icon="calendar-check" [tone]="dueToday() > 0 ? 'warn' : 'good'"
-      [hint]="dueToday() > 0 ? 'cards waiting for review, behavioral included' : 'nothing due, nice'" />
+      [hint]="dueToday() > 0 ? softHasCards() ? 'cards waiting for review, behavioral included' : 'cards waiting for review' : 'nothing due, nice'" />
     <app-stat-tile label="Cards mastered" [value]="mastered() + ' / ' + technicalCards()" icon="brain-circuit" tone="accent"
       hint="technical sections" />
     <app-stat-tile label="Problems solved" [value]="problemsSolved() + ' / ' + problemsTotal()" icon="code-xml" tone="good"
