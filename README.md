@@ -57,7 +57,7 @@ Open **http://localhost:4200**.
 
 ## Before you rehearse
 
-Behavioral answers in `content/cards/behavioral.json` and the soft-skills lessons contain `[FILL IN]`, `[CONFIRM]` and `[TEMPLATE]` markers. Replace them with your own real experience — the app never invents your stories.
+Behavioral STAR answers are private and optional: `content/cards/behavioral.json` is gitignored and local-only, so it is not part of the public repository. If you create it (see [docs/content-guide.md](docs/content-guide.md)), the app picks it up; if not, everything else still works. That file and the soft-skills lessons contain `[FILL IN]`, `[CONFIRM]` and `[TEMPLATE]` markers. Replace them with your own real experience — the app never invents your stories.
 
 ## Project status
 

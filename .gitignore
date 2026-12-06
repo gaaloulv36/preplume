@@ -9,3 +9,6 @@ web/dist/
 .vs/
 
 src/InterviewPrep.Api/wwwroot/
+
+# Private, local-only behavioral stories
+content/cards/behavioral.json

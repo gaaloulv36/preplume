@@ -76,9 +76,15 @@ public class ContentTests
             Assert.That(Catalog.Value.TopicsInSection(section.Id), Is.Not.Empty, section.Id);
     }
 
+    private static bool BehavioralFileExists() =>
+        File.Exists(Path.Combine(Root.Value, "cards", "behavioral.json"));
+
     [TestCaseSource(nameof(CvTopics))]
     public void EveryCvTopic_HasAtLeast6Cards(Topic topic)
     {
+        // behavioral.json is private and optional: exempt that topic when the file is absent.
+        if (topic.Id == "behavioral" && !BehavioralFileExists())
+            Assert.Ignore("content/cards/behavioral.json is not present (private, local-only).");
         var count = Catalog.Value.Cards.Count(c => c.TopicId == topic.Id);
         Assert.That(count, Is.GreaterThanOrEqualTo(6), $"topic '{topic.Id}' has {count} cards");
     }
@@ -92,7 +98,45 @@ public class ContentTests
     [Test]
     public void Behavioral_AtLeast15()
     {
+        Assume.That(BehavioralFileExists(), "content/cards/behavioral.json is private and optional.");
         Assert.That(Catalog.Value.Cards.Count(c => c.Kind == CardKind.Behavioral), Is.GreaterThanOrEqualTo(15));
+    }
+
+    [Test]
+    public void ContentWithoutBehavioralFile_StillValid()
+    {
+        var temp = Path.Combine(Path.GetTempPath(), "preplume-content-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            CopyDirectory(Root.Value, temp);
+            File.Delete(Path.Combine(temp, "cards", "behavioral.json"));
+
+            var catalog = ContentLoader.Load(temp);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(catalog.Cards.Count(c => c.Kind == CardKind.Behavioral), Is.Zero);
+                Assert.That(catalog.Cards, Has.Count.GreaterThanOrEqualTo(130));
+                foreach (var topic in catalog.Topics.Where(t => t.ProfileWeight >= 1 && t.Id != "behavioral"))
+                {
+                    var count = catalog.Cards.Count(c => c.TopicId == topic.Id);
+                    Assert.That(count, Is.GreaterThanOrEqualTo(6), $"topic '{topic.Id}' has {count} cards");
+                }
+            });
+        }
+        finally
+        {
+            if (Directory.Exists(temp)) Directory.Delete(temp, recursive: true);
+        }
+    }
+
+    private static void CopyDirectory(string source, string target)
+    {
+        Directory.CreateDirectory(target);
+        foreach (var file in Directory.GetFiles(source))
+            File.Copy(file, Path.Combine(target, Path.GetFileName(file)));
+        foreach (var dir in Directory.GetDirectories(source))
+            CopyDirectory(dir, Path.Combine(target, Path.GetFileName(dir)));
     }
 
     [Test]

@@ -37,6 +37,7 @@ One file per topic, each an array of `{ id, kind, question, answerMarkdown, diff
 - `kind`: `Concept`, `Technical` or `Behavioral`. `difficulty`: `Easy`, `Medium` or `Hard`.
 - Card ids are unique across all files (convention: `<topic-prefix>-NN`).
 - Answers are markdown, ideally 80–250 words, with a short code snippet where it helps.
+- `cards/behavioral.json` is private and optional: it is listed in `.gitignore`, never committed or bundled, and the app and tests work with or without it. Create it locally for your own STAR stories.
 - Behavioral answers must only claim things that are true for you. Anything you still need to personalise goes in a `[FILL IN: …]` or `[CONFIRM: …]` marker.
 
 ## Soft-skills lessons
