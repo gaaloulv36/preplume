@@ -30,6 +30,35 @@ public class ContentTests
         Catalog.Value.Topics.Where(t => t.ProfileWeight >= 1).Select(t => new TestCaseData(t).SetArgDisplayNames(t.Id));
 
     [Test]
+    public void Ranks_AreExactlyTheSpecLadder()
+    {
+        (string Id, string Name, string Title, int Min, string Icon)[] spec =
+        [
+            ("mortal", "Mortal", "Every legend starts here", 0, "user"),
+            ("hero", "Hero", "Called to the quest", 150, "shield"),
+            ("demigod", "Demigod", "Blood of the gods", 400, "swords"),
+            ("hermes", "Hermes", "Messenger of swift minds", 800, "feather"),
+            ("hephaestus", "Hephaestus", "Forger of solutions", 1400, "hammer"),
+            ("apollo", "Apollo", "Bringer of clarity", 2200, "sun"),
+            ("artemis", "Artemis", "Hunter of patterns", 3300, "crosshair"),
+            ("poseidon", "Poseidon", "Master of the depths", 4700, "waves"),
+            ("athena", "Athena", "Goddess of wisdom", 6500, "brain"),
+            ("zeus", "Zeus", "King of Olympus", 9000, "zap"),
+        ];
+        var ranks = Catalog.Value.Ranks;
+        Assert.That(ranks, Has.Count.EqualTo(spec.Length));
+        for (var i = 0; i < spec.Length; i++)
+        {
+            Assert.That(ranks[i].Id, Is.EqualTo(spec[i].Id));
+            Assert.That(ranks[i].Name, Is.EqualTo(spec[i].Name));
+            Assert.That(ranks[i].Title, Is.EqualTo(spec[i].Title));
+            Assert.That(ranks[i].MinXp, Is.EqualTo(spec[i].Min));
+            Assert.That(ranks[i].Icon, Is.EqualTo(spec[i].Icon));
+            Assert.That(ranks[i].Lore, Is.Not.Empty);
+        }
+    }
+
+    [Test]
     public void Lessons_AtLeast12()
     {
         Assert.That(Catalog.Value.Lessons.Count, Is.GreaterThanOrEqualTo(12));

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using InterviewPrep.Core.Content;
+using InterviewPrep.Core.Rewards;
 
 namespace InterviewPrep.Infrastructure.Content;
 
@@ -33,6 +34,8 @@ public static class ContentLoader
     private sealed record LessonDto(
         string? Id, string? Title, string? Summary, int? Minutes, int? Order, string[]? RelatedTopicIds);
 
+    private sealed record RankDto(string? Id, string? Name, string? Title, int? MinXp, string? Icon, string? Lore);
+
     public static ContentCatalog Load(string contentRoot)
     {
         if (!Directory.Exists(contentRoot))
@@ -43,7 +46,8 @@ public static class ContentLoader
         var cards = LoadCards(Path.Combine(contentRoot, "cards"), topics);
         var problems = LoadProblems(Path.Combine(contentRoot, "problems"));
         var lessons = LoadLessons(Path.Combine(contentRoot, "soft-skills"), topics);
-        return new ContentCatalog(sections, topics, cards, problems, lessons);
+        var ranks = LoadRanks(Path.Combine(contentRoot, "ranks.json"));
+        return new ContentCatalog(sections, topics, cards, problems, lessons, ranks);
     }
 
     private static List<Section> LoadSections(string path)
@@ -61,6 +65,30 @@ public static class ContentLoader
             sections.Add(new Section(s.Id, s.Name, s.Icon, s.Description));
         }
         return sections;
+    }
+
+    private static List<Rank> LoadRanks(string path)
+    {
+        var raw = ReadJson<RankDto[]>(path);
+        if (raw.Length == 0) throw new ContentValidationException(path, "at least one rank is required");
+        var ranks = new List<Rank>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var r in raw)
+        {
+            if (string.IsNullOrWhiteSpace(r?.Id)) throw new ContentValidationException(path, "rank missing id");
+            if (string.IsNullOrWhiteSpace(r.Name)) throw new ContentValidationException(path, $"rank '{r.Id}' missing name");
+            if (string.IsNullOrWhiteSpace(r.Title)) throw new ContentValidationException(path, $"rank '{r.Id}' missing title");
+            if (r.MinXp is not { } minXp) throw new ContentValidationException(path, $"rank '{r.Id}' missing minXp");
+            if (string.IsNullOrWhiteSpace(r.Icon)) throw new ContentValidationException(path, $"rank '{r.Id}' missing icon");
+            if (string.IsNullOrWhiteSpace(r.Lore)) throw new ContentValidationException(path, $"rank '{r.Id}' missing lore");
+            if (!seen.Add(r.Id)) throw new ContentValidationException(path, $"duplicate id '{r.Id}'");
+            if (ranks.Count == 0 && minXp != 0)
+                throw new ContentValidationException(path, $"first rank '{r.Id}' must have minXp 0");
+            if (ranks.Count > 0 && minXp <= ranks[^1].MinXp)
+                throw new ContentValidationException(path, $"rank '{r.Id}' minXp must be strictly increasing");
+            ranks.Add(new Rank(r.Id, r.Name, r.Title, minXp, r.Icon, r.Lore));
+        }
+        return ranks;
     }
 
     private static List<Topic> LoadTopics(string path, List<Section> sections)

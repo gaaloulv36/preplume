@@ -1,3 +1,5 @@
+using InterviewPrep.Core.Rewards;
+
 namespace InterviewPrep.Core.Content;
 
 public sealed class ContentCatalog(
@@ -5,7 +7,8 @@ public sealed class ContentCatalog(
     IReadOnlyList<Topic> topics,
     IReadOnlyList<QuestionCard> cards,
     IReadOnlyList<CodingProblem> problems,
-    IReadOnlyList<Lesson> lessons)
+    IReadOnlyList<Lesson> lessons,
+    IReadOnlyList<Rank> ranks)
 {
     private readonly Dictionary<string, Section> _sections = Index(sections, s => s.Id);
     private readonly Dictionary<string, Topic> _topics = Index(topics, t => t.Id);
@@ -20,6 +23,8 @@ public sealed class ContentCatalog(
     public IReadOnlyList<CodingProblem> Problems { get; } = problems;
 
     public IReadOnlyList<Lesson> Lessons { get; } = lessons.OrderBy(l => l.Order).ThenBy(l => l.Id, StringComparer.Ordinal).ToList();
+
+    public IReadOnlyList<Rank> Ranks { get; } = ranks.OrderBy(r => r.MinXp).ToList();
 
     public Lesson? FindLesson(string id) => _lessons.GetValueOrDefault(id);
     public Section? FindSection(string id) => _sections.GetValueOrDefault(id);

@@ -68,6 +68,59 @@ public class ContentLoaderTests
     }
 
     [Test]
+    public void Load_ValidFixture_LoadsRanksOrdered()
+    {
+        var catalog = ContentLoader.Load(Fixture);
+        Assert.That(catalog.Ranks, Has.Count.EqualTo(10));
+        Assert.That(catalog.Ranks.Select(r => r.MinXp), Is.Ordered);
+    }
+
+    private static string RanksJson(params (string Id, int Min)[] r) =>
+        "[" + string.Join(",", r.Select(x =>
+            $$"""{ "id": "{{x.Id}}", "name": "n", "title": "t", "minXp": {{x.Min}}, "icon": "user", "lore": "l" }""")) + "]";
+
+    [Test]
+    public void Load_RanksNotIncreasing_Throws()
+    {
+        File.WriteAllText(Path.Combine(_temp, "ranks.json"), RanksJson(("a", 0), ("b", 100), ("c", 100)));
+        var ex = Assert.Throws<ContentValidationException>(() => ContentLoader.Load(_temp))!;
+        Assert.That(ex.FilePath, Does.EndWith("ranks.json"));
+        Assert.That(ex.Reason, Does.Contain("increasing"));
+    }
+
+    [Test]
+    public void Load_FirstRankNotZero_Throws()
+    {
+        File.WriteAllText(Path.Combine(_temp, "ranks.json"), RanksJson(("a", 10), ("b", 100)));
+        var ex = Assert.Throws<ContentValidationException>(() => ContentLoader.Load(_temp))!;
+        Assert.That(ex.Reason, Does.Contain("minXp 0"));
+    }
+
+    [Test]
+    public void Load_DuplicateRankId_Throws()
+    {
+        File.WriteAllText(Path.Combine(_temp, "ranks.json"), RanksJson(("a", 0), ("a", 100)));
+        var ex = Assert.Throws<ContentValidationException>(() => ContentLoader.Load(_temp))!;
+        Assert.That(ex.Reason, Does.Contain("duplicate id"));
+    }
+
+    [Test]
+    public void Load_EmptyRanks_Throws()
+    {
+        File.WriteAllText(Path.Combine(_temp, "ranks.json"), "[]");
+        Assert.Throws<ContentValidationException>(() => ContentLoader.Load(_temp));
+    }
+
+    [Test]
+    public void Load_RankMissingLore_Throws()
+    {
+        File.WriteAllText(Path.Combine(_temp, "ranks.json"),
+            """[ { "id": "a", "name": "n", "title": "t", "minXp": 0, "icon": "user" } ]""");
+        var ex = Assert.Throws<ContentValidationException>(() => ContentLoader.Load(_temp))!;
+        Assert.That(ex.Reason, Does.Contain("lore"));
+    }
+
+    [Test]
     public void Load_CardFileForUnknownTopic_Throws()
     {
         File.WriteAllText(Path.Combine(_temp, "cards", "nope.json"), "[]");

@@ -1,0 +1,22 @@
+[
+  { "id": "mortal", "name": "Mortal", "title": "Every legend starts here", "minXp": 0, "icon": "user",
+    "lore": "Before the songs were sung, there was only a curious soul and a blank page. Open your first card and the story begins." },
+  { "id": "hero", "name": "Hero", "title": "Called to the quest", "minXp": 150, "icon": "shield",
+    "lore": "You have answered the call and survived your first trials. Now every problem you meet is another monster worth facing." },
+  { "id": "demigod", "name": "Demigod", "title": "Blood of the gods", "minXp": 400, "icon": "swords",
+    "lore": "Something divine stirs in your habits: fundamentals that once felt foreign now come as naturally as breathing. The mortals begin to notice." },
+  { "id": "hermes", "name": "Hermes", "title": "Messenger of swift minds", "minXp": 800, "icon": "feather",
+    "lore": "On winged sandals you cross from question to answer before the interviewer finishes speaking. Speed comes from practice, not luck." },
+  { "id": "hephaestus", "name": "Hephaestus", "title": "Forger of solutions", "minXp": 1400, "icon": "hammer",
+    "lore": "At the anvil of practice you hammer rough ideas into clean, working code. Every solved problem is another tool for your forge." },
+  { "id": "apollo", "name": "Apollo", "title": "Bringer of clarity", "minXp": 2200, "icon": "sun",
+    "lore": "Your explanations arrive like sunrise, lighting up tangled designs until everyone can see the shape of them. Clarity is your gift." },
+  { "id": "artemis", "name": "Artemis", "title": "Hunter of patterns", "minXp": 3300, "icon": "crosshair",
+    "lore": "You track the hidden pattern behind every problem and strike without wasted motion. Few edge cases escape your arrow." },
+  { "id": "poseidon", "name": "Poseidon", "title": "Master of the depths", "minXp": 4700, "icon": "waves",
+    "lore": "You dive beneath the abstractions to the runtime, the memory and the wire, where lesser candidates fear to swim. The depths obey you." },
+  { "id": "athena", "name": "Athena", "title": "Goddess of wisdom", "minXp": 6500, "icon": "brain",
+    "lore": "You weigh trade-offs with a strategist's calm and know when the clever answer is the wrong one. Wisdom, not trivia, wins the interview." },
+  { "id": "zeus", "name": "Zeus", "title": "King of Olympus", "minXp": 9000, "icon": "zap",
+    "lore": "Thunder answers your call and every interview round bows to your preparation. Yet Olympus has no ceiling, so keep earning your stars." }
+]
