@@ -1,5 +1,7 @@
 using System.Text.Json;
+using InterviewPrep.Api.Rewards;
 using InterviewPrep.Api.Stats;
+using InterviewPrep.Core.Rewards;
 using InterviewPrep.Core.Content;
 using InterviewPrep.Core.Review;
 using InterviewPrep.Infrastructure.Data;
@@ -18,6 +20,9 @@ public record CardDto(
     DateOnly? DueDate);
 
 public record ReviewRequest(JsonElement? Grade);
+
+public record ReviewResponse(
+    string CardId, double EaseFactor, int Repetitions, int IntervalDays, DateOnly DueDate, RewardDto? Reward);
 
 public static class CardEndpoints
 {
@@ -54,7 +59,7 @@ public static class CardEndpoints
             return Results.Ok(due);
         });
 
-        app.MapPost("/api/cards/{id}/review", async (string id, ReviewRequest? request, ContentCatalog catalog, AppDbContext db, TimeProvider time) =>
+        app.MapPost("/api/cards/{id}/review", async (string id, ReviewRequest? request, ContentCatalog catalog, AppDbContext db, TimeProvider time, XpService xp, CancellationToken ct) =>
         {
             var card = catalog.FindCard(id);
             if (card is null) return Results.NotFound();
@@ -63,11 +68,12 @@ public static class CardEndpoints
 
             var now = time.GetUtcNow().UtcDateTime;
             var today = CardStats.Today(time);
-            var entity = await db.ReviewStates.FindAsync(card.Id);
+            var entity = await db.ReviewStates.FindAsync([card.Id], ct);
             var current = entity is null
                 ? ReviewState.New(card.Id, today)
                 : new ReviewState(entity.CardId, entity.EaseFactor, entity.Repetitions, entity.IntervalDays, entity.DueDate);
             var next = Sm2.Apply(current, grade, today);
+            var wasMastered = entity is not null && entity.IntervalDays >= 6;
 
             if (entity is null)
             {
@@ -79,8 +85,21 @@ public static class CardEndpoints
             entity.IntervalDays = next.IntervalDays;
             entity.DueDate = next.DueDate;
             entity.LastReviewedUtc = now;
-            await db.SaveChangesAsync();
-            return Results.Ok(next);
+            await db.SaveChangesAsync(ct);
+
+            var awards = new List<(string Key, int Xp, string Kind, string? SourceId)>();
+            if (grade != ReviewGrade.Again)
+            {
+                var review = XpRules.Review(card.Id, grade.ToString(), today);
+                awards.Add((review.Key, review.Xp, review.Kind, card.Id));
+            }
+            if (!wasMastered && next.IntervalDays >= 6)
+            {
+                var mastered = XpRules.Mastered(card.Id);
+                awards.Add((mastered.Key, mastered.Xp, mastered.Kind, card.Id));
+            }
+            var reward = await xp.AwardAsync(awards, ct);
+            return Results.Ok(new ReviewResponse(next.CardId, next.EaseFactor, next.Repetitions, next.IntervalDays, next.DueDate, reward));
         });
 
         return app;

@@ -18,5 +18,17 @@ public static class DatabaseBootstrap
                 "CompletedUtc" TEXT NOT NULL
             )
             """);
+        db.Database.ExecuteSqlRaw(
+            """
+            CREATE TABLE IF NOT EXISTS "XpEvents" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_XpEvents" PRIMARY KEY AUTOINCREMENT,
+                "Key" TEXT NOT NULL,
+                "Kind" TEXT NOT NULL,
+                "SourceId" TEXT NULL,
+                "Xp" INTEGER NOT NULL,
+                "OccurredUtc" TEXT NOT NULL
+            )
+            """);
+        db.Database.ExecuteSqlRaw("CREATE UNIQUE INDEX IF NOT EXISTS \"IX_XpEvents_Key\" ON \"XpEvents\" (\"Key\")");
     }
 }

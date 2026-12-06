@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using InterviewPrep.Api.Endpoints;
+using InterviewPrep.Api.Rewards;
 using InterviewPrep.Core.Content;
 using InterviewPrep.Core.Matching;
 using InterviewPrep.Infrastructure.Content;
@@ -33,6 +34,7 @@ builder.Services.AddSingleton(sp =>
 builder.Services.AddSingleton(sp => new JobMatcher(sp.GetRequiredService<ContentCatalog>().Topics));
 
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<XpService>();
 builder.Services.AddSingleton<ICodeExecutionService, ProcessCodeExecutionService>();
 
 builder.Services.AddDbContext<AppDbContext>((sp, o) =>
@@ -55,7 +57,13 @@ var app = builder.Build();
 _ = app.Services.GetRequiredService<ContentCatalog>();
 
 using (var scope = app.Services.CreateScope())
-    DatabaseBootstrap.EnsureSchema(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    // Keep one connection open so a private ":memory:" database survives between schema setup and backfill.
+    await db.Database.OpenConnectionAsync();
+    DatabaseBootstrap.EnsureSchema(db);
+    await scope.ServiceProvider.GetRequiredService<XpService>().BackfillAsync(CancellationToken.None);
+}
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
@@ -69,6 +77,7 @@ app.MapSectionEndpoints();
 app.MapLessonEndpoints();
 app.MapSessionEndpoints();
 app.MapProgressEndpoints();
+app.MapRewardEndpoints();
 app.MapIlEndpoints();
 
 // Unknown API routes must 404 (never fall through to the SPA); everything else is a client route.

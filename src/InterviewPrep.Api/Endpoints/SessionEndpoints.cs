@@ -1,4 +1,6 @@
+using InterviewPrep.Api.Rewards;
 using InterviewPrep.Core.Content;
+using InterviewPrep.Core.Rewards;
 using InterviewPrep.Core.Matching;
 using InterviewPrep.Core.Sessions;
 using InterviewPrep.Infrastructure.Data;
@@ -15,7 +17,7 @@ public record SessionCreatedDto(Guid Id, DateTime StartedUtc, DateTime EndsUtc, 
 
 public record AnswerRequest(string? CardId, string? AnswerText, int? SelfScore);
 
-public record AnswerResponse(string AnswerMarkdown);
+public record AnswerResponse(string AnswerMarkdown, RewardDto? Reward);
 
 public record SessionSummaryDto(
     Guid Id, DateTime StartedUtc, DateTime EndsUtc, int QuestionCount, int AnsweredCount, double? AverageScore);
@@ -69,7 +71,7 @@ public static class SessionEndpoints
         });
 
         app.MapPost("/api/sessions/{id:guid}/answers", async (Guid id, AnswerRequest? request, ContentCatalog catalog,
-            AppDbContext db, TimeProvider time, CancellationToken ct) =>
+            AppDbContext db, TimeProvider time, XpService xp, CancellationToken ct) =>
         {
             var session = await db.Sessions.Include(s => s.Questions).Include(s => s.Answers)
                 .FirstOrDefaultAsync(s => s.Id == id, ct);
@@ -106,7 +108,18 @@ public static class SessionEndpoints
             {
                 return Results.Conflict(new { error = "This question was already answered." });
             }
-            return Results.Ok(new AnswerResponse(card.AnswerMarkdown));
+
+            var awards = new List<(string Key, int Xp, string Kind, string? SourceId)>();
+            var answer = XpRules.Answer(session.Id, card.Id);
+            awards.Add((answer.Key, answer.Xp, answer.Kind, card.Id));
+            var answered = await db.SessionAnswers.CountAsync(a => a.SessionId == session.Id, ct);
+            if (answered >= session.Questions.Count)
+            {
+                var done = XpRules.SessionDone(session.Id);
+                awards.Add((done.Key, done.Xp, done.Kind, session.Id.ToString("D")));
+            }
+            var reward = await xp.AwardAsync(awards, ct);
+            return Results.Ok(new AnswerResponse(card.AnswerMarkdown, reward));
         });
 
         app.MapGet("/api/sessions", async (AppDbContext db, CancellationToken ct) =>

@@ -58,9 +58,9 @@ public class LessonEndpointsTests
         await using var factory = new ApiFactory();
         using var client = factory.CreateClient();
 
-        Assert.That((await client.PostAsync("/api/soft-skills/lessons/first-lesson/complete", null)).StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+        Assert.That((await client.PostAsync("/api/soft-skills/lessons/first-lesson/complete", null)).StatusCode, Is.EqualTo(HttpStatusCode.OK));
         factory.Time.Advance(TimeSpan.FromDays(3));
-        Assert.That((await client.PostAsync("/api/soft-skills/lessons/first-lesson/complete", null)).StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+        Assert.That((await client.PostAsync("/api/soft-skills/lessons/first-lesson/complete", null)).StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
         var p = await Progress(client);
         Assert.That(p.GetProperty("lessons").GetProperty("completed").GetInt32(), Is.EqualTo(1));

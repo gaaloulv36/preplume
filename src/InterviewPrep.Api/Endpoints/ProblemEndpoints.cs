@@ -1,6 +1,8 @@
 using System.Text.Json;
+using InterviewPrep.Api.Rewards;
 using InterviewPrep.Core.Content;
 using InterviewPrep.Core.Execution;
+using InterviewPrep.Core.Rewards;
 using InterviewPrep.Infrastructure.Data;
 using InterviewPrep.Infrastructure.Execution;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +22,9 @@ public record ProblemDetail(
 public record SubmitRequest(string? Code);
 
 public record SolutionResponse(string Code);
+
+public record SubmitResponse(
+    RunStatus Status, CompileDiagnostic[] Diagnostics, TestOutcome[] Tests, string Stdout, RewardDto? Reward);
 
 public static class ProblemEndpoints
 {
@@ -64,7 +69,7 @@ public static class ProblemEndpoints
 
         app.MapPost("/api/problems/{id}/submit", async (
             string id, SubmitRequest? body, ContentCatalog catalog, AppDbContext db,
-            ICodeExecutionService executor, TimeProvider time, CancellationToken ct) =>
+            ICodeExecutionService executor, TimeProvider time, XpService xp, CancellationToken ct) =>
         {
             var p = catalog.FindProblem(id);
             if (p is null) return Results.NotFound();
@@ -89,7 +94,14 @@ public static class ProblemEndpoints
                     .Select(t => t.Hidden ? t with { ActualJson = null, ExpectedJson = null } : t)
                     .ToArray(),
             };
-            return Results.Ok(sanitized);
+
+            RewardDto? reward = null;
+            if (result.Status == RunStatus.Passed)
+            {
+                var solved = XpRules.Solved(p.Id, p.Difficulty);
+                reward = await xp.AwardAsync([(solved.Key, solved.Xp, solved.Kind, p.Id)], ct);
+            }
+            return Results.Ok(new SubmitResponse(sanitized.Status, sanitized.Diagnostics, sanitized.Tests, sanitized.Stdout, reward));
         });
 
         app.MapGet("/api/problems/{id}/solution", (string id, ContentCatalog catalog) =>

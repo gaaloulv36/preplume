@@ -1,4 +1,6 @@
+using InterviewPrep.Api.Rewards;
 using InterviewPrep.Core.Content;
+using InterviewPrep.Core.Rewards;
 using InterviewPrep.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,6 +12,8 @@ public record LessonSummaryDto(
 public record LessonDetailDto(
     string Id, string Title, string Summary, int Minutes, int Order, string[] RelatedTopicIds, bool Completed,
     string Markdown, string? PrevId, string? NextId);
+
+public record LessonCompleteResponse(RewardDto? Reward);
 
 public static class LessonEndpoints
 {
@@ -33,7 +37,7 @@ public static class LessonEndpoints
                 lesson.RelatedTopicIds, done.Contains(lesson.Id), lesson.Markdown, prev, next));
         });
 
-        app.MapPost("/api/soft-skills/lessons/{id}/complete", async (string id, ContentCatalog catalog, AppDbContext db, TimeProvider time, CancellationToken ct) =>
+        app.MapPost("/api/soft-skills/lessons/{id}/complete", async (string id, ContentCatalog catalog, AppDbContext db, TimeProvider time, XpService xp, CancellationToken ct) =>
         {
             var lesson = catalog.FindLesson(id);
             if (lesson is null) return Results.NotFound();
@@ -42,7 +46,10 @@ public static class LessonEndpoints
                 db.LessonProgress.Add(new LessonProgress { LessonId = lesson.Id, CompletedUtc = time.GetUtcNow().UtcDateTime });
                 await db.SaveChangesAsync(ct);
             }
-            return Results.NoContent();
+            // The ledger key makes this pay once ever: re-completing or undoing never repays or refunds.
+            var rule = XpRules.Lesson(lesson.Id);
+            var reward = await xp.AwardAsync([(rule.Key, rule.Xp, rule.Kind, lesson.Id)], ct);
+            return Results.Ok(new LessonCompleteResponse(reward));
         });
 
         app.MapDelete("/api/soft-skills/lessons/{id}/complete", async (string id, ContentCatalog catalog, AppDbContext db, CancellationToken ct) =>

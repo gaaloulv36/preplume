@@ -9,6 +9,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<LessonProgress> LessonProgress => Set<LessonProgress>();
 
+    public DbSet<XpEvent> XpEvents => Set<XpEvent>();
+
     public DbSet<InterviewSession> Sessions => Set<InterviewSession>();
     public DbSet<SessionQuestion> SessionQuestions => Set<SessionQuestion>();
     public DbSet<SessionAnswer> SessionAnswers => Set<SessionAnswer>();
@@ -18,6 +20,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<ReviewStateEntity>().HasKey(r => r.CardId);
 
         modelBuilder.Entity<LessonProgress>().HasKey(l => l.LessonId);
+
+        modelBuilder.Entity<XpEvent>().HasIndex(x => x.Key).IsUnique();
 
         modelBuilder.Entity<InterviewSession>(e =>
         {
