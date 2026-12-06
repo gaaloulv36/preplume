@@ -31,16 +31,16 @@
 }
 
 .logo {
-  display: grid;
-  place-items: center;
+  display: block;
   width: 32px;
   height: 32px;
   flex: none;
   border-radius: var(--radius-md);
-  color: var(--accent-contrast);
-  background: var(--accent-gradient);
   box-shadow: var(--shadow-sm);
 }
+
+.brand-name { font-size: 1.1rem; letter-spacing: -0.02em; }
+.brand-accent { color: var(--accent); }
 
 nav { display: flex; flex-direction: column; gap: var(--space-4); }
 

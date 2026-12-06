@@ -1,96 +1,64 @@
-# Interview Prep
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="branding/preplume-logo-dark.svg">
+    <img alt="Preplume" src="branding/preplume-logo-light.svg" width="300">
+  </picture>
+</p>
 
-A local, single-user interview preparation app. No accounts, no LLM calls, no network access at runtime.
+<p align="center"><b>Your personal interview prep studio — study smart, practise for real, walk in ready.</b></p>
 
-- **Dashboard**: readiness by section, due cards, streak, up-next suggestions, recent mock interviews and problem progress.
-- **Three pillars**
-  - **Sectioned question bank**: concept, technical and behavioral cards grouped into sections, with per-section mastery and spaced-repetition review (SQLite keeps your progress). Study a section, a topic, or everything due.
-  - **Soft Skills lessons**: short markdown lessons (negotiation, STAR stories and more) that you can mark complete; progress shows on the dashboard.
-  - **Coding problems** in C#: write a solution in the browser, hit Submit, and a judge runs your code in a separate process with a timeout (not a security sandbox: it has your user's rights) and checks the tests (5 s budget per run).
-  - **.NET internals problems** alongside the algorithm set.
-- **Job match**: paste a job description and get the topics, cards and problems to focus on.
-- **Mock interview**: timed sessions drawn from the cards, with self-rating, plus a history of past sessions.
-- **Dark/light theme**: toggle in the sidebar; dark is the default and the choice is remembered in the browser.
-- **IL Explorer**: compile a C# snippet and inspect the generated IL.
+<p align="center">
+  .NET 10 · ASP.NET Core · EF Core SQLite · Roslyn · Angular 21 · runs 100% locally
+</p>
 
-## Prerequisites
+---
 
-- .NET 10 SDK
-- Node 24 (npm 11)
+Preplume is a local, single-user web app for preparing technical and behavioral interviews. It is built around one engineer's profile (.NET, architecture, AI engineering) but its content is plain files you can extend. No accounts, no LLM calls, no network access at runtime — your data stays on your machine.
 
-## Dev mode (two terminals)
+## Features
+
+| Area | What you get |
+|---|---|
+| **Dashboard** | Readiness ring per section, due cards, streak, "Up next" suggestions, recent mock interviews and problem progress. |
+| **Questions** | ~170 cards grouped into sections — .NET & C#, Backend, APIs, Databases, Design Patterns & Architecture, Web & Frontend, AI & LLM, Cloud & DevOps, Domain & Optimization — studied with spaced repetition (SM-2). |
+| **Soft Skills** | 12 practical lessons (STAR stories, "tell me about yourself", conflict, feedback, negotiation, …) with completion tracking and links to behavioral practice. |
+| **Algorithms** | 28 C# problems solved in a browser editor and judged by Roslyn against visible and hidden tests. |
+| **.NET Internals** | 18 low-level problems — `Span<T>`, `stackalloc`, pooling, `Interlocked`, custom awaitables, unsafe code. |
+| **IL Explorer** | Compile a snippet and read the IL it produces, Debug vs Release, including compiler-generated state machines. |
+| **Job Match** | Paste a job ad to see your strengths, your gaps, a coverage score and a study list — then start a mock interview on it. |
+| **Mock Interviews** | Timed sessions with self-scoring, model answers revealed after you answer, and a history of past sessions. |
+| **Themes** | Polished dark (default) and light themes; the choice is remembered. |
+
+## Quick start
+
+Prerequisites: **.NET 10 SDK** and **Node 24**.
 
 ```powershell
-# terminal 1: API on http://localhost:5080
+# terminal 1 — API on http://localhost:5080
 dotnet run --project src/InterviewPrep.Api
 
-# terminal 2: Angular dev server (proxies /api to :5080)
+# terminal 2 — web app on http://localhost:4200 (proxies /api to :5080)
 cd web
 npm ci        # first time only
 npx ng serve
 ```
 
-Open http://localhost:4200.
+Open **http://localhost:4200**.
 
-## Production run (single process)
+## Documentation
 
-`dotnet publish -c Release` builds the Angular app (`npm ci` + `ng build`) and ships it as the API's `wwwroot`, so one process serves both UI and API.
+| Guide | Contents |
+|---|---|
+| [docs/architecture.md](docs/architecture.md) | How the solution is put together: projects, the code judge, data model, API, frontend. |
+| [docs/development.md](docs/development.md) | Dev mode, production build, Docker, tests, troubleshooting. |
+| [docs/content-guide.md](docs/content-guide.md) | Adding sections, topics, cards, lessons and coding problems. |
+| [branding/README.md](branding/README.md) | The Preplume name, logo files and colours. |
+| [docs/superpowers](docs/superpowers) | Original design specs and implementation plans. |
 
-```powershell
-dotnet publish src/InterviewPrep.Api -c Release -o publish
-cd publish
-$env:Content__Root = "..\content"
-$env:ConnectionStrings__Default = "Data Source=..\data\interviewprep.db"
-dotnet InterviewPrep.Api.dll --urls http://localhost:5080
-```
+## Before you rehearse
 
-Open http://localhost:5080. Use `-p:SkipWebBuild=true` to skip the web build when `wwwroot` is already populated.
-Defaults (`../../content`, `../../data/interviewprep.db`) are relative to the API project directory, so the overrides above are needed when running from a publish folder elsewhere.
+Behavioral answers in `content/cards/behavioral.json` and the soft-skills lessons contain `[FILL IN]`, `[CONFIRM]` and `[TEMPLATE]` markers. Replace them with your own real experience — the app never invents your stories.
 
-## Docker
+## Project status
 
-Docker Desktop must be running.
-
-```powershell
-docker build -t interview-prep .
-docker run -p 5080:5080 -v ${PWD}/data:/app/data interview-prep
-```
-
-Then open http://localhost:5080. On Linux the host `./data` directory must be writable by the container user (APP_UID 1654): run `sudo chown 1654 ./data`, or use a named volume instead (`-v interviewprep-data:/app/data`).
-
-"Today" and the streak use the local day. Containers run in UTC unless you set a time zone, e.g. `-e TZ=Africa/Tunis`.
-
-The image runs as a non-root user, bundles `content/`, and keeps the SQLite database in the `/app/data` volume.
-
-## Tests
-
-```powershell
-dotnet test
-cd web
-npx ng test --watch=false
-```
-
-## Adding content
-
-All content lives in `content/` and is validated on startup (bad content stops the app) and by tests.
-
-- **Topics**: `content/topics.json`, an array of `{ id, name, section, profileWeight, synonyms[] }` (`section` must be an id from `content/sections.json`, an ordered array of `{ id, name, icon, description }`). Synonyms drive job-match keyword detection.
-- **Sections**: `content/sections.json`, an ordered array of `{ id, name, icon, description }`. Each topic's `section` references one of these ids.
-- **Soft skills lessons**: `content/soft-skills/lessons.json`, an array of `{ id, title, summary, minutes, order, relatedTopicIds[] }`, plus one `content/soft-skills/<id>.md` body per lesson. Ids are kebab-case and `relatedTopicIds` must be existing topic ids.
-- **Cards**: `content/cards/<topic-id>.json`, one file per topic, each an array of `{ id, kind, question, answerMarkdown, difficulty, tags[] }`. `kind` is `Concept`, `Technical` or `Behavioral`; `difficulty` is `Easy`, `Medium` or `Hard`. Card ids must be unique.
-- **Problems**: `content/problems/<set>/<problem-id>/` (sets: `algorithms`, `dotnet-internals`) containing
-  - `problem.json`: `title`, `pattern`, `difficulty`, `tags`, `methodName`, optional `orderInsensitive`, and `tests[]` of `{ name, args[], expected, hidden }`
-  - `description.md`: statement, constraints, examples
-  - `starter.cs`: stub `Solution` class shown in the editor
-  - `solution.cs`: reference solution that must pass every test
-
-Kebab-case ids, valid section and topic references, and the lesson files are all validated. Validate your additions with:
-
-```powershell
-dotnet test tests/InterviewPrep.Content.Tests
-```
-
-## Important notes
-
-1. **No migrations.** The schema is created with `EnsureCreated()`. The `LessonProgress` table is added automatically to older databases at startup. For any other schema change, delete `data/interviewprep.db` and restart; this resets your review progress.
-2. **Behavioral answers are templates.** `content/cards/behavioral.json` contains `[FILL IN]`, `[CONFIRM]` and `[TEMPLATE]` markers. Replace them with your real experience before rehearsing.
+Private, personal project. All rights reserved.

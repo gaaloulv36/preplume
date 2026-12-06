@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Preplume">
+  <defs>
+    <linearGradient id="pp-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8b7bff"/>
+      <stop offset="1" stop-color="#3f7cf0"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#pp-bg)"/>
+  <!-- quill: vane sweeping up to the right -->
+  <path d="M49 11C35 12.5 23.5 22 19.5 37.5l-1.5 6 6-1.6C39 37.6 48.6 26 51 13.5 51.3 12 50.4 10.9 49 11Z" fill="#ffffff"/>
+  <!-- shaft, cut through the vane and running down to the nib -->
+  <path d="M47.5 14.5 22 40M22 40l-7.5 11" fill="none" stroke="url(#pp-bg)" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M22 40l-7.5 11" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- barbs -->
+  <path d="M41 19.5 33 21.5M36.5 25 28.5 27.5M32 30.5 25 33" fill="none" stroke="url(#pp-bg)" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>
+  <!-- spark: the insight -->
+  <path d="M17 12.5c.5 2.6 1.4 3.5 4 4-2.6.5-3.5 1.4-4 4-.5-2.6-1.4-3.5-4-4 2.6-.5 3.5-1.4 4-4Z" fill="#ffffff"/>
+</svg>

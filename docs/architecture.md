@@ -1,0 +1,75 @@
+# Architecture
+
+Preplume is a single-user web app: an ASP.NET Core Minimal API (.NET 10) serves JSON to an Angular 21 single-page app. In production the API also serves the built SPA from `wwwroot`, so one process runs everything. Nothing calls the network at runtime.
+
+```
+ Browser (Angular SPA) ──/api──▶ InterviewPrep.Api ──▶ ContentCatalog (read-only, from content/)
+                                      │            └──▶ AppDbContext (SQLite: your progress)
+                                      ├──▶ Compilation (Roslyn compile, IL disassembly)
+                                      └──▶ child process: InterviewPrep.Runner (runs your code)
+```
+
+## Solution layout
+
+| Project | Responsibility |
+|---|---|
+| `src/InterviewPrep.Core` | Pure domain, no I/O: content records (`Section`, `Topic`, `QuestionCard`, `CodingProblem`, `Lesson`), `ContentCatalog`, `JobMatcher`, SM-2 scheduler (`Sm2`), `SessionPlanner`, judge contracts (`RunRequest`, `RunResult`). |
+| `src/InterviewPrep.Compilation` | Roslyn compilation of user code (`CSharpCompiler`) and IL disassembly (`IlDisassembler`, ICSharpCode.Decompiler). |
+| `src/InterviewPrep.Runner` | Console process: reads one `RunRequest` from stdin, runs the tests in a collectible `AssemblyLoadContext`, writes one `RunResult` to stdout. |
+| `src/InterviewPrep.Infrastructure` | `ContentLoader` (validates every content file, fails fast with the path), EF Core `AppDbContext` + `DatabaseBootstrap`, `ProcessCodeExecutionService` (spawns and supervises the runner). |
+| `src/InterviewPrep.Api` | Minimal API endpoints, stats (`CardStats`), static SPA hosting. |
+| `web/` | Angular 21 standalone app: pages, shared UI components, design tokens, theme service. |
+| `tests/*` | NUnit suites: Core, Runner (judge), Api (integration via `WebApplicationFactory`), Content (validates the real `content/`). |
+
+Project and namespace names keep the original `InterviewPrep.*` prefix; the product brand is **Preplume**.
+
+## The code judge
+
+1. The API receives a submission and builds a `RunRequest` (code, method name, test cases, timeout).
+2. `ProcessCodeExecutionService` starts `dotnet InterviewPrep.Runner.dll`, writes the request to stdin, and reads stdout/stderr through bounded buffers (so a flood of output can't exhaust memory).
+3. The runner compiles with Roslyn (a separate syntax tree holds global usings, so diagnostics keep your line numbers), loads the assembly into a collectible context, invokes `Solution.<Method>` per test, awaits `Task`/`ValueTask` results, and compares JSON (optionally order-insensitive).
+4. The whole run has a 5 s budget plus grace. On timeout the process tree is killed and the result is `TimeLimitExceeded`; a crash such as a stack overflow becomes `Crashed`.
+5. Hidden tests return pass/fail only.
+
+This is process isolation with a timeout, **not** a security sandbox: user code runs with your user's rights.
+
+## Data
+
+- **Content** (version-controlled, read-only): `content/` — sections, topics, cards, lessons, problems. Loaded once at startup into `ContentCatalog`. See [content-guide.md](content-guide.md).
+- **Progress** (local SQLite, `data/interviewprep.db`, gitignored):
+
+| Table | Holds |
+|---|---|
+| `ReviewStates` | SM-2 state per card (ease, interval, repetitions, due date, last review). |
+| `Submissions` | Every judge submission (problem, code, status, time). |
+| `Sessions`, `SessionQuestions`, `SessionAnswers` | Mock interviews, their ordered questions, your answers and self-scores. |
+| `LessonProgress` | Completed soft-skills lessons. |
+
+Time comes from an injected `TimeProvider`; storage is UTC, while "today" (due cards, streaks) is the local day.
+
+A card counts as **mastered** when its review interval reaches 6 days or more; section mastery % = mastered / total cards.
+
+## HTTP API
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/api/progress` | Dashboard data: per-topic and per-section stats, problems, lessons, streak. |
+| GET | `/api/sections`, `/api/sections/{id}` | Sections with their topics and mastery stats. |
+| GET | `/api/cards?topicId&sectionId&kind` | Cards (filters combine). |
+| GET | `/api/cards/due?topicId&sectionId&limit` | Due and unseen cards, oldest first. |
+| POST | `/api/cards/{id}/review` | Grade a card (`Again`/`Hard`/`Good`/`Easy`). |
+| GET | `/api/soft-skills/lessons`, `/api/soft-skills/lessons/{id}` | Lessons, with markdown and neighbours. |
+| POST / DELETE | `/api/soft-skills/lessons/{id}/complete` | Mark a lesson complete or undo. |
+| GET | `/api/problems?section`, `/api/problems/{id}` | Problem list and detail (no hidden test data). |
+| POST | `/api/problems/{id}/submit` | Run your code through the judge. |
+| GET | `/api/problems/{id}/solution` | Reference solution (explicit reveal). |
+| POST | `/api/il` | Compile and disassemble a snippet (Debug/Release). |
+| POST | `/api/match` | Job-description match: strengths, gaps, study list. |
+| POST / GET | `/api/sessions`, `/api/sessions/{id}`, `/api/sessions/{id}/answers` | Mock interviews. |
+
+## Frontend
+
+- **Shell**: sidebar grouped into Study, Practice and Career, which collapses to an icon rail below 900 px; dark/light theme via `data-theme` on `<html>` (`ThemeService`, applied before first paint).
+- **Design system**: tokens in `web/src/styles.scss` (colours, spacing, radii, shadows, typography with Inter Variable); shared components in `web/src/app/shared/ui/` (page header, stat tile, progress ring/bar, badge, empty state, skeleton, icon via lucide-angular).
+- **Pages**: dashboard, questions (section grid → section → study), soft skills (hub → lesson), problems and problem detail (CodeMirror 6 editor, follows the theme), IL explorer, job match, mock interviews (history + session).
+- **Patterns**: each page loads with a `{ data, error }` + `catchError` state and guards against stale responses; heavy pages (editor, study, lessons) are lazy-loaded routes.
