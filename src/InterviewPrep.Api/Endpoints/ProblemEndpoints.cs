@@ -23,6 +23,7 @@ public record SubmitRequest(string? Code);
 
 public record SolutionResponse(string Code);
 
+/// <summary>Mirrors <see cref="RunResult"/> field-for-field (same JSON names) plus the optional reward.</summary>
 public record SubmitResponse(
     RunStatus Status, CompileDiagnostic[] Diagnostics, TestOutcome[] Tests, string Stdout, RewardDto? Reward);
 

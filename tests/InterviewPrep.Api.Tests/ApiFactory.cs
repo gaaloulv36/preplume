@@ -14,6 +14,8 @@ public class ApiFactory : WebApplicationFactory<Program>
 {
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
 
+    public SqliteConnection Connection => _connection;
+
     public FakeTimeProvider Time { get; } = new(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
 
     public static string TestContentRoot => Path.Combine(AppContext.BaseDirectory, "TestContent");

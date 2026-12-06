@@ -2,7 +2,9 @@ using InterviewPrep.Core.Content;
 using InterviewPrep.Core.Execution;
 using InterviewPrep.Core.Rewards;
 using InterviewPrep.Infrastructure.Data;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace InterviewPrep.Api.Rewards;
 
@@ -17,7 +19,7 @@ public record RewardsDto(
     int ProgressPercent, int Stars, RecentXpDto[] Recent);
 
 /// <summary>Writes and reads the XP ledger. Every event has a unique key, so nothing pays twice.</summary>
-public sealed class XpService(AppDbContext db, ContentCatalog catalog, TimeProvider time)
+public sealed class XpService(AppDbContext db, ContentCatalog catalog, TimeProvider time, ILogger<XpService> logger)
 {
     private const int MaxAttempts = 3;
     private const string BackfillPrefix = "backfill:";
@@ -71,9 +73,14 @@ public sealed class XpService(AppDbContext db, ContentCatalog catalog, TimeProvi
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException ex)
         {
             foreach (var e in added) db.Entry(e).State = EntityState.Detached;
+            if (!IsUniqueViolation(ex))
+            {
+                logger.LogError(ex, "Failed to save XP events; XP was not awarded.");
+                throw;
+            }
             return (false, null);
         }
 
@@ -158,12 +165,21 @@ public sealed class XpService(AppDbContext db, ContentCatalog catalog, TimeProvi
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException ex)
         {
-            // Another instance backfilled concurrently; the unique keys guarantee nothing paid twice.
             foreach (var e in added) db.Entry(e).State = EntityState.Detached;
+            if (!IsUniqueViolation(ex))
+            {
+                logger.LogError(ex, "Failed to save backfilled XP events.");
+                throw;
+            }
+            // Another instance backfilled concurrently; the unique keys guarantee nothing paid twice.
         }
     }
+
+    /// <summary>SQLITE_CONSTRAINT_UNIQUE (2067) or SQLITE_CONSTRAINT_PRIMARYKEY (1555).</summary>
+    private static bool IsUniqueViolation(DbUpdateException ex) =>
+        ex.InnerException is SqliteException { SqliteErrorCode: 19, SqliteExtendedErrorCode: 2067 or 1555 };
 
     private static DateTime Utc(DateTime d) => DateTime.SpecifyKind(d, DateTimeKind.Utc);
 

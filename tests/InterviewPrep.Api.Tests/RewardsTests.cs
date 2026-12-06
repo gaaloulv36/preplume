@@ -4,7 +4,10 @@ using InterviewPrep.Api.Rewards;
 using InterviewPrep.Core.Execution;
 using InterviewPrep.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace InterviewPrep.Api.Tests;
 
@@ -113,9 +116,8 @@ public class RewardsTests
     }
 
     [Test]
-    public async Task Submit_FirstPass_Medium_Gives60_SecondPassNothing()
+    public async Task Submit_FirstPass_Easy_Gives40_SecondPassNothing()
     {
-        // Test content only has Easy problems (40 XP); the Medium=60 mapping is covered by XpRules unit tests.
         await using var factory = new ApiFactory();
         using var client = factory.CreateClient();
         var first = await Post(client, "/api/problems/two-sum/submit", new { code = TwoSumSolution });
@@ -230,23 +232,76 @@ public class RewardsTests
         Assert.That(await xp.AwardAsync([("t:b", 40, "solved", null)], default), Is.Null);
     }
 
+    private sealed class FailingSaveInterceptor(Func<DbContext, Exception?> next) : SaveChangesInterceptor
+    {
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken ct = default)
+        {
+            var ex = next(eventData.Context!);
+            return ex is null ? ValueTask.FromResult(result) : throw ex;
+        }
+    }
+
+    private static XpService ServiceWith(ApiFactory factory, SaveChangesInterceptor interceptor, out AppDbContext db)
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(factory.Connection).AddInterceptors(interceptor).Options;
+        db = new AppDbContext(options);
+        return new XpService(db, factory.Services.GetRequiredService<InterviewPrep.Core.Content.ContentCatalog>(),
+            factory.Time, NullLogger<XpService>.Instance);
+    }
+
+    private static DbUpdateException Sqlite(int extended) =>
+        new("save failed", new SqliteException("sqlite", 19, extended));
+
     [Test]
-    public async Task ConcurrentDuplicateAward_PaysOnce()
+    public async Task NonUniqueDbError_Propagates_AndPaysNothing()
     {
         await using var factory = new ApiFactory();
         using var client = factory.CreateClient();
+        var calls = 0;
+        var xp = ServiceWith(factory, new FailingSaveInterceptor(_ => { calls++; return Sqlite(787); }), out var db); // FOREIGN KEY
+        using (db)
+            Assert.ThrowsAsync<DbUpdateException>(async () => await xp.AwardAsync([("k:a", 7, "lesson", null)], default));
+        Assert.That(calls, Is.EqualTo(1)); // no retries
+        Assert.That((await Rewards(client)).GetProperty("totalXp").GetInt32(), Is.EqualTo(0));
+    }
 
-        async Task<RewardDto?> Award()
+    [Test]
+    public async Task UniqueViolationRace_Retries_AndPaysOnlyGenuinelyNewKeys()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        var raced = false;
+        var xp = ServiceWith(factory, new FailingSaveInterceptor(ctx =>
         {
-            using var scope = factory.Services.CreateScope();
-            var xp = scope.ServiceProvider.GetRequiredService<XpService>();
-            await Task.Yield();
-            return await xp.AwardAsync([("race:key", 7, "lesson", null)], default);
+            if (raced) return null;
+            raced = true;
+            // A concurrent request wins the race for key "k:a" just before our save.
+            ctx.Database.ExecuteSqlRaw(
+                "INSERT INTO \"XpEvents\" (\"Key\",\"Kind\",\"Xp\",\"OccurredUtc\") VALUES ('k:a','lesson',7,'2026-01-01 00:00:00')");
+            return Sqlite(2067);
+        }), out var db);
+        using (db)
+        {
+            var reward = await xp.AwardAsync([("k:a", 7, "lesson", null), ("k:b", 9, "lesson", null)], default);
+            Assert.That(reward, Is.Not.Null);
+            Assert.That(reward!.XpGained, Is.EqualTo(9));
+            Assert.That(reward.TotalXp, Is.EqualTo(16));
         }
+        Assert.That((await Rewards(client)).GetProperty("totalXp").GetInt32(), Is.EqualTo(16));
+    }
 
-        var results = await Task.WhenAll(Award(), Award());
-        Assert.That(results.Count(r => r is not null), Is.EqualTo(1));
-        Assert.That((await Rewards(client)).GetProperty("totalXp").GetInt32(), Is.EqualTo(7));
+    [Test]
+    public async Task Responses_KeepOriginalFields()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        var review = await Post(client, "/api/cards/cs-async-await/review", new { grade = "Good" });
+        foreach (var f in new[] { "cardId", "easeFactor", "repetitions", "intervalDays", "dueDate", "reward" })
+            Assert.That(review.TryGetProperty(f, out _), Is.True, f);
+        var submit = await Post(client, "/api/problems/two-sum/submit", new { code = TwoSumSolution });
+        foreach (var f in new[] { "status", "diagnostics", "tests", "stdout", "reward" })
+            Assert.That(submit.TryGetProperty(f, out _), Is.True, f);
     }
 
     [Test]

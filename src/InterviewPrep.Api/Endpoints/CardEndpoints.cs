@@ -21,6 +21,7 @@ public record CardDto(
 
 public record ReviewRequest(JsonElement? Grade);
 
+/// <summary>Mirrors <see cref="ReviewState"/> field-for-field (same JSON names) plus the optional reward.</summary>
 public record ReviewResponse(
     string CardId, double EaseFactor, int Repetitions, int IntervalDays, DateOnly DueDate, RewardDto? Reward);
 
