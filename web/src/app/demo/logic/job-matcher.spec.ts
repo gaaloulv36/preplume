@@ -1,5 +1,4 @@
-import { Topic } from './job-matcher';
-import { matchJob } from './job-matcher';
+import { matchJob, Topic } from './job-matcher';
 
 const topics: Topic[] = [
   { id: 'csharp-language', name: 'C# Language', section: 'dotnet', synonyms: ['c#', 'csharp', '.net'], profileWeight: 3 },

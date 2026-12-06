@@ -1,11 +1,11 @@
 import { CardDto } from '../../core/api.models';
 import { computeStats, localToday } from './card-stats';
-import { ReviewState } from './sm2';
+import { Sm2State } from './sm2';
 
 const card = (id: string): CardDto => ({
   id, topicId: 't', kind: 'Concept', question: id, answerMarkdown: 'a', tags: [], difficulty: 'Easy', dueDate: null,
 });
-const st = (cardId: string, intervalDays: number, dueDate: string): ReviewState => ({
+const st = (cardId: string, intervalDays: number, dueDate: string): Sm2State => ({
   cardId, easeFactor: 2.5, repetitions: 1, intervalDays, dueDate,
 });
 
@@ -25,6 +25,12 @@ describe('computeStats', () => {
 
   it('gives 0% for no cards', () => {
     expect(computeStats([], {}, '2026-01-10')).toEqual({ cards: 0, reviewed: 0, mastered: 0, dueToday: 0, masteryPercent: 0 });
+  });
+});
+
+describe('computeStats case', () => {
+  it('looks up states case-insensitively', () => {
+    expect(computeStats([card('Abc')], { abc: st('abc', 6, '2026-02-01') }, '2026-01-10').reviewed).toBe(1);
   });
 });
 

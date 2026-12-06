@@ -62,7 +62,12 @@ export function buildCatalog(root) {
           starterCode: readText(join(dir, 'starter.cs')),
           methodName: p.methodName,
           visibleTests: (p.tests ?? [])
-            .filter((t) => t.hidden !== true)
+            .map((t) => {
+              if (typeof t.hidden !== 'boolean')
+                throw new Error(`problem '${id}' (${join(dir, 'problem.json')}): test '${t.name}' has missing or non-boolean 'hidden'`);
+              return t;
+            })
+            .filter((t) => t.hidden === false)
             .map((t) => ({ name: t.name, args: t.args, expected: t.expected })),
         });
       }

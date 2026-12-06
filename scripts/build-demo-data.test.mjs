@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -69,4 +69,14 @@ test('exports catalog without hidden tests, solutions or behavioral cards', () =
   assert.ok(!raw.includes('SECRET'));
   assert.ok(!/referenceSolution|"solution"/.test(raw));
   assert.ok(!c.cards.some((x) => x.topicId === 'behavioral'));
+});
+
+test('fails closed when a test case has no boolean hidden flag', () => {
+  const { root, out } = fixture();
+  const f = join(root, 'problems/algorithms/two-sum/problem.json');
+  const p = JSON.parse(readFileSync(f, 'utf8'));
+  delete p.tests[1].hidden;
+  writeFileSync(f, JSON.stringify(p));
+  assert.throws(() => execFileSync('node', [script, root, out], { stdio: 'pipe' }), /two-sum/);
+  assert.ok(!existsSync(out));
 });

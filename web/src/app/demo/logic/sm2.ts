@@ -1,6 +1,6 @@
 import { ReviewGrade } from '../../core/api.models';
 
-export type ReviewState = {
+export type Sm2State = {
   cardId: string;
   easeFactor: number;
   repetitions: number;
@@ -17,12 +17,12 @@ export function addDays(date: string, days: number): string {
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
-export function newState(cardId: string, today: string): ReviewState {
+export function newState(cardId: string, today: string): Sm2State {
   return { cardId, easeFactor: 2.5, repetitions: 0, intervalDays: 0, dueDate: today };
 }
 
 /** Port of the backend Sm2.Apply (grade values Again=0, Hard=3, Good=4, Easy=5). */
-export function applySm2(s: ReviewState, grade: ReviewGrade, today: string): ReviewState {
+export function applySm2(s: Sm2State, grade: ReviewGrade, today: string): Sm2State {
   const q = QUALITY[grade];
   let repetitions: number;
   let intervalDays: number;

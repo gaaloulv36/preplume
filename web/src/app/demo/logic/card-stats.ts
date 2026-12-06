@@ -1,5 +1,5 @@
 import { CardDto, SectionStatsDto } from '../../core/api.models';
-import { ReviewState } from './sm2';
+import { Sm2State } from './sm2';
 
 const MASTERED_INTERVAL_DAYS = 6;
 
@@ -13,13 +13,14 @@ export function localToday(now: Date): string {
 /** Port of the backend CardStats.Compute. A card is due when unseen or dueDate <= today. */
 export function computeStats(
   cards: CardDto[],
-  states: Record<string, ReviewState>,
+  states: Record<string, Sm2State>,
   today: string,
 ): SectionStatsDto {
+  const byId = new Map(Object.entries(states).map(([k, v]) => [k.toLowerCase(), v]));
   let total = 0, reviewed = 0, mastered = 0, due = 0;
   for (const card of cards) {
     total++;
-    const state = Object.prototype.hasOwnProperty.call(states, card.id) ? states[card.id] : undefined;
+    const state = byId.get(card.id.toLowerCase());
     if (state) {
       reviewed++;
       if (state.intervalDays >= MASTERED_INTERVAL_DAYS) mastered++;
