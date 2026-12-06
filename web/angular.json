@@ -54,6 +54,40 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "demo": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "500kB",
+                  "maximumError": "1MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "4kB",
+                  "maximumError": "8kB"
+                }
+              ],
+              "outputHashing": "all",
+              "baseHref": "/preplume/",
+              "outputPath": "dist/demo",
+              "fileReplacements": [
+                {
+                  "replace": "src/app/demo/no-demo.providers.ts",
+                  "with": "src/app/demo/demo.providers.ts"
+                }
+              ],
+              "assets": [
+                {
+                  "glob": "**/*",
+                  "input": "public"
+                },
+                {
+                  "glob": "catalog.json",
+                  "input": "demo-data",
+                  "output": "demo-data"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"

@@ -41,6 +41,9 @@
   </aside>
 
   <main class="content">
+    @if (demoMode) {
+      <app-demo-banner />
+    }
     <router-outlet />
   </main>
 </div>

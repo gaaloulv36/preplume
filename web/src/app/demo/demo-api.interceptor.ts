@@ -1,0 +1,558 @@
+import {
+  HttpErrorResponse,
+  HttpEvent,
+  HttpInterceptorFn,
+  HttpRequest,
+  HttpResponse,
+} from '@angular/common/http';
+import { Injectable, InjectionToken, inject } from '@angular/core';
+import { Observable, from, switchMap, throwError, of } from 'rxjs';
+import {
+  CardDto,
+  CardKind,
+  ProgressDto,
+  ReviewGrade,
+  SectionDto,
+  SectionStatsDto,
+  SessionDetailDto,
+  SessionQuestionDto,
+  Difficulty,
+  LessonSummaryDto,
+  ProblemSummary,
+  VisibleTest,
+} from '../core/api.models';
+import { DemoStore, StoredSession } from './demo-store';
+import { computeStats, localToday } from './logic/card-stats';
+import { matchJob, Topic } from './logic/job-matcher';
+import { pickCards } from './logic/session-planner';
+import { addDays, applySm2, newState } from './logic/sm2';
+
+export interface CatalogSection {
+  id: string;
+  name: string;
+  icon: string;
+  description: string;
+}
+
+export interface CatalogLesson {
+  id: string;
+  title: string;
+  summary: string;
+  minutes: number;
+  order: number;
+  relatedTopicIds: string[];
+  markdown: string;
+}
+
+export interface CatalogProblem extends ProblemSummary {
+  descriptionMarkdown: string;
+  starterCode: string;
+  methodName: string;
+  visibleTests: VisibleTest[];
+}
+
+export interface DemoCatalog {
+  sections: CatalogSection[];
+  topics: Topic[];
+  cards: CardDto[];
+  lessons: CatalogLesson[];
+  problems: CatalogProblem[];
+}
+
+/** Loads the bundled catalog. The URL is relative so it resolves against the document base (/preplume/). */
+export const DEMO_CATALOG_LOADER = new InjectionToken<() => Promise<DemoCatalog>>('DEMO_CATALOG_LOADER', {
+  providedIn: 'root',
+  factory: () => async () => {
+    const res = await fetch('demo-data/catalog.json');
+    if (!res.ok) throw new Error(`Could not load the demo catalog (${res.status}).`);
+    return (await res.json()) as DemoCatalog;
+  },
+});
+
+@Injectable({ providedIn: 'root' })
+export class DemoCatalogService {
+  private readonly loader = inject(DEMO_CATALOG_LOADER);
+  private promise?: Promise<DemoCatalog>;
+
+  load(): Promise<DemoCatalog> {
+    this.promise ??= this.loader().catch((e) => {
+      this.promise = undefined; // allow a retry
+      throw e;
+    });
+    return this.promise;
+  }
+}
+
+const NOTICE_SUBMIT =
+  "The code judge runs only in the full Preplume app (dotnet run). This public demo can't execute C#.";
+const NOTICE_IL = 'IL Explorer needs the full Preplume app — not available in the demo.';
+
+const GRADES: ReviewGrade[] = ['Again', 'Hard', 'Good', 'Easy'];
+const KINDS: CardKind[] = ['Technical', 'Concept', 'Behavioral'];
+
+interface Reply {
+  status: number;
+  body?: unknown;
+}
+const ok = (body: unknown): Reply => ({ status: 200, body });
+const noContent = (): Reply => ({ status: 204, body: null });
+const notFound = (): Reply => ({ status: 404 });
+const bad = (error: string): Reply => ({ status: 400, body: { error } });
+const eq = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+function uuid(): string {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}
+
+class DemoApi {
+  constructor(
+    private readonly req: HttpRequest<unknown>,
+    private readonly cat: DemoCatalog,
+    private readonly store: DemoStore,
+  ) {}
+
+  private readonly now = new Date();
+  private readonly today = localToday(this.now);
+
+  handle(): Reply {
+    const method = this.req.method;
+    const path = this.req.url.split('?')[0].replace(/\/+$/, '');
+    const seg = path.split('/').slice(2).map((s) => decodeURIComponent(s)); // drop '', 'api'
+    const [a, b, c, d] = seg;
+    const q = (k: string) => this.req.params.get(k) ?? undefined;
+
+    if (method === 'GET') {
+      if (a === 'progress' && !b) return this.progress();
+      if (a === 'sections' && !b) return ok(this.cat.sections.map((s) => this.sectionDto(s)));
+      if (a === 'sections' && b && !c) {
+        const s = this.findSection(b);
+        return s ? ok(this.sectionDto(s)) : notFound();
+      }
+      if (a === 'cards' && !b) return this.cards(q('topicId'), q('sectionId'), q('kind'));
+      if (a === 'cards' && b === 'due' && !c) return this.dueCards(q('topicId'), q('sectionId'), q('limit'));
+      if (a === 'soft-skills' && b === 'lessons' && !c) return this.lessons();
+      if (a === 'soft-skills' && b === 'lessons' && c && !d) return this.lesson(c);
+      if (a === 'problems' && !b) return this.problems(q('section'));
+      if (a === 'problems' && b && !c) return this.problem(b);
+      if (a === 'problems' && b && c === 'solution') return notFound();
+      if (a === 'sessions' && !b) return this.sessions();
+      if (a === 'sessions' && b && !c) return this.session(b);
+    } else if (method === 'POST') {
+      if (a === 'cards' && b && c === 'review') return this.review(b);
+      if (a === 'soft-skills' && b === 'lessons' && c && d === 'complete') return this.setLesson(c, true);
+      if (a === 'problems' && b && c === 'submit') return this.submit(b);
+      if (a === 'il' && !b) {
+        return ok({ diagnostics: [{ line: 0, column: 0, message: NOTICE_IL }], methods: [] });
+      }
+      if (a === 'match' && !b) return this.match();
+      if (a === 'sessions' && !b) return this.createSession();
+      if (a === 'sessions' && b && c === 'answers') return this.answerSession(b);
+    } else if (method === 'DELETE') {
+      if (a === 'soft-skills' && b === 'lessons' && c && d === 'complete') return this.setLesson(c, false);
+    }
+    return notFound();
+  }
+
+  // ---- helpers ----
+  private get body(): Record<string, unknown> {
+    const b = this.req.body;
+    return typeof b === 'object' && b !== null ? (b as Record<string, unknown>) : {};
+  }
+
+  private findSection(id: string) {
+    return this.cat.sections.find((s) => eq(s.id, id));
+  }
+  private findCard(id: string) {
+    return this.cat.cards.find((c) => eq(c.id, id));
+  }
+  private findLessonIndex(id: string) {
+    return this.cat.lessons.findIndex((l) => eq(l.id, id));
+  }
+  private cardsOfTopic(topicId: string) {
+    return this.cat.cards.filter((c) => eq(c.topicId, topicId));
+  }
+  private topicsIn(sectionId: string) {
+    return this.cat.topics.filter((t) => eq(t.section, sectionId));
+  }
+
+  // ---- sections / progress ----
+  private sectionStats(sectionId: string): SectionStatsDto {
+    const topicIds = this.topicsIn(sectionId).map((t) => t.id.toLowerCase());
+    const cards = this.cat.cards.filter((c) => topicIds.includes(c.topicId.toLowerCase()));
+    return computeStats(cards, this.store.getReviews(), this.today);
+  }
+
+  private sectionDto(s: CatalogSection): SectionDto {
+    const states = this.store.getReviews();
+    return {
+      id: s.id,
+      name: s.name,
+      icon: s.icon,
+      description: s.description,
+      topics: this.topicsIn(s.id).map((t) => ({
+        id: t.id,
+        name: t.name,
+        profileWeight: t.profileWeight,
+        stats: computeStats(this.cardsOfTopic(t.id), states, this.today),
+      })),
+      stats: this.sectionStats(s.id),
+    };
+  }
+
+  private progress(): Reply {
+    const states = this.store.getReviews();
+    const sessions = this.store.getSessions();
+    const lessonDone = this.store.getLessons();
+
+    const scores = new Map<string, number[]>();
+    for (const s of sessions) {
+      for (const a of s.answers) {
+        const topic = this.findCard(a.cardId)?.topicId;
+        if (!topic) continue;
+        const k = topic.toLowerCase();
+        scores.set(k, [...(scores.get(k) ?? []), a.selfScore]);
+      }
+    }
+
+    const topics = this.cat.topics.map((t) => {
+      const stats = computeStats(this.cardsOfTopic(t.id), states, this.today);
+      const sc = scores.get(t.id.toLowerCase());
+      return {
+        topicId: t.id,
+        name: t.name,
+        profileWeight: t.profileWeight,
+        cardsTotal: stats.cards,
+        cardsReviewed: stats.reviewed,
+        dueToday: stats.dueToday,
+        avgSelfScore: sc && sc.length > 0 ? sc.reduce((x, y) => x + y, 0) / sc.length : null,
+      };
+    });
+
+    const bySection = new Map<string, number>();
+    for (const p of this.cat.problems) bySection.set(p.section, (bySection.get(p.section) ?? 0) + 1);
+    const problems = [...bySection.entries()]
+      .sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0))
+      .map(([section, total]) => ({ section, solved: 0, total }));
+
+    const completed = this.cat.lessons.filter((l) => Object.keys(lessonDone).some((k) => eq(k, l.id))).length;
+
+    const days = new Set<string>();
+    const dayOf = (iso: string) => {
+      const d = new Date(iso);
+      if (!Number.isNaN(d.getTime())) days.add(localToday(d));
+    };
+    Object.values(states).forEach((r) => dayOf(r.lastReviewedUtc));
+    Object.values(lessonDone).forEach(dayOf);
+    sessions.forEach((s) => s.answers.forEach((a) => dayOf(a.answeredUtc)));
+
+    let day = days.has(this.today) ? this.today : addDays(this.today, -1);
+    let streak = 0;
+    while (days.has(day)) {
+      streak++;
+      day = addDays(day, -1);
+    }
+
+    const progress: ProgressDto = {
+      topics,
+      problems,
+      streakDays: streak,
+      sections: this.cat.sections.map((s) => ({ id: s.id, name: s.name, icon: s.icon, stats: this.sectionStats(s.id) })),
+      lessons: { completed, total: this.cat.lessons.length },
+    };
+    return ok(progress);
+  }
+
+  // ---- cards ----
+  private toCardDto(c: CardDto): CardDto {
+    const s = this.store.getReviews();
+    const key = Object.keys(s).find((k) => eq(k, c.id));
+    return {
+      id: c.id,
+      topicId: c.topicId,
+      kind: c.kind,
+      question: c.question,
+      answerMarkdown: c.answerMarkdown,
+      tags: c.tags,
+      difficulty: c.difficulty as Difficulty,
+      dueDate: key ? s[key].dueDate : null,
+    };
+  }
+
+  /** undefined: no section filter; null: unknown section. */
+  private sectionFilter(sectionId?: string): ((c: CardDto) => boolean) | null {
+    if (sectionId === undefined) return () => true;
+    const s = this.findSection(sectionId);
+    if (!s) return null;
+    const ids = this.topicsIn(s.id).map((t) => t.id.toLowerCase());
+    return (c) => ids.includes(c.topicId.toLowerCase());
+  }
+
+  private cards(topicId?: string, sectionId?: string, kind?: string): Reply {
+    const inSection = this.sectionFilter(sectionId);
+    if (!inSection) return notFound();
+    const out = this.cat.cards
+      .filter((c) => topicId === undefined || eq(c.topicId, topicId))
+      .filter(inSection)
+      .filter((c) => kind === undefined || eq(c.kind, kind))
+      .map((c) => this.toCardDto(c));
+    return ok(out);
+  }
+
+  private dueCards(topicId?: string, sectionId?: string, limit?: string): Reply {
+    const inSection = this.sectionFilter(sectionId);
+    if (!inSection) return notFound();
+    const parsed = limit === undefined ? 20 : Number.parseInt(limit, 10);
+    const max = Math.min(100, Math.max(1, Number.isNaN(parsed) ? 20 : parsed));
+    const due = this.cat.cards
+      .filter((c) => topicId === undefined || eq(c.topicId, topicId))
+      .filter(inSection)
+      .map((c) => this.toCardDto(c))
+      .filter((d) => d.dueDate === null || d.dueDate <= this.today)
+      .sort((x, y) => {
+        const dx = x.dueDate ?? this.today;
+        const dy = y.dueDate ?? this.today;
+        return dx < dy ? -1 : dx > dy ? 1 : x.id < y.id ? -1 : x.id > y.id ? 1 : 0;
+      })
+      .slice(0, max);
+    return ok(due);
+  }
+
+  private review(id: string): Reply {
+    const card = this.findCard(id);
+    if (!card) return notFound();
+    const raw = this.body['grade'];
+    const grade = typeof raw === 'string' ? GRADES.find((g) => eq(g, raw)) : undefined;
+    if (!grade) return bad('grade must be one of: Again, Hard, Good, Easy.');
+
+    const reviews = this.store.getReviews();
+    const key = Object.keys(reviews).find((k) => eq(k, card.id)) ?? card.id;
+    const current = reviews[key] ?? newState(card.id, this.today);
+    const next = applySm2(current, grade, this.today);
+    reviews[key] = { ...next, cardId: card.id, lastReviewedUtc: this.now.toISOString() };
+    this.store.setReviews(reviews);
+    return ok(next);
+  }
+
+  // ---- lessons ----
+  private lessons(): Reply {
+    const done = Object.keys(this.store.getLessons());
+    const out: LessonSummaryDto[] = this.cat.lessons.map((l) => ({
+      id: l.id,
+      title: l.title,
+      summary: l.summary,
+      minutes: l.minutes,
+      order: l.order,
+      relatedTopicIds: l.relatedTopicIds,
+      completed: done.some((k) => eq(k, l.id)),
+    }));
+    return ok(out);
+  }
+
+  private lesson(id: string): Reply {
+    const i = this.findLessonIndex(id);
+    if (i < 0) return notFound();
+    const l = this.cat.lessons[i];
+    const done = Object.keys(this.store.getLessons());
+    return ok({
+      id: l.id,
+      title: l.title,
+      summary: l.summary,
+      minutes: l.minutes,
+      order: l.order,
+      relatedTopicIds: l.relatedTopicIds,
+      completed: done.some((k) => eq(k, l.id)),
+      markdown: l.markdown,
+      prevId: i > 0 ? this.cat.lessons[i - 1].id : null,
+      nextId: i < this.cat.lessons.length - 1 ? this.cat.lessons[i + 1].id : null,
+    });
+  }
+
+  private setLesson(id: string, complete: boolean): Reply {
+    const i = this.findLessonIndex(id);
+    if (i < 0) return notFound();
+    const lessonId = this.cat.lessons[i].id;
+    const done = this.store.getLessons();
+    const existing = Object.keys(done).find((k) => eq(k, lessonId));
+    if (complete) {
+      if (!existing) done[lessonId] = this.now.toISOString();
+    } else if (existing) {
+      delete done[existing];
+    }
+    this.store.setLessons(done);
+    return noContent();
+  }
+
+  // ---- problems ----
+  private summary(p: CatalogProblem): ProblemSummary {
+    return { id: p.id, title: p.title, section: p.section, pattern: p.pattern, difficulty: p.difficulty, tags: p.tags, solved: false };
+  }
+
+  private problems(section?: string): Reply {
+    const list = this.cat.problems
+      .filter((p) => !section || !section.trim() || eq(p.section, section))
+      .map((p) => this.summary(p));
+    return ok(list);
+  }
+
+  private problem(id: string): Reply {
+    const p = this.cat.problems.find((x) => eq(x.id, id));
+    if (!p) return notFound();
+    return ok({
+      ...this.summary(p),
+      descriptionMarkdown: p.descriptionMarkdown,
+      starterCode: p.starterCode,
+      methodName: p.methodName,
+      visibleTests: p.visibleTests,
+      lastSubmissionCode: null,
+    });
+  }
+
+  private submit(id: string): Reply {
+    if (!this.cat.problems.some((x) => eq(x.id, id))) return notFound();
+    const code = this.body['code'];
+    if (typeof code !== 'string' || !code.trim()) return bad('Code is required.');
+    return ok({ status: 'Crashed', diagnostics: [], tests: [], stdout: NOTICE_SUBMIT });
+  }
+
+  // ---- match / sessions ----
+  private match(): Reply {
+    const jd = this.body['jobDescription'];
+    return ok(matchJob(this.cat.topics, typeof jd === 'string' ? jd : null));
+  }
+
+  private toQuestion(c: CardDto): SessionQuestionDto {
+    return { cardId: c.id, question: c.question, topicId: c.topicId };
+  }
+
+  private createSession(): Reply {
+    const b = this.body;
+    const count = typeof b['questionCount'] === 'number' ? (b['questionCount'] as number) : 10;
+    const minutes = typeof b['minutes'] === 'number' ? (b['minutes'] as number) : 45;
+    if (count < 1 || count > 30) return bad('questionCount must be between 1 and 30.');
+    if (minutes < 5 || minutes > 120) return bad('minutes must be between 5 and 120.');
+
+    const jd = typeof b['jobDescription'] === 'string' && b['jobDescription'].trim() ? (b['jobDescription'] as string) : null;
+    let topicIds: string[];
+    const ids = b['topicIds'];
+    if (jd !== null) topicIds = matchJob(this.cat.topics, jd).studyTopicIds;
+    else if (Array.isArray(ids) && ids.length > 0) topicIds = ids.filter((x): x is string => typeof x === 'string');
+    else return bad('Provide topicIds or jobDescription.');
+
+    const picked = pickCards(this.cat.cards, topicIds, count, Math.random);
+    if (picked.length === 0) return bad('No questions available for the selected topics.');
+
+    const seen = new Set<string>();
+    const distinct = topicIds.filter((t) => !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase()));
+    const ends = new Date(this.now.getTime() + minutes * 60_000);
+    const session: StoredSession = {
+      id: uuid(),
+      startedUtc: this.now.toISOString(),
+      endsUtc: ends.toISOString(),
+      topicIds: distinct,
+      questionCardIds: picked.map((c) => c.id),
+      answers: [],
+    };
+    this.store.setSessions([...this.store.getSessions(), session]);
+    return ok({
+      id: session.id,
+      startedUtc: session.startedUtc,
+      endsUtc: session.endsUtc,
+      questions: picked.map((c) => this.toQuestion(c)),
+    });
+  }
+
+  private answerSession(id: string): Reply {
+    const sessions = this.store.getSessions();
+    const session = sessions.find((s) => eq(s.id, id));
+    if (!session) return notFound();
+
+    const b = this.body;
+    const score = b['selfScore'];
+    if (typeof score !== 'number' || !Number.isInteger(score) || score < 0 || score > 4)
+      return bad('selfScore must be between 0 and 4.');
+    const cardId = b['cardId'];
+    if (typeof cardId !== 'string' || !cardId.trim()) return bad('cardId is required.');
+
+    const qid = session.questionCardIds.find((q) => eq(q, cardId));
+    const card = qid ? this.findCard(qid) : undefined;
+    if (!card) return bad('Card is not part of this session.');
+    if (session.answers.some((a) => eq(a.cardId, card.id))) return { status: 409, body: { error: 'This question was already answered.' } };
+
+    session.answers.push({
+      cardId: card.id,
+      answerText: typeof b['answerText'] === 'string' ? (b['answerText'] as string) : '',
+      selfScore: score,
+      late: this.now.getTime() > new Date(session.endsUtc).getTime(),
+      answeredUtc: this.now.toISOString(),
+    });
+    this.store.setSessions(sessions);
+    return ok({ answerMarkdown: card.answerMarkdown });
+  }
+
+  private average(s: StoredSession): number | null {
+    return s.answers.length === 0 ? null : s.answers.reduce((x, a) => x + a.selfScore, 0) / s.answers.length;
+  }
+
+  private sessions(): Reply {
+    const list = [...this.store.getSessions()]
+      .sort((x, y) => (x.startedUtc < y.startedUtc ? 1 : x.startedUtc > y.startedUtc ? -1 : 0))
+      .map((s) => ({
+        id: s.id,
+        startedUtc: s.startedUtc,
+        endsUtc: s.endsUtc,
+        questionCount: s.questionCardIds.length,
+        answeredCount: s.answers.length,
+        averageScore: this.average(s),
+      }));
+    return ok(list);
+  }
+
+  private session(id: string): Reply {
+    const s = this.store.getSessions().find((x) => eq(x.id, id));
+    if (!s) return notFound();
+    const detail: SessionDetailDto = {
+      id: s.id,
+      startedUtc: s.startedUtc,
+      endsUtc: s.endsUtc,
+      topicIds: s.topicIds,
+      questions: s.questionCardIds
+        .map((cid) => this.findCard(cid))
+        .filter((c): c is CardDto => !!c)
+        .map((c) => this.toQuestion(c)),
+      answers: [...s.answers]
+        .sort((x, y) => (x.answeredUtc < y.answeredUtc ? -1 : x.answeredUtc > y.answeredUtc ? 1 : 0))
+        .map((a) => ({
+          cardId: a.cardId,
+          answerText: a.answerText,
+          selfScore: a.selfScore,
+          late: a.late,
+          answeredUtc: a.answeredUtc,
+          topicId: this.findCard(a.cardId)?.topicId ?? null,
+        })),
+      averageScore: this.average(s),
+    };
+    return ok(detail);
+  }
+}
+
+/** Answers every /api/ request from the bundled catalog and localStorage; everything else passes through. */
+export const demoApiInterceptor: HttpInterceptorFn = (req, next): Observable<HttpEvent<unknown>> => {
+  if (!req.url.startsWith('/api/')) return next(req);
+  const catalog = inject(DemoCatalogService);
+  const store = inject(DemoStore);
+  return from(catalog.load()).pipe(
+    switchMap((cat) => {
+      const reply = new DemoApi(req, cat, store).handle();
+      if (reply.status >= 400) {
+        return throwError(
+          () => new HttpErrorResponse({ status: reply.status, statusText: reply.status === 404 ? 'Not Found' : 'Error', url: req.url, error: reply.body ?? null }),
+        );
+      }
+      return of(new HttpResponse({ status: reply.status, url: req.url, body: reply.body ?? null }));
+    }),
+  );
+};

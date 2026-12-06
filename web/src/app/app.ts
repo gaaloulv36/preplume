@@ -3,6 +3,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { IsActiveMatchOptions, NavigationEnd, Params, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { ThemeService } from './core/theme.service';
+import { DEMO_MODE } from './demo/demo-mode';
+import { DemoBannerComponent } from './demo/demo-banner.component';
 import { IconComponent } from './shared/ui/icon.component';
 
 interface NavItem {
@@ -27,13 +29,14 @@ const PREFIX_MATCH: IsActiveMatchOptions = { paths: 'subset', queryParams: 'igno
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, IconComponent],
+  imports: [RouterOutlet, RouterLink, IconComponent, DemoBannerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App {
   protected readonly theme = inject(ThemeService);
+  protected readonly demoMode = inject(DEMO_MODE);
   private readonly router = inject(Router);
   private readonly url = toSignal(
     this.router.events.pipe(filter(e => e instanceof NavigationEnd), map(() => this.router.url)),

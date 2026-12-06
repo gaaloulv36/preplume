@@ -29,6 +29,13 @@ Preplume is a local, single-user web app for preparing technical and behavioral 
 | **Mock Interviews** | Timed sessions with self-scoring, model answers revealed after you answer, and a history of past sessions. |
 | **Themes** | Polished dark (default) and light themes; the choice is remembered. |
 
+## Live demo
+
+Try the read-only demo at **https://gaaloulv36.github.io/preplume/**. It is the same Angular app with no backend: every `/api` call is answered in your browser from a bundled catalog, and your progress is kept in this browser's `localStorage` only.
+
+- Works in the demo: dashboard, spaced-repetition study (SM-2), soft-skills lessons, job match, mock interviews, and browsing problems with their visible tests.
+- Needs the full app (`dotnet run`): the C# code judge (submitting a solution) and the IL Explorer, which need Roslyn on the server. Reference solutions are not shipped in the demo.
+
 ## Quick start
 
 Prerequisites: **.NET 10 SDK** and **Node 24**.
@@ -61,4 +68,4 @@ Behavioral STAR answers are private and optional: `content/cards/behavioral.json
 
 ## Project status
 
-Private, personal project. All rights reserved.
+Personal project. All rights reserved.
