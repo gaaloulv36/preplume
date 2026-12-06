@@ -12,3 +12,6 @@ src/InterviewPrep.Api/wwwroot/
 
 # Private, local-only behavioral stories
 content/cards/behavioral.json
+
+# Generated demo catalog
+web/demo-data/

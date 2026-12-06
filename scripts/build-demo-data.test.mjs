@@ -1,0 +1,72 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const script = fileURLToPath(new URL('./build-demo-data.mjs', import.meta.url));
+
+function fixture() {
+  const root = mkdtempSync(join(tmpdir(), 'demo-'));
+  const w = (p, c) => {
+    const f = join(root, p);
+    mkdirSync(join(f, '..'), { recursive: true });
+    writeFileSync(f, typeof c === 'string' ? c : JSON.stringify(c));
+  };
+  w('sections.json', [{ id: 'dotnet', name: '.NET', icon: 'code', description: 'd' }]);
+  w('topics.json', [
+    { id: 'csharp', name: 'C#', section: 'dotnet', profileWeight: 3, synonyms: ['c#'] },
+    { id: 'behavioral', name: 'Behavioral', section: 'dotnet', profileWeight: 2, synonyms: [] },
+  ]);
+  const card = (id) => ({ id, kind: 'Concept', question: 'q', answerMarkdown: 'a', tags: ['x'], difficulty: 'Easy' });
+  w('cards/csharp.json', [card('c1'), card('c2')]);
+  w('cards/behavioral.json', [card('b1')]);
+  w('soft-skills/lessons.json', [
+    { id: 'star', title: 'STAR', summary: 's', minutes: 5, order: 1, relatedTopicIds: ['behavioral'] },
+  ]);
+  w('soft-skills/star.md', '# STAR');
+  w('problems/algorithms/two-sum/problem.json', {
+    title: 'Two Sum', pattern: 'hash', difficulty: 'Easy', tags: ['array'], methodName: 'TwoSum',
+    orderInsensitive: false,
+    tests: [
+      { name: 'v', args: [[1, 2], 3], expected: [0, 1], hidden: false },
+      { name: 'h', args: [[1]], expected: [], hidden: true },
+    ],
+  });
+  w('problems/algorithms/two-sum/description.md', 'desc');
+  w('problems/algorithms/two-sum/starter.cs', 'class S {}');
+  w('problems/algorithms/two-sum/solution.cs', 'class SECRET {}');
+  const out = join(root, 'out', 'catalog.json');
+  return { root, out };
+}
+
+test('exports catalog without hidden tests, solutions or behavioral cards', () => {
+  const { root, out } = fixture();
+  execFileSync('node', [script, root, out]);
+  const raw = readFileSync(out, 'utf8');
+  const c = JSON.parse(raw);
+
+  assert.equal(c.sections.length, 1);
+  assert.equal(c.topics.length, 2);
+  assert.deepEqual(c.topics[0], { id: 'csharp', name: 'C#', section: 'dotnet', synonyms: ['c#'], profileWeight: 3 });
+  assert.deepEqual(c.cards.map((x) => x.id), ['c1', 'c2']);
+  assert.equal(c.cards[0].topicId, 'csharp');
+  assert.equal(c.lessons.length, 1);
+  assert.equal(c.lessons[0].markdown, '# STAR');
+  assert.equal(c.problems.length, 1);
+
+  const p = c.problems[0];
+  assert.equal(p.id, 'two-sum');
+  assert.equal(p.section, 'algorithms');
+  assert.equal(p.starterCode, 'class S {}');
+  assert.equal(p.descriptionMarkdown, 'desc');
+  assert.equal(p.methodName, 'TwoSum');
+  assert.deepEqual(p.visibleTests, [{ name: 'v', args: [[1, 2], 3], expected: [0, 1] }]);
+
+  assert.ok(!raw.includes('"hidden"'));
+  assert.ok(!raw.includes('SECRET'));
+  assert.ok(!/referenceSolution|"solution"/.test(raw));
+  assert.ok(!c.cards.some((x) => x.topicId === 'behavioral'));
+});

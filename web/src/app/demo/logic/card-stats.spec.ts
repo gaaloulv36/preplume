@@ -1,0 +1,35 @@
+import { CardDto } from '../../core/api.models';
+import { computeStats, localToday } from './card-stats';
+import { ReviewState } from './sm2';
+
+const card = (id: string): CardDto => ({
+  id, topicId: 't', kind: 'Concept', question: id, answerMarkdown: 'a', tags: [], difficulty: 'Easy', dueDate: null,
+});
+const st = (cardId: string, intervalDays: number, dueDate: string): ReviewState => ({
+  cardId, easeFactor: 2.5, repetitions: 1, intervalDays, dueDate,
+});
+
+describe('computeStats', () => {
+  it('counts mastered at interval >= 6, unseen as due', () => {
+    const s = computeStats(
+      [card('a'), card('b'), card('c'), card('d')],
+      { a: st('a', 6, '2026-02-01'), b: st('b', 5, '2026-01-01') },
+      '2026-01-10',
+    );
+    expect(s).toEqual({ cards: 4, reviewed: 2, mastered: 1, dueToday: 3, masteryPercent: 25 });
+  });
+
+  it('due when dueDate equals today', () => {
+    expect(computeStats([card('a')], { a: st('a', 1, '2026-01-10') }, '2026-01-10').dueToday).toBe(1);
+  });
+
+  it('gives 0% for no cards', () => {
+    expect(computeStats([], {}, '2026-01-10')).toEqual({ cards: 0, reviewed: 0, mastered: 0, dueToday: 0, masteryPercent: 0 });
+  });
+});
+
+describe('localToday', () => {
+  it('formats local date', () => {
+    expect(localToday(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
+  });
+});

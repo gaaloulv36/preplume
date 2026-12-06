@@ -1,0 +1,88 @@
+// Usage: node scripts/build-demo-data.mjs <contentRoot> <outFile>
+// Exports the interview-prep content as one static catalog.json for the read-only public demo.
+// Never reads cards/behavioral.json (private), hidden tests, or solution.cs.
+import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync, statSync } from 'node:fs';
+import { join, dirname, basename, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const PRIVATE_CARD_FILES = new Set(['behavioral.json']);
+
+const readText = (p) => readFileSync(p, 'utf8');
+const readJson = (p) => JSON.parse(readText(p).replace(/^\uFEFF/, ''));
+const sorted = (xs) => [...xs].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+const dirs = (d) => sorted(readdirSync(d)).filter((n) => statSync(join(d, n)).isDirectory());
+
+export function buildCatalog(root) {
+  const sections = readJson(join(root, 'sections.json')).map((s) => ({
+    id: s.id, name: s.name, icon: s.icon, description: s.description,
+  }));
+  const topics = readJson(join(root, 'topics.json')).map((t) => ({
+    id: t.id, name: t.name, section: t.section, synonyms: t.synonyms ?? [], profileWeight: t.profileWeight,
+  }));
+
+  const cards = [];
+  const cardsDir = join(root, 'cards');
+  if (existsSync(cardsDir)) {
+    const files = sorted(readdirSync(cardsDir)).filter(
+      (f) => f.endsWith('.json') && !PRIVATE_CARD_FILES.has(f.toLowerCase()),
+    );
+    for (const f of files) {
+      const topicId = basename(f, '.json');
+      for (const c of readJson(join(cardsDir, f))) {
+        cards.push({
+          id: c.id, topicId, kind: c.kind, question: c.question, answerMarkdown: c.answerMarkdown,
+          tags: c.tags ?? [], difficulty: c.difficulty, dueDate: null,
+        });
+      }
+    }
+  }
+
+  const lessons = [];
+  const softDir = join(root, 'soft-skills');
+  if (existsSync(join(softDir, 'lessons.json'))) {
+    for (const l of readJson(join(softDir, 'lessons.json'))) {
+      lessons.push({
+        id: l.id, title: l.title, summary: l.summary, minutes: l.minutes, order: l.order,
+        relatedTopicIds: l.relatedTopicIds ?? [], completed: false, markdown: readText(join(softDir, l.id + '.md')),
+      });
+    }
+  }
+
+  const problems = [];
+  const probDir = join(root, 'problems');
+  if (existsSync(probDir)) {
+    for (const section of dirs(probDir)) {
+      for (const id of dirs(join(probDir, section))) {
+        const dir = join(probDir, section, id);
+        const p = readJson(join(dir, 'problem.json'));
+        problems.push({
+          id, title: p.title, section, pattern: p.pattern ?? '', difficulty: p.difficulty, tags: p.tags ?? [],
+          solved: false,
+          descriptionMarkdown: readText(join(dir, 'description.md')),
+          starterCode: readText(join(dir, 'starter.cs')),
+          methodName: p.methodName,
+          visibleTests: (p.tests ?? [])
+            .filter((t) => t.hidden !== true)
+            .map((t) => ({ name: t.name, args: t.args, expected: t.expected })),
+        });
+      }
+    }
+  }
+
+  return { sections, topics, cards, lessons, problems };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
+  const [contentRoot, outFile] = process.argv.slice(2);
+  if (!contentRoot || !outFile) {
+    console.error('Usage: node scripts/build-demo-data.mjs <contentRoot> <outFile>');
+    process.exit(2);
+  }
+  const catalog = buildCatalog(contentRoot);
+  mkdirSync(dirname(outFile), { recursive: true });
+  writeFileSync(outFile, JSON.stringify(catalog));
+  console.log(
+    `catalog: ${catalog.sections.length} sections, ${catalog.topics.length} topics, ${catalog.cards.length} cards, ` +
+      `${catalog.lessons.length} lessons, ${catalog.problems.length} problems -> ${outFile}`,
+  );
+}
