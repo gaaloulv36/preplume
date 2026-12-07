@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, defer, of } from 'rxjs';
 import { ApiService } from '../../core/api.service';
+import { RewardsService } from '../../core/rewards.service';
 import { SessionAnswerDto, SessionDetailDto, SessionQuestionDto } from '../../core/api.models';
 import { MarkdownPipe } from '../../shared/markdown.pipe';
 import { BadgeComponent } from '../../shared/ui/badge.component';
@@ -120,6 +121,7 @@ function pad(n: number): string {
 export class InterviewComponent {
   private readonly api = inject(ApiService);
   private readonly route = inject(ActivatedRoute);
+  private readonly rewards = inject(RewardsService);
 
   protected readonly scores = SCORES;
   protected readonly session = signal<SessionDetailDto | null>(null);
@@ -220,6 +222,7 @@ export class InterviewComponent {
     this.api.answer(s.id, q.cardId, text, score).subscribe({
       next: r => {
         this.submitting.set(false);
+        this.rewards.handle(r?.reward);
         if (seq !== this.requestSeq) return;
         this.answers.update(a => [
           ...a,

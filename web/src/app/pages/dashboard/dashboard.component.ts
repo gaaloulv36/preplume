@@ -13,6 +13,7 @@ import { ProgressBarComponent } from '../../shared/ui/progress-bar.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 import { StatTileComponent } from '../../shared/ui/stat-tile.component';
 import { NextRowComponent } from './next-row.component';
+import { RankHeroComponent } from './rank-hero.component';
 import { SectionCardComponent } from './section-card.component';
 
 /** Request state: undefined while loading, then data or an error flag. */
@@ -41,6 +42,7 @@ export function greetingFor(hour: number): string {
   imports: [
     RouterLink, DatePipe, DecimalPipe, PageHeaderComponent, StatTileComponent, ProgressBarComponent,
     BadgeComponent, EmptyStateComponent, SkeletonComponent, IconComponent, NextRowComponent, SectionCardComponent,
+    RankHeroComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard.component.html',

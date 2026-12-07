@@ -28,7 +28,7 @@ export type RingTone = 'accent' | 'good' | 'warn';
         [attr.transform]="'rotate(-90 ' + center() + ' ' + center() + ')'"
       />
     </svg>
-    <span class="ring-label" aria-hidden="true" [style.font-size.px]="size() * 0.24">{{ label() ?? value() + '%' }}</span>
+    <span class="ring-label" aria-hidden="true" [style.font-size.px]="labelSize() ?? size() * 0.24">{{ label() ?? value() + '%' }}</span>
   `,
   styles: `
     :host { position: relative; display: inline-grid; place-items: center; flex: none; }
@@ -46,6 +46,8 @@ export class ProgressRingComponent {
   readonly size = input(64);
   readonly stroke = input(6);
   readonly label = input<string>();
+  /** Label font size in px; defaults to 24% of the ring. Shrink it for long labels. */
+  readonly labelSize = input<number>();
   readonly tone = input<RingTone>('accent');
 
   protected readonly value = computed(() => clampPercent(this.percent()));

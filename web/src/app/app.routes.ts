@@ -9,6 +9,7 @@ const questions = () => import('./pages/questions/questions.component').then(m =
 const questionStudy = () => import('./pages/questions/study.component').then(m => m.StudyComponent);
 const questionSection = () => import('./pages/questions/section.component').then(m => m.SectionComponent);
 const softSkills = () => import('./pages/soft-skills/soft-skills.component').then(m => m.SoftSkillsComponent);
+const ranks = () => import('./pages/ranks/ranks.component').then(m => m.RanksComponent);
 const softLesson = () => import('./pages/soft-skills/lesson.component').then(m => m.LessonComponent);
 
 export const routes: Routes = [
@@ -29,6 +30,7 @@ export const routes: Routes = [
   },
   { path: 'soft-skills', loadComponent: softSkills, title: 'Soft Skills' },
   { path: 'soft-skills/:lessonId', loadComponent: softLesson, title: 'Soft Skills' },
+  { path: 'ranks', loadComponent: ranks, title: 'Ranks' },
   { path: 'problems', component: ProblemsComponent, title: 'Problems' },
   {
     path: 'problems/:id',

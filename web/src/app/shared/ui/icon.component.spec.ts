@@ -30,4 +30,10 @@ describe('IconComponent', () => {
     expect(render('constructor').getAttribute('data-icon')).toBe('circle-question-mark');
     expect(render('toString').getAttribute('data-icon')).toBe('circle-question-mark');
   });
+
+  it('covers every rank icon of content/ranks.json', () => {
+    for (const name of ['user', 'shield', 'swords', 'feather', 'hammer', 'sun', 'crosshair', 'waves', 'brain', 'zap', 'trophy']) {
+      expect(render(name).getAttribute('data-icon')).toBe(name);
+    }
+  });
 });

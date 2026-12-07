@@ -3,6 +3,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { ApiService } from '../../core/api.service';
+import { RewardsService } from '../../core/rewards.service';
 import { CardDto, ReviewGrade, SectionDto } from '../../core/api.models';
 import { MarkdownPipe } from '../../shared/markdown.pipe';
 import { BadgeComponent } from '../../shared/ui/badge.component';
@@ -29,6 +30,7 @@ export class StudyComponent {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly rewards = inject(RewardsService);
 
   protected readonly grades = GRADES;
   private readonly sectionList = toSignal(
@@ -105,8 +107,9 @@ export class StudyComponent {
     this.reviewFailed.set(false);
     const seq = this.requestSeq;
     this.api.reviewCard(card.id, grade).subscribe({
-      next: () => {
+      next: r => {
         this.grading.set(false);
+        this.rewards.handle(r?.reward);
         if (seq === this.requestSeq) this.advance();
       },
       error: () => {

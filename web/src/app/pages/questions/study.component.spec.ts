@@ -1,3 +1,5 @@
+import { RewardsService } from '../../core/rewards.service';
+import { reward } from '../../core/rewards.fixtures';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -202,5 +204,16 @@ describe('StudyComponent', () => {
     await settle(harness);
     expect(getDueCards).toHaveBeenCalledTimes(2);
     expect(getDueCards).toHaveBeenLastCalledWith({ sectionId: 'sec', topicId: undefined });
+  });
+
+  it('passes the review reward to the rewards service after grading', async () => {
+    const r = reward({ xpGained: 5 });
+    const { harness, el } = await setup({ getDueCards: () => of([card('c1', 'Q1'), card('c2', 'Q2')]), reviewCard: () => of({ reward: r }) });
+    const handle = vi.spyOn(TestBed.inject(RewardsService), 'handle').mockImplementation(() => {});
+    click(el, 'button.show');
+    await settle(harness);
+    (el.querySelectorAll('button.grade')[2] as HTMLElement).click();
+    await settle(harness);
+    expect(handle).toHaveBeenCalledWith(r);
   });
 });

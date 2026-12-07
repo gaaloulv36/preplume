@@ -8,19 +8,22 @@ import {
   CreateSessionRequest,
   IlResult,
   JobMatch,
+  LessonCompleteResponse,
   LessonDetailDto,
   LessonSummaryDto,
   ProblemDetail,
   ProblemSummary,
   ProgressDto,
+  RankDto,
   ReviewGrade,
-  ReviewState,
-  RunResult,
+  ReviewResponse,
+  RewardsDto,
   SectionDto,
   SessionCreatedDto,
   SessionDetailDto,
   SessionSummaryDto,
   SolutionResponse,
+  SubmitResponse,
 } from './api.models';
 
 function params(values: Record<string, string | number | undefined | null>): HttpParams {
@@ -79,16 +82,16 @@ export class ApiService {
     return this.http.get<LessonDetailDto>(`/api/soft-skills/lessons/${enc(id)}`);
   }
 
-  completeLesson(id: string): Observable<void> {
-    return this.http.post<void>(`/api/soft-skills/lessons/${enc(id)}/complete`, null);
+  completeLesson(id: string): Observable<LessonCompleteResponse> {
+    return this.http.post<LessonCompleteResponse>(`/api/soft-skills/lessons/${enc(id)}/complete`, null);
   }
 
   uncompleteLesson(id: string): Observable<void> {
     return this.http.delete<void>(`/api/soft-skills/lessons/${enc(id)}/complete`);
   }
 
-  reviewCard(id: string, grade: ReviewGrade): Observable<ReviewState> {
-    return this.http.post<ReviewState>(`/api/cards/${encodeURIComponent(id)}/review`, { grade });
+  reviewCard(id: string, grade: ReviewGrade): Observable<ReviewResponse> {
+    return this.http.post<ReviewResponse>(`/api/cards/${encodeURIComponent(id)}/review`, { grade });
   }
 
   getProblems(section?: string): Observable<ProblemSummary[]> {
@@ -99,8 +102,8 @@ export class ApiService {
     return this.http.get<ProblemDetail>(`/api/problems/${encodeURIComponent(id)}`);
   }
 
-  submit(id: string, code: string): Observable<RunResult> {
-    return this.http.post<RunResult>(`/api/problems/${encodeURIComponent(id)}/submit`, { code });
+  submit(id: string, code: string): Observable<SubmitResponse> {
+    return this.http.post<SubmitResponse>(`/api/problems/${encodeURIComponent(id)}/submit`, { code });
   }
 
   getSolution(id: string): Observable<SolutionResponse> {
@@ -125,6 +128,15 @@ export class ApiService {
       answerText,
       selfScore,
     });
+  }
+
+  getRewards(): Observable<RewardsDto> {
+    return this.http.get<RewardsDto>('/api/rewards');
+  }
+
+  /** The whole rank ladder, ascending by minXp. */
+  getRanks(): Observable<RankDto[]> {
+    return this.http.get<RankDto[]>('/api/ranks');
   }
 
   getSessions(): Observable<SessionSummaryDto[]> {

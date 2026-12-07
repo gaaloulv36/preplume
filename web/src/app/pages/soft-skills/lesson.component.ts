@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { catchError, map, startWith, switchMap, tap } from 'rxjs';
+import { Observable, catchError, map, startWith, switchMap, tap } from 'rxjs';
 import { ApiService } from '../../core/api.service';
-import { LessonDetailDto } from '../../core/api.models';
+import { RewardsService } from '../../core/rewards.service';
+import { LessonCompleteResponse, LessonDetailDto } from '../../core/api.models';
 import { MarkdownPipe } from '../../shared/markdown.pipe';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
@@ -93,6 +94,7 @@ type State = { status: 'loading' } | { status: 'ok'; lesson: LessonDetailDto } |
 })
 export class LessonComponent {
   private readonly api = inject(ApiService);
+  private readonly rewards = inject(RewardsService);
 
   private readonly override = signal<{ id: string; value: boolean } | null>(null);
   /** Id of the lesson with a completion request in flight / a failed save, so late results never leak onto another lesson. */
@@ -139,9 +141,14 @@ export class LessonComponent {
     this.pendingId.set(lesson.id);
     this.failedId.set(null);
     this.override.set({ id: lesson.id, value: target });
-    const call = target ? this.api.completeLesson(lesson.id) : this.api.uncompleteLesson(lesson.id);
+    const call: Observable<LessonCompleteResponse | null | void> = target
+      ? this.api.completeLesson(lesson.id)
+      : this.api.uncompleteLesson(lesson.id);
     call.subscribe({
-      next: () => this.settle(lesson.id),
+      next: r => {
+        this.rewards.handle(r ? r.reward : undefined);
+        this.settle(lesson.id);
+      },
       error: () => {
         this.override.set({ id: lesson.id, value: !target });
         this.settle(lesson.id);

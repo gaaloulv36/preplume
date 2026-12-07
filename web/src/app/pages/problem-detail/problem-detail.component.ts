@@ -2,6 +2,7 @@ import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
+import { RewardsService } from '../../core/rewards.service';
 import { Difficulty, ProblemDetail, RunResult, RunStatus } from '../../core/api.models';
 import { DEMO_MODE } from '../../demo/demo-mode';
 import { CodeEditorComponent } from '../../shared/code-editor.component';
@@ -149,6 +150,7 @@ export class ProblemDetailComponent implements OnDestroy {
   private readonly api = inject(ApiService);
   private readonly route = inject(ActivatedRoute);
   protected readonly demo = inject(DEMO_MODE);
+  private readonly rewards = inject(RewardsService);
 
   protected readonly problem = signal<ProblemDetail | null>(null);
   protected readonly loading = signal(true);
@@ -224,6 +226,7 @@ export class ProblemDetailComponent implements OnDestroy {
     this.api.submit(p.id, this.code()).subscribe({
       next: r => {
         this.submitting.set(false);
+        this.rewards.handle(r?.reward); // XP counts even if the user moved on to another problem
         if (seq === this.requestSeq) this.result.set(r);
       },
       error: () => {

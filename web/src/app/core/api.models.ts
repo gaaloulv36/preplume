@@ -33,6 +33,11 @@ export interface ReviewState {
   dueDate: string;
 }
 
+/** POST /api/cards/{id}/review: the ReviewState fields plus the optional XP reward. */
+export interface ReviewResponse extends ReviewState {
+  reward?: RewardDto | null;
+}
+
 // ---- Execution ----
 export interface CompileDiagnostic {
   line: number;
@@ -55,6 +60,11 @@ export interface RunResult {
   diagnostics: CompileDiagnostic[];
   tests: TestOutcome[];
   stdout: string;
+}
+
+/** POST /api/problems/{id}/submit: the RunResult fields plus the optional XP reward. */
+export interface SubmitResponse extends RunResult {
+  reward?: RewardDto | null;
 }
 
 // ---- Problems ----
@@ -136,6 +146,7 @@ export interface SessionCreatedDto {
 
 export interface AnswerResponse {
   answerMarkdown: string;
+  reward?: RewardDto | null;
 }
 
 export interface SessionSummaryDto {
@@ -249,4 +260,49 @@ export interface LessonDetailDto extends LessonSummaryDto {
   markdown: string;
   prevId: string | null;
   nextId: string | null;
+}
+
+/** POST /api/soft-skills/lessons/{id}/complete. */
+export interface LessonCompleteResponse {
+  reward?: RewardDto | null;
+}
+
+// ---- Rewards (mythic ranks) ----
+export interface RankDto {
+  id: string;
+  name: string;
+  title: string;
+  /** Lucide icon name (kebab-case). */
+  icon: string;
+  lore: string;
+  minXp: number;
+}
+
+/** XP earned by one action; null on the response when nothing was earned. */
+export interface RewardDto {
+  xpGained: number;
+  totalXp: number;
+  leveledUp: boolean;
+  rank: RankDto;
+}
+
+export interface RecentXpDto {
+  kind: string;
+  xp: number;
+  occurredUtc: string;
+  label: string;
+}
+
+export interface RewardsDto {
+  totalXp: number;
+  todayXp: number;
+  dailyGoal: number;
+  dailyGoalMet: boolean;
+  rank: RankDto;
+  /** Null at Zeus; from there on the target is the next star. */
+  nextRank: RankDto | null;
+  /** Progress to the next rank (or the next star beyond Zeus), 0-100. */
+  progressPercent: number;
+  stars: number;
+  recent: RecentXpDto[];
 }

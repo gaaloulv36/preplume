@@ -5,28 +5,33 @@ import { of } from 'rxjs';
 import { App } from './app';
 import { routes } from './app.routes';
 import { ApiService } from './core/api.service';
+import { rewardsState } from './core/rewards.fixtures';
 
 @Component({ template: '' })
 class Stub {}
 
+/** The shell loads the rewards once at start for the sidebar rank chip. */
+const rewardsApi = { provide: ApiService, useValue: { getRewards: () => of(rewardsState()) } };
+
 const q = (root: unknown, sel: string) => Array.from((root as HTMLElement).querySelectorAll(sel)) as HTMLElement[];
 
 describe('App shell', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: [rewardsApi] }));
   beforeEach(() => {
     localStorage.clear();
     delete document.documentElement.dataset['theme'];
   });
 
-  it('renders the eight sidebar links with their destinations', async () => {
+  it('renders the nine sidebar links with their destinations', async () => {
     TestBed.configureTestingModule({ imports: [App], providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const links = q(fixture.nativeElement, 'aside nav a');
     expect(links.map(a => a.getAttribute('title'))).toEqual([
-      'Dashboard', 'Questions', 'Soft Skills', 'Algorithms', '.NET Internals', 'IL Explorer', 'Job Match', 'Mock Interviews',
+      'Dashboard', 'Questions', 'Soft Skills', 'Ranks', 'Algorithms', '.NET Internals', 'IL Explorer', 'Job Match', 'Mock Interviews',
     ]);
     expect(links.map(a => a.getAttribute('href'))).toEqual([
-      '/', '/questions', '/soft-skills', '/problems?section=algorithms', '/problems?section=dotnet-internals',
+      '/', '/questions', '/soft-skills', '/ranks', '/problems?section=algorithms', '/problems?section=dotnet-internals',
       '/il', '/job-match', '/interviews',
     ]);
     // every link carries an icon and a visible label
@@ -58,6 +63,20 @@ describe('App shell', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(q(fixture.nativeElement, 'aside nav a.active').map(a => a.getAttribute('title'))).toEqual(['Mock Interviews']);
+  });
+
+  it('shows the current rank as a chip in the sidebar footer, linking to /ranks', async () => {
+    TestBed.configureTestingModule({ imports: [App], providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const chip = (fixture.nativeElement as HTMLElement).querySelector('aside .sidebar-footer a.rank-chip') as HTMLAnchorElement;
+    expect(chip.getAttribute('href')).toBe('/ranks');
+    expect(chip.querySelector('app-rank-emblem')).not.toBeNull();
+    expect(chip.querySelector('.label')?.textContent).toContain('Hero');
+    expect(chip.getAttribute('title')).toContain('Hero');
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-xp-toast')).not.toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-level-up-dialog')).not.toBeNull();
   });
 
   it('the sidebar theme toggle flips data-theme on <html>', async () => {
@@ -97,7 +116,7 @@ describe('App routes', () => {
 
   it('registers the new destinations', () => {
     const paths = routes.map(r => r.path);
-    for (const p of ['questions', 'questions/:sectionId', 'soft-skills', 'soft-skills/:lessonId', 'interviews']) {
+    for (const p of ['questions', 'questions/:sectionId', 'soft-skills', 'soft-skills/:lessonId', 'interviews', 'ranks']) {
       expect(paths).toContain(p);
     }
   });

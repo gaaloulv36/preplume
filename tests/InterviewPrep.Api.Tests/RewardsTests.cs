@@ -68,6 +68,23 @@ public class RewardsTests
     }
 
     [Test]
+    public async Task Ranks_ListsTheLadderInOrder()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        var ranks = await client.GetFromJsonAsync<JsonElement>("/api/ranks");
+        Assert.That(ranks.GetArrayLength(), Is.EqualTo(10));
+        var first = ranks[0];
+        Assert.That(first.GetProperty("id").GetString(), Is.EqualTo("mortal"));
+        Assert.That(first.GetProperty("minXp").GetInt32(), Is.EqualTo(0));
+        Assert.That(first.GetProperty("icon").GetString(), Is.EqualTo("user"));
+        Assert.That(first.GetProperty("lore").GetString(), Is.Not.Empty);
+        Assert.That(ranks[9].GetProperty("id").GetString(), Is.EqualTo("zeus"));
+        var mins = ranks.EnumerateArray().Select(r => r.GetProperty("minXp").GetInt32()).ToList();
+        Assert.That(mins, Is.Ordered.Ascending);
+    }
+
+    [Test]
     public async Task Review_Good_Gives5_OncePerDay()
     {
         await using var factory = new ApiFactory();

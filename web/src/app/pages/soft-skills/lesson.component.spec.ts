@@ -1,3 +1,5 @@
+import { RewardsService } from '../../core/rewards.service';
+import { reward } from '../../core/rewards.fixtures';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
@@ -139,5 +141,24 @@ describe('LessonComponent', () => {
     const componentCss = Array.from(document.querySelectorAll('style')).map(s => s.textContent).join('');
     expect(componentCss).not.toMatch(/\.prose\[_ngcontent[^}]*(table|blockquote)/);
     expect(f.nativeElement.querySelector('.prose')).not.toBeNull();
+  });
+
+  it('passes the lesson-complete reward to the rewards service (and tolerates an empty body)', () => {
+    const r = reward({ xpGained: 25 });
+    const { f, el } = setup({
+      getLesson: () => of(detail()),
+      completeLesson: vi.fn().mockReturnValueOnce(of({ reward: r })).mockReturnValueOnce(of(null)),
+      uncompleteLesson: () => of(undefined),
+    });
+    const handle = vi.spyOn(TestBed.inject(RewardsService), 'handle').mockImplementation(() => {});
+    btn(el, 'Mark as complete').click();
+    f.detectChanges();
+    expect(handle).toHaveBeenCalledWith(r);
+    btn(el, 'undo').click();
+    f.detectChanges();
+    btn(el, 'Mark as complete').click();
+    f.detectChanges();
+    expect(handle).toHaveBeenLastCalledWith(undefined);
+    expect(el.querySelector('app-badge')!.textContent).toContain('Completed');
   });
 });

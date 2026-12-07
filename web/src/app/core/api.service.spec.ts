@@ -78,10 +78,17 @@ describe('ApiService', () => {
     api.completeLesson('star').subscribe();
     const post = http.expectOne('/api/soft-skills/lessons/star/complete');
     expect(post.request.method).toBe('POST');
-    post.flush(null, { status: 204, statusText: 'No Content' });
+    post.flush({ reward: null });
     api.uncompleteLesson('star').subscribe();
     const del = http.expectOne('/api/soft-skills/lessons/star/complete');
     expect(del.request.method).toBe('DELETE');
     del.flush(null, { status: 204, statusText: 'No Content' });
+  });
+
+  it('rewards endpoints map to /api/rewards and /api/ranks', () => {
+    api.getRewards().subscribe();
+    expect(http.expectOne('/api/rewards').request.method).toBe('GET');
+    api.getRanks().subscribe();
+    expect(http.expectOne('/api/ranks').request.method).toBe('GET');
   });
 });

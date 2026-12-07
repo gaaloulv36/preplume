@@ -1,3 +1,5 @@
+import { RewardsService } from '../../core/rewards.service';
+import { reward } from '../../core/rewards.fixtures';
 import { Component, input, model } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -191,5 +193,15 @@ describe('ProblemDetailComponent', () => {
     await settle(f);
     expect(localStorage.getItem('draft:two-sum')).toBeNull();
     expect(q(f, '.stub').textContent).toBe('STARTER');
+  });
+
+  it('passes the submit reward to the rewards service', async () => {
+    const r = reward({ xpGained: 40 });
+    const f = setup({ getProblem: () => of(detail()), submit: () => of({ ...result({ status: 'Passed' }), reward: r }) });
+    await settle(f);
+    const handle = vi.spyOn(TestBed.inject(RewardsService), 'handle').mockImplementation(() => {});
+    q(f, 'button.submit').click();
+    await settle(f);
+    expect(handle).toHaveBeenCalledWith(r);
   });
 });

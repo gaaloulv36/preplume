@@ -1,3 +1,5 @@
+import { RewardsService } from '../../core/rewards.service';
+import { reward } from '../../core/rewards.fixtures';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -118,5 +120,17 @@ describe('InterviewComponent', () => {
     });
     await settle(f);
     expect(q(f, 'app-empty-state').textContent).toContain('Could not load this interview');
+  });
+
+  it('passes the answer reward to the rewards service', async () => {
+    const r = reward({ xpGained: 8 });
+    const f = setup({ getSession: () => of(session()), answer: () => of({ answerMarkdown: 'x', reward: r }) });
+    await settle(f);
+    const handle = vi.spyOn(TestBed.inject(RewardsService), 'handle').mockImplementation(() => {});
+    (f.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('button.score')[2].click();
+    await settle(f);
+    q(f, 'button.submit').click();
+    await settle(f);
+    expect(handle).toHaveBeenCalledWith(r);
   });
 });

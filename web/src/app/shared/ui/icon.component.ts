@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import {
   ArrowRight,
-  BookOpen,
   Binary,
+  BookOpen,
+  Brain,
   BrainCircuit,
   Briefcase,
   BriefcaseBusiness,
@@ -15,12 +16,15 @@ import {
   Cloud,
   CodeXml,
   Cpu,
+  Crosshair,
   Database,
   Factory,
+  Feather,
   FileCode,
   Flame,
   Globe,
   GraduationCap,
+  Hammer,
   Handshake,
   HeartHandshake,
   History,
@@ -30,6 +34,7 @@ import {
   LayoutDashboard,
   Library,
   ListChecks,
+  Lock,
   LucideAngularModule,
   LucideIconData,
   MessageSquareText,
@@ -38,13 +43,19 @@ import {
   Play,
   Plug,
   Server,
+  Shield,
   Sparkles,
+  Star,
   Sun,
+  Swords,
   Target,
   Timer,
   TriangleAlert,
   Trophy,
+  User,
   Users,
+  Waves,
+  Zap,
 } from 'lucide-angular';
 
 const FALLBACK = 'circle-question-mark';
@@ -98,6 +109,18 @@ const ICONS: Record<string, LucideIconData> = {
   'triangle-alert': TriangleAlert,
   trophy: Trophy,
   users: Users,
+  // Mythic ranks (content/ranks.json) and the Ranks page.
+  brain: Brain,
+  crosshair: Crosshair,
+  feather: Feather,
+  hammer: Hammer,
+  lock: Lock,
+  shield: Shield,
+  star: Star,
+  swords: Swords,
+  user: User,
+  waves: Waves,
+  zap: Zap,
 };
 
 /** Decorative lucide icon by kebab-case name; unknown names fall back to a question-mark icon. */

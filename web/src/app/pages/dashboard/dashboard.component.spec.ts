@@ -1,3 +1,4 @@
+import { rewardsState } from '../../core/rewards.fixtures';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { NEVER, of, throwError } from 'rxjs';
@@ -74,7 +75,7 @@ const sessions: SessionSummaryDto[] = Array.from({ length: 8 }, (_, i) => ({
   averageScore: i === 0 ? null : 2.5,
 }));
 
-function setup(over: Partial<Record<'getProgress' | 'getSessions' | 'getProblems' | 'getLessons', () => unknown>> = {}) {
+function setup(over: Partial<Record<'getProgress' | 'getSessions' | 'getProblems' | 'getLessons' | 'getRewards', () => unknown>> = {}) {
   TestBed.configureTestingModule({
     imports: [DashboardComponent],
     providers: [
@@ -86,6 +87,7 @@ function setup(over: Partial<Record<'getProgress' | 'getSessions' | 'getProblems
           getSessions: () => of(sessions),
           getProblems: () => of(problems),
           getLessons: () => of(lessons),
+          getRewards: () => of(rewardsState()),
           ...over,
         },
       },
@@ -273,5 +275,20 @@ describe('DashboardComponent', () => {
     expect(el.querySelector('.error')).toBeNull();
     expect(el.querySelectorAll('app-stat-tile').length).toBe(4);
     expect(el.querySelector('.recent a.session-row')).toBeNull();
+  });
+
+  it('shows the rank hero at the top', () => {
+    const el = setup();
+    const hero = el.querySelector('.hero app-rank-hero');
+    expect(hero).not.toBeNull();
+    expect(text(hero!.querySelector('.rank-name'))).toBe('Hero');
+  });
+
+  it('a failing rewards API shows the hero fallback without breaking the dashboard', () => {
+    const el = setup({ getRewards: () => throwError(() => new Error('down')) });
+    expect(el.querySelector('app-rank-hero .fallback')).not.toBeNull();
+    expect(el.querySelectorAll('app-stat-tile').length).toBe(4);
+    expect(el.querySelector('.error')).toBeNull();
+    expect(text(el.querySelector('.streak'))).toContain('6-day streak');
   });
 });

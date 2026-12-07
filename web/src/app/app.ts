@@ -2,10 +2,14 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { IsActiveMatchOptions, NavigationEnd, Params, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { RewardsService } from './core/rewards.service';
 import { ThemeService } from './core/theme.service';
 import { DEMO_MODE } from './demo/demo-mode';
 import { DemoBannerComponent } from './demo/demo-banner.component';
 import { IconComponent } from './shared/ui/icon.component';
+import { LevelUpDialogComponent } from './shared/ui/level-up-dialog.component';
+import { RankEmblemComponent } from './shared/ui/rank-emblem.component';
+import { XpToastComponent } from './shared/ui/xp-toast.component';
 
 interface NavItem {
   label: string;
@@ -29,7 +33,9 @@ const PREFIX_MATCH: IsActiveMatchOptions = { paths: 'subset', queryParams: 'igno
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, IconComponent, DemoBannerComponent],
+  imports: [
+    RouterOutlet, RouterLink, IconComponent, DemoBannerComponent, RankEmblemComponent, XpToastComponent, LevelUpDialogComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -37,6 +43,7 @@ const PREFIX_MATCH: IsActiveMatchOptions = { paths: 'subset', queryParams: 'igno
 export class App {
   protected readonly theme = inject(ThemeService);
   protected readonly demoMode = inject(DEMO_MODE);
+  protected readonly rewards = inject(RewardsService);
   private readonly router = inject(Router);
   private readonly url = toSignal(
     this.router.events.pipe(filter(e => e instanceof NavigationEnd), map(() => this.router.url)),
@@ -50,6 +57,7 @@ export class App {
         { label: 'Dashboard', icon: 'layout-dashboard', link: '/', exact: true },
         { label: 'Questions', icon: 'library', link: '/questions' },
         { label: 'Soft Skills', icon: 'heart-handshake', link: '/soft-skills' },
+        { label: 'Ranks', icon: 'trophy', link: '/ranks' },
       ],
     },
     {
@@ -68,6 +76,11 @@ export class App {
       ],
     },
   ];
+
+  constructor() {
+    // Load the rank once for the sidebar chip; failures are quiet (the chip just stays hidden).
+    this.rewards.refresh();
+  }
 
   protected isActive(item: NavItem): boolean {
     const url = this.url(); // read so the template re-evaluates after each navigation
