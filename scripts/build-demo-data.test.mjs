@@ -15,6 +15,7 @@ function fixture() {
     mkdirSync(join(f, '..'), { recursive: true });
     writeFileSync(f, typeof c === 'string' ? c : JSON.stringify(c));
   };
+  w('ranks.json', JSON.parse(readFileSync(fileURLToPath(new URL('../content/ranks.json', import.meta.url)), 'utf8')));
   w('sections.json', [{ id: 'dotnet', name: '.NET', icon: 'code', description: 'd' }]);
   w('topics.json', [
     { id: 'csharp', name: 'C#', section: 'dotnet', profileWeight: 3, synonyms: ['c#'] },
@@ -88,4 +89,23 @@ test('sorts lessons by order then ordinal id', () => {
   for (const id of ['a', 'b', 'Z', 'z']) writeFileSync(join(root, 'soft-skills', id + '.md'), id);
   execFileSync('node', [script, root, out]);
   assert.deepEqual(JSON.parse(readFileSync(out, 'utf8')).lessons.map((l) => l.id), ['z', 'Z', 'a', 'b']);
+});
+
+test('exports the 10-rank ladder ordered by minXp with only public fields', () => {
+  const { root, out } = fixture();
+  execFileSync('node', [script, root, out]);
+  const { ranks } = JSON.parse(readFileSync(out, 'utf8'));
+  assert.equal(ranks.length, 10);
+  assert.deepEqual(Object.keys(ranks[0]).sort(), ['icon', 'id', 'lore', 'minXp', 'name', 'title']);
+  assert.equal(ranks[0].id, 'mortal');
+  assert.equal(ranks[9].name, 'Zeus');
+  assert.deepEqual(ranks.map((r) => r.minXp), [...ranks.map((r) => r.minXp)].sort((a, b) => a - b));
+});
+
+test('sorts ranks by minXp even if the content file is unordered', () => {
+  const { root, out } = fixture();
+  const f = join(root, 'ranks.json');
+  writeFileSync(f, JSON.stringify([...JSON.parse(readFileSync(f, 'utf8'))].reverse()));
+  execFileSync('node', [script, root, out]);
+  assert.equal(JSON.parse(readFileSync(out, 'utf8')).ranks[0].id, 'mortal');
 });

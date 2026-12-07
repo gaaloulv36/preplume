@@ -16,6 +16,9 @@ export function buildCatalog(root) {
   const sections = readJson(join(root, 'sections.json')).map((s) => ({
     id: s.id, name: s.name, icon: s.icon, description: s.description,
   }));
+  const ranks = readJson(join(root, 'ranks.json'))
+    .map((r) => ({ id: r.id, name: r.name, title: r.title, icon: r.icon, lore: r.lore, minXp: r.minXp }))
+    .sort((a, b) => a.minXp - b.minXp);
   const topics = readJson(join(root, 'topics.json')).map((t) => ({
     id: t.id, name: t.name, section: t.section, synonyms: t.synonyms ?? [], profileWeight: t.profileWeight,
   }));
@@ -77,7 +80,7 @@ export function buildCatalog(root) {
     }
   }
 
-  return { sections, topics, cards, lessons, problems };
+  return { sections, topics, cards, lessons, problems, ranks };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
@@ -91,6 +94,6 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import
   writeFileSync(outFile, JSON.stringify(catalog));
   console.log(
     `catalog: ${catalog.sections.length} sections, ${catalog.topics.length} topics, ${catalog.cards.length} cards, ` +
-      `${catalog.lessons.length} lessons, ${catalog.problems.length} problems -> ${outFile}`,
+      `${catalog.lessons.length} lessons, ${catalog.problems.length} problems, ${catalog.ranks.length} ranks -> ${outFile}`,
   );
 }

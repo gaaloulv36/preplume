@@ -11,7 +11,10 @@ const card = (id: string, topicId: string, extra: object = {}) => ({
   id, topicId, kind: 'Concept', question: `Q ${id}`, answerMarkdown: `A ${id}`, tags: [], difficulty: 'Easy', ...extra,
 });
 
+const rank = (id: string, minXp: number) => ({ id, name: id.toUpperCase(), title: `t-${id}`, icon: 'user', lore: `lore ${id}`, minXp });
+
 const CATALOG: DemoCatalog = {
+  ranks: [rank('mortal', 0), rank('hero', 5), rank('zeus', 400)],
   sections: [
     { id: 'dotnet', name: '.NET', icon: 'code-2', description: 'd' },
     { id: 'soft', name: 'Soft', icon: 'heart', description: 'd2' },
@@ -248,5 +251,163 @@ describe('demoApiInterceptor', () => {
     });
     expect(TestBed.inject(DEMO_MODE)).toBe(true);
     expect((await firstValueFrom(TestBed.inject(ApiService).getSections())).length).toBe(2);
+  });
+
+  describe('rewards', () => {
+    const yesterdayIso = new Date(Date.now() - 36 * 3600_000).toISOString();
+
+    it('serves the whole ladder at /api/ranks', async () => {
+      const ranks = await firstValueFrom(api.getRanks());
+      expect(ranks.map((r) => r.id)).toEqual(['mortal', 'hero', 'zeus']);
+      expect(ranks[1]).toEqual({ id: 'hero', name: 'HERO', title: 't-hero', icon: 'user', lore: 'lore hero', minXp: 5 });
+    });
+
+    it('starts a fresh visitor at 0 XP as the first rank', async () => {
+      const r = await firstValueFrom(api.getRewards());
+      expect(r).toMatchObject({
+        totalXp: 0, todayXp: 0, dailyGoal: 50, dailyGoalMet: false, progressPercent: 0, stars: 0, recent: [],
+      });
+      expect(r.rank.id).toBe('mortal');
+      expect(r.nextRank?.id).toBe('hero');
+    });
+
+    it('rewards a review once per card per day and reports the level-up', async () => {
+      const first = await firstValueFrom(api.reviewCard('c1', 'Good'));
+      expect(first.reward).toMatchObject({ xpGained: 5, totalXp: 5, leveledUp: true });
+      expect(first.reward!.rank.id).toBe('hero');
+      expect(first.repetitions).toBe(1);
+
+      // Second pass the same day: no second review payout; the interval hits 6 so only the mastered bonus is paid.
+      const second = await firstValueFrom(api.reviewCard('c1', 'Easy'));
+      expect(second.reward).toMatchObject({ xpGained: 10, totalXp: 15 });
+      expect(await firstValueFrom(api.reviewCard('c1', 'Easy'))).toMatchObject({ reward: null });
+
+      const other = await firstValueFrom(api.reviewCard('c2', 'Hard'));
+      expect(other.reward).toMatchObject({ xpGained: 2, totalXp: 17, leveledUp: false });
+
+      const r = await firstValueFrom(api.getRewards());
+      expect(r).toMatchObject({ totalXp: 17, todayXp: 17 });
+      expect(r.recent.map((e) => [e.kind, e.xp, e.label])).toEqual([
+        ['review', 2, 'Reviewed a card'],
+        ['mastered', 10, 'Mastered a card'],
+        ['review', 5, 'Reviewed a card'],
+      ]);
+      expect(localStorage.getItem('preplume-demo:xp')).toContain(`review:c1:${localToday(new Date())}`);
+    });
+
+    it('pays nothing for Again and does not burn the daily review key', async () => {
+      expect((await firstValueFrom(api.reviewCard('c1', 'Again'))).reward).toBeNull();
+      expect((await firstValueFrom(api.reviewCard('c1', 'Good'))).reward).toMatchObject({ xpGained: 5 });
+    });
+
+    it('adds the mastered bonus when the interval first reaches 6 days', async () => {
+      localStorage.setItem(
+        'preplume-demo:reviews',
+        JSON.stringify({ c1: { cardId: 'c1', easeFactor: 2.5, repetitions: 1, intervalDays: 1, dueDate: '2020-01-02', lastReviewedUtc: yesterdayIso } }),
+      );
+      api = setup();
+      const res = await firstValueFrom(api.reviewCard('c1', 'Good'));
+      expect(res.intervalDays).toBe(6);
+      expect(res.reward).toMatchObject({ xpGained: 15, totalXp: 15 });
+      const kinds = (await firstValueFrom(api.getRewards())).recent.map((e) => e.kind).sort();
+      expect(kinds).toEqual(['mastered', 'review']);
+    });
+
+    it('completes a lesson with 200 and a reward once; undo and re-complete pay nothing', async () => {
+      const first = await firstValueFrom(api.completeLesson('l1'));
+      expect(first.reward).toMatchObject({ xpGained: 25, totalXp: 25, leveledUp: true });
+      await firstValueFrom(api.uncompleteLesson('l1'));
+      expect((await firstValueFrom(api.completeLesson('l1'))).reward ?? null).toBeNull();
+      expect((await firstValueFrom(api.getRewards())).totalXp).toBe(25);
+      const recent = (await firstValueFrom(api.getRewards())).recent;
+      expect(recent[0].label).toBe('Finished lesson: One');
+    });
+
+    it('pays the daily goal bonus exactly once', async () => {
+      await firstValueFrom(api.completeLesson('l1'));
+      const second = await firstValueFrom(api.completeLesson('l2'));
+      expect(second.reward).toMatchObject({ xpGained: 35, totalXp: 60 });
+      const third = await firstValueFrom(api.completeLesson('l3'));
+      expect(third.reward).toMatchObject({ xpGained: 25, totalXp: 85 });
+      const r = await firstValueFrom(api.getRewards());
+      expect(r).toMatchObject({ totalXp: 85, todayXp: 85, dailyGoalMet: true });
+      expect(r.recent.filter((e) => e.kind === 'daily')).toEqual([
+        expect.objectContaining({ xp: 10, label: 'Daily goal reached' }),
+      ]);
+    });
+
+    it('does not count XP from earlier days toward today', async () => {
+      localStorage.setItem(
+        'preplume-demo:xp',
+        JSON.stringify({ 'lesson:old': { kind: 'lesson', xp: 25, occurredUtc: yesterdayIso, sourceId: 'old' } }),
+      );
+      api = setup();
+      expect(await firstValueFrom(api.getRewards())).toMatchObject({ totalXp: 25, todayXp: 0, dailyGoalMet: false });
+    });
+
+    it('rewards session answers and the finished session once', async () => {
+      const created = await firstValueFrom(api.createSession({ topicIds: ['csharp'], questionCount: 5 }));
+      expect(created.questions.length).toBe(2);
+      const a = await firstValueFrom(api.answer(created.id, created.questions[0].cardId, 'x', 3));
+      expect(a.reward).toMatchObject({ xpGained: 8, totalXp: 8 });
+      const b = await firstValueFrom(api.answer(created.id, created.questions[1].cardId, 'y', 2));
+      expect(b.reward).toMatchObject({ xpGained: 28, totalXp: 36 });
+      const kinds = (await firstValueFrom(api.getRewards())).recent.map((e) => e.kind).sort();
+      expect(kinds).toEqual(['answer', 'answer', 'session']);
+    });
+
+    it('never awards Solved from the demo judge', async () => {
+      const res = await firstValueFrom(api.submit('two-sum', 'class S {}'));
+      expect(res.reward ?? null).toBeNull();
+      expect((await firstValueFrom(api.getRewards())).totalXp).toBe(0);
+    });
+
+    it('resets a corrupt xp ledger', async () => {
+      localStorage.setItem('preplume-demo:xp', '{broken');
+      api = setup();
+      expect((await firstValueFrom(api.getRewards())).totalXp).toBe(0);
+      expect(localStorage.getItem('preplume-demo:xp')).toBe('{}');
+    });
+
+    it('credits pre-existing demo progress once, as backfill, not as today', async () => {
+      const long = '2020-03-04T10:00:00.000Z';
+      localStorage.setItem(
+        'preplume-demo:reviews',
+        JSON.stringify({
+          c1: { cardId: 'c1', easeFactor: 2.5, repetitions: 3, intervalDays: 15, dueDate: '2020-03-19', lastReviewedUtc: long },
+          c2: { cardId: 'c2', easeFactor: 2.5, repetitions: 1, intervalDays: 1, dueDate: '2020-03-05', lastReviewedUtc: long },
+        }),
+      );
+      localStorage.setItem('preplume-demo:lessons', JSON.stringify({ l1: long }));
+      localStorage.setItem(
+        'preplume-demo:sessions',
+        JSON.stringify([
+          {
+            id: 'S-1', startedUtc: long, endsUtc: long, topicIds: ['csharp'], questionCardIds: ['c1'],
+            answers: [{ cardId: 'c1', answerText: '', selfScore: 3, late: false, answeredUtc: long }],
+          },
+        ]),
+      );
+      api = setup();
+      // mastered c1 (10) + lesson l1 (25) + answer (8) + session done (20); no daily goal, nothing today.
+      const r = await firstValueFrom(api.getRewards());
+      expect(r).toMatchObject({ totalXp: 63, todayXp: 0, dailyGoalMet: false });
+      expect(r.recent.every((e) => e.occurredUtc === long)).toBe(true);
+      expect(Object.keys(JSON.parse(localStorage.getItem('preplume-demo:xp')!)).every((k) => k.startsWith('backfill:'))).toBe(true);
+
+      // Already credited: no double pay for the same achievements.
+      expect((await firstValueFrom(api.completeLesson('l1'))).reward ?? null).toBeNull();
+      api = setup();
+      expect((await firstValueFrom(api.getRewards())).totalXp).toBe(63);
+      // A fresh review today still pays; c1 is already mastered.
+      expect((await firstValueFrom(api.reviewCard('c1', 'Good'))).reward).toMatchObject({ xpGained: 5, totalXp: 68 });
+    });
+
+    it('does not backfill a visitor whose ledger already exists', async () => {
+      localStorage.setItem('preplume-demo:xp', '{}');
+      localStorage.setItem('preplume-demo:lessons', JSON.stringify({ l1: '2020-03-04T10:00:00.000Z' }));
+      api = setup();
+      expect((await firstValueFrom(api.getRewards())).totalXp).toBe(0);
+    });
   });
 });

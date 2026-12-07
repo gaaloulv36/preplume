@@ -40,4 +40,23 @@ describe('DemoStore', () => {
     expect(store.getSessions()).toEqual([]);
     expect(store.getLessons()).toEqual({});
   });
+
+  it('round-trips the xp ledger under preplume-demo:xp', () => {
+    expect(store.hasXp()).toBe(false);
+    expect(store.getXp()).toEqual({});
+    store.setXp({ 'lesson:l1': { kind: 'lesson', xp: 25, occurredUtc: '2026-01-01T00:00:00.000Z', sourceId: 'l1' } });
+    expect(store.hasXp()).toBe(true);
+    expect(JSON.parse(localStorage.getItem('preplume-demo:xp')!)['lesson:l1'].xp).toBe(25);
+    expect(store.getXp()['lesson:l1'].kind).toBe('lesson');
+  });
+
+  it('resets a corrupt xp ledger (bad JSON or bad shape)', () => {
+    localStorage.setItem('preplume-demo:xp', '{nope');
+    expect(store.getXp()).toEqual({});
+    expect(localStorage.getItem('preplume-demo:xp')).toBe('{}');
+    localStorage.setItem('preplume-demo:xp', '[1]');
+    expect(store.getXp()).toEqual({});
+    localStorage.setItem('preplume-demo:xp', '{"k":{"kind":"x","xp":"lots","occurredUtc":"z"}}');
+    expect(store.getXp()).toEqual({});
+  });
 });

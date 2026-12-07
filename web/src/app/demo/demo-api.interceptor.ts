@@ -19,13 +19,19 @@ import {
   Difficulty,
   LessonSummaryDto,
   ProblemSummary,
+  RankDto,
+  RecentXpDto,
+  RewardDto,
+  RewardsDto,
   VisibleTest,
 } from '../core/api.models';
-import { DemoStore, StoredSession } from './demo-store';
+import { DemoStore, StoredSession, StoredXp } from './demo-store';
 import { computeStats, localToday } from './logic/card-stats';
 import { matchJob, Topic } from './logic/job-matcher';
+import { evaluateRank } from './logic/rank-ladder';
 import { pickCards } from './logic/session-planner';
 import { addDays, applySm2, newState } from './logic/sm2';
+import * as xpRules from './logic/xp-rules';
 
 export interface CatalogSection {
   id: string;
@@ -57,6 +63,8 @@ export interface DemoCatalog {
   cards: CardDto[];
   lessons: CatalogLesson[];
   problems: CatalogProblem[];
+  /** The rank ladder ascending by minXp (content/ranks.json). */
+  ranks: RankDto[];
 }
 
 /** Loads the bundled catalog. The URL is relative so it resolves against the document base (/preplume/). */
@@ -89,6 +97,9 @@ const NOTICE_IL = 'IL Explorer needs the full Preplume app — not available in 
 
 const GRADES: ReviewGrade[] = ['Again', 'Hard', 'Good', 'Easy'];
 const KINDS: CardKind[] = ['Technical', 'Concept', 'Behavioral'];
+const MASTERED_INTERVAL_DAYS = 6;
+const BACKFILL_PREFIX = 'backfill:';
+const RECENT_COUNT = 10;
 const KIND_ERROR = 'kind must be one of: Technical, Concept, Behavioral.';
 
 interface Reply {
@@ -125,9 +136,12 @@ class DemoApi {
     const seg = path.split('/').slice(2).map((s) => decodeURIComponent(s)); // drop '', 'api'
     const [a, b, c, d] = seg;
     const q = (k: string) => this.req.params.get(k) ?? undefined;
+    this.backfillOnce();
 
     if (method === 'GET') {
       if (a === 'progress' && !b) return this.progress();
+      if (a === 'rewards' && !b) return ok(this.rewards());
+      if (a === 'ranks' && !b) return ok(this.cat.ranks);
       if (a === 'sections' && !b) return ok(this.cat.sections.map((s) => this.sectionDto(s)));
       if (a === 'sections' && b && !c) {
         const s = this.findSection(b);
@@ -336,7 +350,135 @@ class DemoApi {
     const next = applySm2(current, grade, this.today);
     reviews[key] = { ...next, cardId: card.id, lastReviewedUtc: this.now.toISOString() };
     this.store.setReviews(reviews);
-    return ok(next);
+
+    const items = [xpRules.review(card.id, grade, this.today)];
+    // Mastered: the interval reaches 6 days from below (or from no previous state).
+    if (next.intervalDays >= MASTERED_INTERVAL_DAYS && current.intervalDays < MASTERED_INTERVAL_DAYS)
+      items.push(xpRules.mastered(card.id));
+    return ok({ ...next, reward: this.award(items) });
+  }
+
+  // ---- rewards ----
+  private localDayOf(iso: string): string | null {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? null : localToday(d);
+  }
+
+  private todayXp(ledger: StoredXp): number {
+    let sum = 0;
+    for (const e of Object.values(ledger)) if (this.localDayOf(e.occurredUtc) === this.today) sum += e.xp;
+    return sum;
+  }
+
+  private totalXp(ledger: StoredXp): number {
+    return Object.values(ledger).reduce((sum, e) => sum + e.xp, 0);
+  }
+
+  /** Writes the new events (each key pays once, live or backfilled), plus the daily goal bonus. Null when nothing was earned. */
+  private award(items: (xpRules.XpRule & { sourceId?: string })[]): RewardDto | null {
+    const ledger = this.store.getXp();
+    const seen = new Set<string>();
+    const fresh = items.filter((i) => {
+      if (i.xp <= 0 || seen.has(i.key) || ledger[i.key] || ledger[BACKFILL_PREFIX + i.key]) return false;
+      seen.add(i.key);
+      return true;
+    });
+    if (fresh.length === 0) return null;
+
+    const totalBefore = this.totalXp(ledger);
+    const todayBefore = this.todayXp(ledger);
+    const occurredUtc = this.now.toISOString();
+    let gained = 0;
+    for (const f of fresh) {
+      ledger[f.key] = { kind: f.kind, xp: f.xp, occurredUtc, ...(f.sourceId ? { sourceId: f.sourceId } : {}) };
+      gained += f.xp;
+    }
+    const goal = xpRules.dailyGoal(this.today);
+    if (todayBefore < xpRules.DAILY_GOAL_XP && todayBefore + gained >= xpRules.DAILY_GOAL_XP && !ledger[goal.key]) {
+      ledger[goal.key] = { kind: goal.kind, xp: goal.xp, occurredUtc };
+      gained += goal.xp;
+    }
+    this.store.setXp(ledger);
+
+    const before = evaluateRank(this.cat.ranks, totalBefore);
+    const after = evaluateRank(this.cat.ranks, totalBefore + gained);
+    return {
+      xpGained: gained,
+      totalXp: totalBefore + gained,
+      leveledUp: before.rank.id !== after.rank.id || after.stars > before.stars,
+      rank: after.rank,
+    };
+  }
+
+  /** Visitors from before ranks existed (no ledger yet) get their old progress credited once, with original timestamps and no daily goals. */
+  private backfillOnce(): void {
+    if (this.store.hasXp()) return;
+    const ledger: StoredXp = {};
+    const add = (rule: xpRules.XpRule, sourceId: string, occurredUtc: string) => {
+      const key = BACKFILL_PREFIX + rule.key;
+      if (rule.xp > 0 && !ledger[key]) ledger[key] = { kind: rule.kind, xp: rule.xp, occurredUtc, sourceId };
+    };
+
+    for (const [id, r] of Object.entries(this.store.getReviews())) {
+      if (r.intervalDays >= MASTERED_INTERVAL_DAYS) {
+        const cardId = this.findCard(r.cardId ?? id)?.id ?? r.cardId ?? id;
+        add(xpRules.mastered(cardId), cardId, r.lastReviewedUtc);
+      }
+    }
+    for (const [id, completedUtc] of Object.entries(this.store.getLessons())) {
+      const lessonId = this.cat.lessons.find((l) => eq(l.id, id))?.id ?? id;
+      add(xpRules.lesson(lessonId), lessonId, completedUtc);
+    }
+    for (const s of this.store.getSessions()) {
+      for (const a of s.answers) add(xpRules.answer(s.id, a.cardId), a.cardId, a.answeredUtc);
+      if (s.questionCardIds.length > 0 && s.answers.length >= s.questionCardIds.length) {
+        const last = s.answers.reduce((m, a) => (a.answeredUtc > m ? a.answeredUtc : m), '');
+        add(xpRules.sessionDone(s.id), s.id, last);
+      }
+    }
+    this.store.setXp(ledger);
+  }
+
+  private label(kind: string, sourceId?: string): string {
+    switch (kind) {
+      case 'review': return 'Reviewed a card';
+      case 'mastered': return 'Mastered a card';
+      case 'solved': {
+        const p = sourceId ? this.cat.problems.find((x) => eq(x.id, sourceId)) : undefined;
+        return p ? `Solved ${p.title}` : 'Solved a problem';
+      }
+      case 'lesson': {
+        const l = sourceId ? this.cat.lessons.find((x) => eq(x.id, sourceId)) : undefined;
+        return l ? `Finished lesson: ${l.title}` : 'Finished a lesson';
+      }
+      case 'answer': return 'Answered a mock question';
+      case 'session': return 'Finished a mock interview';
+      case 'daily': return 'Daily goal reached';
+      default: return 'Earned XP';
+    }
+  }
+
+  private rewards(): RewardsDto {
+    const ledger = this.store.getXp();
+    const total = this.totalXp(ledger);
+    const today = this.todayXp(ledger);
+    const status = evaluateRank(this.cat.ranks, total);
+    const recent: RecentXpDto[] = Object.values(ledger)
+      .map((e, i) => ({ e, i }))
+      .sort((x, y) => (x.e.occurredUtc < y.e.occurredUtc ? 1 : x.e.occurredUtc > y.e.occurredUtc ? -1 : y.i - x.i))
+      .slice(0, RECENT_COUNT)
+      .map(({ e }) => ({ kind: e.kind, xp: e.xp, occurredUtc: e.occurredUtc, label: this.label(e.kind, e.sourceId) }));
+    return {
+      totalXp: total,
+      todayXp: today,
+      dailyGoal: xpRules.DAILY_GOAL_XP,
+      dailyGoalMet: today >= xpRules.DAILY_GOAL_XP,
+      rank: status.rank,
+      nextRank: status.nextRank,
+      progressPercent: status.progressPercent,
+      stars: status.stars,
+      recent,
+    };
   }
 
   // ---- lessons ----
@@ -385,7 +527,7 @@ class DemoApi {
       delete done[existing];
     }
     this.store.setLessons(done);
-    return noContent();
+    return complete ? ok({ reward: this.award([{ ...xpRules.lesson(lessonId), sourceId: lessonId }]) }) : noContent();
   }
 
   // ---- problems ----
@@ -492,7 +634,11 @@ class DemoApi {
       answeredUtc: this.now.toISOString(),
     });
     this.store.setSessions(sessions);
-    return ok({ answerMarkdown: card.answerMarkdown });
+
+    const items: (xpRules.XpRule & { sourceId?: string })[] = [{ ...xpRules.answer(session.id, card.id), sourceId: card.id }];
+    if (session.answers.length >= session.questionCardIds.length)
+      items.push({ ...xpRules.sessionDone(session.id), sourceId: session.id });
+    return ok({ answerMarkdown: card.answerMarkdown, reward: this.award(items) });
   }
 
   private average(s: StoredSession): number | null {
