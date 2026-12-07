@@ -67,7 +67,7 @@ type GridState = { status: 'ok'; sections: SectionDto[] } | { status: 'error' };
     }
   `,
   styles: `
-    .grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+    .grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
     li { display: flex; }
     .section-tile {
       display: flex; flex-direction: column; gap: var(--space-3); width: 100%;

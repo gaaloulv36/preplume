@@ -47,6 +47,7 @@ const SECTIONS: Record<string, string> = {
     } @else if (filtered().length === 0) {
       <app-empty-state icon="inbox" title="No problems match" message="Try a different difficulty, pattern or status filter." />
     } @else {
+      <div class="table-scroll">
       <table>
         <thead>
           <tr><th>Solved</th><th>Title</th><th>Difficulty</th><th>Pattern</th></tr>
@@ -62,6 +63,7 @@ const SECTIONS: Record<string, string> = {
           }
         </tbody>
       </table>
+      </div>
     }
   `,
   styles: `

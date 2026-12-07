@@ -135,3 +135,68 @@ describe('App routes', () => {
     }
   });
 });
+
+describe('App shell — phone navigation drawer', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: [rewardsApi] }));
+
+  async function create() {
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideRouter([{ path: '', component: Stub }, { path: 'ranks', component: Stub }])],
+    });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('has a top bar with a menu button that opens and closes the sidebar drawer', async () => {
+    const fixture = await create();
+    const el: HTMLElement = fixture.nativeElement;
+    const button = el.querySelector('.topbar button.menu-button') as HTMLButtonElement;
+    const sidebar = el.querySelector('aside.sidebar') as HTMLElement;
+    expect(button).toBeTruthy();
+    expect(button.getAttribute('aria-controls')).toBe(sidebar.id);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(sidebar.classList.contains('open')).toBe(false);
+
+    button.click();
+    fixture.detectChanges();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(sidebar.classList.contains('open')).toBe(true);
+    expect(el.querySelector('.drawer-backdrop')).toBeTruthy();
+
+    button.click();
+    fixture.detectChanges();
+    expect(sidebar.classList.contains('open')).toBe(false);
+    expect(el.querySelector('.drawer-backdrop')).toBeNull();
+  });
+
+  it('closes the drawer after navigating', async () => {
+    const fixture = await create();
+    const el: HTMLElement = fixture.nativeElement;
+    (el.querySelector('.topbar button.menu-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/ranks');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect((el.querySelector('aside.sidebar') as HTMLElement).classList.contains('open')).toBe(false);
+  });
+
+  it('closes the drawer on Escape and on backdrop click', async () => {
+    const fixture = await create();
+    const el: HTMLElement = fixture.nativeElement;
+    const button = el.querySelector('.topbar button.menu-button') as HTMLButtonElement;
+    button.click();
+    fixture.detectChanges();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect((el.querySelector('aside.sidebar') as HTMLElement).classList.contains('open')).toBe(false);
+
+    button.click();
+    fixture.detectChanges();
+    (el.querySelector('.drawer-backdrop') as HTMLElement).click();
+    fixture.detectChanges();
+    expect((el.querySelector('aside.sidebar') as HTMLElement).classList.contains('open')).toBe(false);
+  });
+});

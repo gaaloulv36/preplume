@@ -109,7 +109,7 @@ type State = { status: 'loading' } | { status: 'ok'; section: SectionDto } | { s
     .gap-note { color: var(--text-muted); font-size: var(--text-sm); }
     .error { color: var(--warn); }
     @media (max-width: 720px) {
-      .topic-row, .topic-row.gap { grid-template-columns: 1fr auto; }
+      .topic-row, .topic-row.gap { grid-template-columns: minmax(0, 1fr) auto; }
       .progress { grid-column: 1 / -1; }
     }
   `,

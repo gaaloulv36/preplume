@@ -36,7 +36,7 @@
   // Layout.
   --sidebar-w: 248px;
 
-  @media (max-width: 900px) {
+  @media (min-width: 641px) and (max-width: 900px) {
     --sidebar-w: 64px;
   }
 }
@@ -237,6 +237,7 @@ table {
   justify-content: center;
   gap: var(--space-2);
   min-height: 38px;
+  max-width: 100%;
   padding: var(--space-2) var(--space-4);
   border: 1px solid transparent;
   border-radius: var(--radius-md);
@@ -301,6 +302,7 @@ textarea {
   border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-3);
   min-height: 38px;
+  max-width: 100%;
   transition: border-color var(--duration), box-shadow var(--duration);
 
   &::placeholder { color: var(--text-muted); opacity: 0.8; }
@@ -386,3 +388,13 @@ input[type='radio'] { accent-color: var(--accent); }
   pre { overflow-x: auto; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface-2); code { padding: 0; background: none; } }
   hr { border: 0; border-top: 1px solid var(--border); margin: 2em 0; }
 }
+
+// Wide tables scroll inside their own box instead of widening the page.
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+// Never let a stray wide element push the whole page sideways on small screens.
+html, body { overflow-x: clip; }

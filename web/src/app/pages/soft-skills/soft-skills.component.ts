@@ -93,7 +93,7 @@ type State = { status: 'loading' } | { status: 'ok'; lessons: LessonSummaryDto[]
     .has-due { color: var(--warn); font-weight: 600; }
     .ring { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); flex: none; }
     .ring-label { font-size: var(--text-sm); color: var(--text-muted); white-space: nowrap; }
-    .grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+    .grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
     .lesson-card {
       position: relative; display: flex; gap: var(--space-3); height: 100%;
       padding: var(--space-4); border-radius: var(--radius-md);

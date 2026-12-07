@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { IsActiveMatchOptions, NavigationEnd, Params, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -38,7 +39,8 @@ const PREFIX_MATCH: IsActiveMatchOptions = { paths: 'subset', queryParams: 'igno
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
-  styleUrl: './app.scss',
+  styleUrls: ['./app.scss', './app.mobile.scss'],
+  host: { '(document:keydown.escape)': 'closeNav()' },
 })
 export class App {
   protected readonly theme = inject(ThemeService);
@@ -78,9 +80,24 @@ export class App {
     },
   ];
 
+  /** Phone layout: whether the sidebar drawer is open (ignored on wider screens). */
+  protected readonly navOpen = signal(false);
+
   constructor() {
     // Load the rank once for the sidebar chip; failures are quiet (the chip just stays hidden).
     this.rewards.refresh();
+    // Picking a destination in the drawer closes it.
+    this.router.events
+      .pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed())
+      .subscribe(() => this.navOpen.set(false));
+  }
+
+  protected toggleNav(): void {
+    this.navOpen.update(open => !open);
+  }
+
+  protected closeNav(): void {
+    this.navOpen.set(false);
   }
 
   protected isActive(item: NavItem): boolean {

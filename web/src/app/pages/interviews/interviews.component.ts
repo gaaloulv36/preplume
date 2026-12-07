@@ -75,7 +75,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
     .chevron { color: var(--text-muted); }
     .error { color: var(--bad); }
     @media (max-width: 700px) {
-      .session { grid-template-columns: auto 1fr auto; }
+      .session { grid-template-columns: auto minmax(0, 1fr) auto; }
       .answered, .chevron { display: none; }
     }
   `,

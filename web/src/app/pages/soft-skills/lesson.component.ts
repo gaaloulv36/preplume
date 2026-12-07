@@ -87,7 +87,7 @@ type State = { status: 'loading' } | { status: 'ok'; lesson: LessonDetailDto } |
     .prose { margin-top: var(--space-6); }
     .practice { margin-top: var(--space-4); }
     .footer { position: sticky; bottom: 0; margin-top: var(--space-8); padding: var(--space-3) 0; background: var(--bg); border-top: 1px solid var(--border); }
-    .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-3); }
+    .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--space-3); }
     .side.end { text-align: right; }
     .error { color: var(--warn); margin: 0 0 var(--space-2); }
   `,

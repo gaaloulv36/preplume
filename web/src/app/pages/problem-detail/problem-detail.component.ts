@@ -124,7 +124,7 @@ Expected: {{ stringify(t.expected) }}</pre>
   `,
   styles: `
     .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-6); align-items: start; }
-    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+    @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
     .error { color: var(--warn); }
     .back { display: inline-block; margin-bottom: var(--space-3); font-size: var(--text-sm); }
     .desc { font-size: var(--text-base); }

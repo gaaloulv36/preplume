@@ -1,5 +1,32 @@
 <div class="shell">
-  <aside class="sidebar">
+  <!-- Phone only (hidden by CSS on wider screens): brand + menu button that opens the sidebar as a drawer. -->
+  <header class="topbar">
+    <button
+      type="button"
+      class="menu-button"
+      aria-controls="app-sidebar"
+      [attr.aria-expanded]="navOpen()"
+      [attr.aria-label]="navOpen() ? 'Close menu' : 'Open menu'"
+      (click)="toggleNav()"
+    >
+      <app-icon [name]="navOpen() ? 'x' : 'menu'" [size]="22" />
+    </button>
+    <a class="brand" routerLink="/" title="Preplume">
+      <img class="logo" src="favicon.svg" alt="" width="28" height="28" />
+      <span class="brand-name">Prep<span class="brand-accent">lume</span></span>
+    </a>
+    @if (rewards.state(); as r) {
+      <a class="topbar-rank" routerLink="/ranks" [attr.aria-label]="'Rank: ' + r.rank.name + ' · ' + fmt(r.totalXp) + ' XP'">
+        <app-rank-emblem [icon]="r.rank.icon" [size]="28" />
+      </a>
+    }
+  </header>
+
+  @if (navOpen()) {
+    <div class="drawer-backdrop" (click)="closeNav()" aria-hidden="true"></div>
+  }
+
+  <aside class="sidebar" id="app-sidebar" [class.open]="navOpen()">
     <a class="brand" routerLink="/" title="Preplume">
       <img class="logo" src="favicon.svg" alt="" width="32" height="32" />
       <span class="brand-name">Prep<span class="brand-accent">lume</span></span>

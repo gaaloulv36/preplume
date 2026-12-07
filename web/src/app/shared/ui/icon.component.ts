@@ -38,6 +38,7 @@ import {
   LucideAngularModule,
   LucideIconData,
   MessageSquareText,
+  Menu,
   Mic,
   Moon,
   Play,
@@ -55,6 +56,7 @@ import {
   User,
   Users,
   Waves,
+  X,
   Zap,
 } from 'lucide-angular';
 
@@ -96,6 +98,7 @@ const ICONS: Record<string, LucideIconData> = {
   library: Library,
   'list-checks': ListChecks,
   'message-square-text': MessageSquareText,
+  menu: Menu,
   mic: Mic,
   moon: Moon,
   play: Play,
@@ -120,6 +123,7 @@ const ICONS: Record<string, LucideIconData> = {
   swords: Swords,
   user: User,
   waves: Waves,
+  x: X,
   zap: Zap,
 };
 
