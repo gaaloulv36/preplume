@@ -168,7 +168,8 @@ interface LadderItem {
     .threshold { color: var(--text-muted); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; margin-top: 2px; }
     .lore { margin-top: var(--space-2); color: var(--text-muted); line-height: 1.6; max-width: 65ch; }
     .rank.reached .lore { color: var(--text); }
-    .rank.locked .body { opacity: 0.62; }
+    /* Dim only the heading (and the emblem via [locked]); lore and thresholds stay at full muted contrast (AA). */
+    .rank.locked .name { opacity: 0.7; }
     .rank.current {
       background: color-mix(in srgb, var(--accent) 9%, var(--surface));
       border-color: color-mix(in srgb, var(--accent) 40%, var(--border));

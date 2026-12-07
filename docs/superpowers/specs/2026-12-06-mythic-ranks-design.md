@@ -53,15 +53,21 @@ Each event has a **key**, and a key pays at most once.
 
 | Action | XP | Key (pays once) |
 |---|---|---|
-| Review a card: Hard / Good / Easy (Again = 0) | 2 / 5 / 5 | `review:{cardId}:{localDate}`: once per card per day |
-| A card becomes **mastered** (interval reaches ≥ 6 days) for the first time | +10 | `mastered:{cardId}` |
+| Review a card: Hard / Good / Easy (Again = 0), **only if the card was due** before the review (never seen, or due date ≤ today) | 2 / 5 / 5 | `review:{cardId}:{localDate}`: once per card per day |
+| A card becomes **mastered** (interval reaches ≥ 6 days) for the first time, **only if it was due** before the review | +10 | `mastered:{cardId}` |
 | First accepted solution of a problem (Easy / Medium / Hard) | 40 / 60 / 90 | `solved:{problemId}` |
-| Lesson completed for the first time | 25 | `lesson:{lessonId}` (undo doesn't refund, re-complete doesn't repay) |
-| Answer a mock-interview question | 8 | `answer:{sessionId}:{cardId}` |
-| Finish a mock interview (all questions answered) | 20 | `session:{sessionId}` |
+| Lesson completed for the first time (one-time 25 XP each, 300 XP in total; the cheapest XP by design) | 25 | `lesson:{lessonId}` (undo doesn't refund, re-complete doesn't repay) |
+| Answer a mock-interview question with **at least 20 characters** after trimming | 8 | `answer:{sessionId}:{cardId}` |
+| Finish a mock interview: **at least 3 questions, all answered** | 20 | `session:{sessionId}` |
 | Reach the **daily goal** (50 XP in a local day) | +10 | `daily:{localDate}` |
 
-Backfill on first run (key `backfill:*`) awards the same XP for existing data: mastered cards, solved problems, completed lessons, answered and completed sessions. Backfill events get `OccurredUtc` = the original activity time when it is known, so they don't count as "today". Backfill runs once and is idempotent through its keys.
+Anti-farming notes (the "no XP for clicking without learning" anti-goal is binding):
+
+- Cramming: reviewing a card that is not due yet pays nothing and no mastered bonus. If such a review is what first takes a card to a 6-day interval, a zero-XP row under `mastered:{cardId}` records it so the backfill cannot pay it later.
+- Mock interviews: blank or short answers still save and show the model answer but earn nothing; a 1- or 2-question session never pays the finish bonus. Backfill applies the same rules.
+- Awarding is best effort: if recording XP fails, the user's action still succeeds and `reward` is `null`.
+
+Backfill on first run (key `backfill:*`) awards the same XP for existing data: mastered cards, solved problems, completed lessons, answered and completed sessions. Backfill events get `OccurredUtc` = the original activity time when it is known, so they don't count as "today". The backfill runs at startup in the API and on every request in the demo, and is idempotent through its keys (a rule is skipped when its live or `backfill:` key already exists), so a reset or corrupted demo ledger is re-credited from the progress data and nothing pays twice.
 
 ## How it's built
 

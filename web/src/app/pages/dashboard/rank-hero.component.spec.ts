@@ -33,6 +33,12 @@ describe('RankHeroComponent', () => {
     expect(text(el.querySelector('.xp-count'))).toContain('Zeus ★2');
   });
 
+  it('hides the star count at Zeus with 0 stars', () => {
+    const el = setup(() => of(rewardsState({ totalXp: 9000, rank: rankById('zeus'), nextRank: null, stars: 0, progressPercent: 0 })));
+    expect(text(el.querySelector('.xp-count'))).toBe('Zeus · 9,000 XP');
+    expect(el.textContent).not.toContain('★0');
+  });
+
   it('shows its own skeleton while loading', () => {
     const el = setup(() => NEVER);
     expect(el.querySelector('app-skeleton')).not.toBeNull();

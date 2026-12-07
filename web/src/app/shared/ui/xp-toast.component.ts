@@ -13,12 +13,9 @@ import { IconComponent } from './icon.component';
   template: `
     <div class="region" role="status" aria-live="polite" aria-atomic="true">
       @for (t of current(); track t.id) {
-        <div class="toast" [class.rank-up]="!!t.rank">
-          <span class="spark"><app-icon [name]="t.rank ? 'trophy' : 'sparkles'" [size]="16" /></span>
+        <div class="toast">
+          <span class="spark"><app-icon name="sparkles" [size]="16" /></span>
           <span class="xp">+{{ t.xp }} XP</span>
-          @if (t.rank) {
-            <span class="rank">Now {{ t.rank }}</span>
-          }
         </div>
       }
     </div>
@@ -28,7 +25,7 @@ import { IconComponent } from './icon.component';
       position: fixed;
       right: var(--space-6);
       bottom: var(--space-6);
-      z-index: 80; /* above the level-up overlay, so the rank toast stays readable */
+      z-index: 80; /* above the level-up overlay, so the XP toast stays readable */
       pointer-events: none;
     }
     .toast {
@@ -55,9 +52,6 @@ import { IconComponent } from './icon.component';
       color: var(--accent-contrast);
     }
     .xp { letter-spacing: -0.01em; }
-    .rank { color: var(--text-muted); font-weight: 500; }
-    .rank-up { border-color: color-mix(in srgb, var(--warn) 45%, var(--border)); }
-    .rank-up .spark { background: var(--warn); }
     @keyframes toast-in {
       from { opacity: 0; transform: translateY(8px) scale(0.98); }
       to { opacity: 1; transform: none; }

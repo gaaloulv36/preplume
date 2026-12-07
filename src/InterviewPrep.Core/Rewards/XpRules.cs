@@ -8,6 +8,17 @@ public static class XpRules
     public const int DailyGoalXp = 50;
     public const int StarXp = 3000;
 
+    /// <summary>A mock-interview answer earns XP only with at least this many characters after trimming.</summary>
+    public const int MinAnswerChars = 20;
+
+    /// <summary>The finished-session bonus needs at least this many questions, all answered.</summary>
+    public const int MinSessionQuestions = 3;
+
+    public static bool AnswerQualifies(string? answerText) => (answerText?.Trim().Length ?? 0) >= MinAnswerChars;
+
+    public static bool SessionQualifies(int questionCount, int answeredCount) =>
+        questionCount >= MinSessionQuestions && answeredCount >= questionCount;
+
     /// <param name="grade">Again|Hard|Good|Easy (case-insensitive), as named by the API. Again yields 0 XP; callers skip it.</param>
     public static (string Key, int Xp, string Kind) Review(string cardId, string grade, DateOnly localDay)
     {

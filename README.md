@@ -27,6 +27,7 @@ Preplume is a local, single-user web app for preparing technical and behavioral 
 | **IL Explorer** | Compile a snippet and read the IL it produces, Debug vs Release, including compiler-generated state machines. |
 | **Job Match** | Paste a job ad to see your strengths, your gaps, a coverage score and a study list — then start a mock interview on it. |
 | **Mock Interviews** | Timed sessions with self-scoring, model answers revealed after you answer, and a history of past sessions. |
+| **Mythic Ranks** | Earn XP for real learning (reviewing due cards, solving problems, finishing lessons, answering mock-interview questions) and climb a ladder of Greek-god ranks from Mortal to Zeus, with a rank hero on the dashboard, a Ranks page, XP toasts and a level-up celebration. Ranks never go down. |
 | **Themes** | Polished dark (default) and light themes; the choice is remembered. |
 
 ## Live demo
@@ -34,6 +35,7 @@ Preplume is a local, single-user web app for preparing technical and behavioral 
 Try the backend-free demo at **https://gaaloulv36.github.io/preplume/**. It is the same Angular app with no backend: every `/api` call is answered in your browser from a bundled catalog, and your progress is kept in this browser's `localStorage` only.
 
 - Works in the demo: dashboard, spaced-repetition study (SM-2), soft-skills lessons, job match, mock interviews, and browsing problems with their visible tests.
+- Mythic Ranks work in the demo too: the XP ledger lives in this browser's `localStorage` (per browser, never synced). Solve XP needs the full app, because the demo has no code judge.
 - Needs the full app (`dotnet run`): the C# code judge (submitting a solution) and the IL Explorer, which need Roslyn on the server. Reference solutions are not shipped in the demo.
 
 ## Quick start

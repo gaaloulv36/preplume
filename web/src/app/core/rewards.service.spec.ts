@@ -32,12 +32,12 @@ describe('RewardsService', () => {
     expect(svc.levelUp()).toBeNull();
   });
 
-  it('handle with leveledUp sets levelUp and names the rank on the toast', () => {
+  it('handle with leveledUp opens the dialog and keeps the toast to just the XP', () => {
     const { svc } = setup();
     const demigod = rankById('demigod');
     svc.handle(reward({ xpGained: 25, leveledUp: true, rank: demigod, totalXp: 405 }));
     expect(svc.levelUp()).toEqual(demigod);
-    expect(svc.toast()?.rank).toBe('Demigod');
+    expect(svc.toast()).toEqual({ xp: 25, id: svc.toast()!.id });
     svc.dismissLevelUp();
     expect(svc.levelUp()).toBeNull();
   });

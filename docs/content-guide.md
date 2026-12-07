@@ -40,6 +40,15 @@ One file per topic, each an array of `{ id, kind, question, answerMarkdown, diff
 - `cards/behavioral.json` is private and optional: it is listed in `.gitignore`, never committed or bundled, and the app and tests work with or without it. Create it locally for your own STAR stories.
 - Behavioral answers must only claim things that are true for you. Anything you still need to personalise goes in a `[FILL IN: …]` or `[CONFIRM: …]` marker.
 
+## Ranks — `content/ranks.json`
+
+The Mythic Ranks ladder, an array of `{ id, name, title, minXp, icon, lore }`, ordered from the lowest rank up.
+
+- `id` is unique; `name`, `title`, `icon` (lucide icon name, kebab-case) and `lore` (one or two sentences) are required and non-empty.
+- `minXp` is the XP needed to reach the rank. The first rank must have `minXp` 0 and every later `minXp` must be strictly greater than the previous one.
+- The last rank is the top of the ladder; beyond it the app awards one star per 3,000 XP.
+- The loader fails fast with the file path if any of this is violated. The demo build copies the file into its catalog (`node scripts/build-demo-data.mjs`), so re-run that after editing.
+
 ## Soft-skills lessons
 
 `content/soft-skills/lessons.json` is an array of `{ id, title, summary, minutes, order, relatedTopicIds[] }`, plus one `content/soft-skills/<id>.md` per lesson.

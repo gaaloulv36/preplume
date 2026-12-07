@@ -44,6 +44,7 @@ This is process isolation with a timeout, **not** a security sandbox: user code 
 | `Submissions` | Every judge submission (problem, code, status, time). |
 | `Sessions`, `SessionQuestions`, `SessionAnswers` | Mock interviews, their ordered questions, your answers and self-scores. |
 | `LessonProgress` | Completed soft-skills lessons. |
+| `XpEvents` | Append-only XP ledger for Mythic Ranks: one row per reward with a unique idempotency `Key`, `Kind`, `Xp`, `OccurredUtc`. Totals, today's XP and the rank are sums over it, so ranks never drop. Rows with `backfill:` keys credit progress that predates the ledger; a zero-XP row records a reward deliberately withheld. |
 
 Time comes from an injected `TimeProvider`; storage is UTC, while "today" (due cards, streaks) is the local day.
 
@@ -57,15 +58,19 @@ A card counts as **mastered** when its review interval reaches 6 days or more; s
 | GET | `/api/sections`, `/api/sections/{id}` | Sections with their topics and mastery stats. |
 | GET | `/api/cards?topicId&sectionId&kind` | Cards (filters combine). |
 | GET | `/api/cards/due?topicId&sectionId&limit` | Due and unseen cards, oldest first. |
-| POST | `/api/cards/{id}/review` | Grade a card (`Again`/`Hard`/`Good`/`Easy`). |
+| POST | `/api/cards/{id}/review` | Grade a card (`Again`/`Hard`/`Good`/`Easy`). Response adds `reward`. |
 | GET | `/api/soft-skills/lessons`, `/api/soft-skills/lessons/{id}` | Lessons, with markdown and neighbours. |
-| POST / DELETE | `/api/soft-skills/lessons/{id}/complete` | Mark a lesson complete or undo. |
+| POST / DELETE | `/api/soft-skills/lessons/{id}/complete` | Mark a lesson complete (200 with `{ reward }`) or undo (204). |
 | GET | `/api/problems?section`, `/api/problems/{id}` | Problem list and detail (no hidden test data). |
-| POST | `/api/problems/{id}/submit` | Run your code through the judge. |
+| POST | `/api/problems/{id}/submit` | Run your code through the judge. Response adds `reward` on a first pass. |
 | GET | `/api/problems/{id}/solution` | Reference solution (explicit reveal). |
 | POST | `/api/il` | Compile and disassemble a snippet (Debug/Release). |
 | POST | `/api/match` | Job-description match: strengths, gaps, study list. |
-| POST / GET | `/api/sessions`, `/api/sessions/{id}`, `/api/sessions/{id}/answers` | Mock interviews. |
+| POST / GET | `/api/sessions`, `/api/sessions/{id}`, `/api/sessions/{id}/answers` | Mock interviews. Posting an answer returns `{ answerMarkdown, reward }`. |
+| GET | `/api/rewards` | Mythic Ranks summary: total and today's XP, daily goal, rank, next rank, progress %, Zeus stars, last 10 XP events. |
+| GET | `/api/ranks` | The whole rank ladder, ascending by `minXp` (for the Ranks page). |
+
+The four write endpoints above (card review, problem submit, lesson complete, session answer) return an optional `reward` (`{ xpGained, totalXp, leveledUp, rank }`, or `null` when nothing was earned). Awarding is best effort: if recording XP fails, the action itself still succeeds and `reward` is `null`. XP rules live in `XpRules` (Core); a review pays only for a card that was due before the review, and mock-interview XP needs a real answer (20+ characters) and, for the finish bonus, 3+ questions all answered.
 
 ## Frontend
 

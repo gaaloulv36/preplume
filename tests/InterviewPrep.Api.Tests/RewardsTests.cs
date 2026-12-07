@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace InterviewPrep.Api.Tests;
@@ -102,6 +103,42 @@ public class RewardsTests
     }
 
     [Test]
+    public async Task Review_SameDaySecondGood_NotDue_PaysNothing_NoMastered()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        Assert.That(Gained(await Post(client, "/api/cards/cs-async-await/review", new { grade = "Good" })), Is.EqualTo(5));
+        // Cram: the card is now due tomorrow. Easy pushes the interval to 6, but the card was not due, so no mastered bonus.
+        var cram = await Post(client, "/api/cards/cs-async-await/review", new { grade = "Easy" });
+        Assert.That(cram.GetProperty("intervalDays").GetInt32(), Is.GreaterThanOrEqualTo(6));
+        Assert.That(NoReward(cram), Is.True);
+        var kinds = (await Rewards(client)).GetProperty("recent").EnumerateArray().Select(e => e.GetProperty("kind").GetString()).ToList();
+        Assert.That(kinds, Does.Not.Contain("mastered"));
+        Assert.That((await Rewards(client)).GetProperty("totalXp").GetInt32(), Is.EqualTo(5));
+
+        // The startup backfill must not pay the crammed mastery either.
+        using (var scope = factory.Services.CreateScope())
+            await scope.ServiceProvider.GetRequiredService<XpService>().BackfillAsync(default);
+        Assert.That((await Rewards(client)).GetProperty("totalXp").GetInt32(), Is.EqualTo(5));
+    }
+
+    [Test]
+    public async Task Review_NotDueOnANewDay_PaysNothing_ButDueCardPaysAgain()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        await Post(client, "/api/cards/cs-async-await/review", new { grade = "Easy" }); // first sighting pays
+        var easy = await Post(client, "/api/cards/cs-async-await/review", new { grade = "Easy" });
+        Assert.That(NoReward(easy), Is.True);
+
+        factory.Time.Advance(TimeSpan.FromDays(2)); // a new local day, but the card is not due for days
+        Assert.That(NoReward(await Post(client, "/api/cards/cs-async-await/review", new { grade = "Good" })), Is.True);
+
+        factory.Time.Advance(TimeSpan.FromDays(30)); // now it is due again
+        Assert.That(Gained(await Post(client, "/api/cards/cs-async-await/review", new { grade = "Good" })), Is.EqualTo(5));
+    }
+
+    [Test]
     public async Task Review_Again_GivesNothing()
     {
         await using var factory = new ApiFactory();
@@ -176,8 +213,10 @@ public class RewardsTests
         Assert.That((await Rewards(client)).GetProperty("totalXp").GetInt32(), Is.EqualTo(25));
     }
 
+    private const string LongAnswer = "A properly thought-out answer.";
+
     [Test]
-    public async Task Answer_Gives8_LastAnswerAddsSessionDone20()
+    public async Task Answer_Gives8_ButNoSessionBonusForATwoQuestionSession()
     {
         await using var factory = new ApiFactory();
         using var client = factory.CreateClient();
@@ -186,12 +225,72 @@ public class RewardsTests
         var cards = s.GetProperty("questions").EnumerateArray().Select(q => q.GetProperty("cardId").GetString()).ToList();
         Assert.That(cards, Has.Count.EqualTo(2));
 
-        var a1 = await Post(client, $"/api/sessions/{id}/answers", new { cardId = cards[0], answerText = "a", selfScore = 3 });
+        var a1 = await Post(client, $"/api/sessions/{id}/answers", new { cardId = cards[0], answerText = LongAnswer, selfScore = 3 });
         Assert.That(a1.GetProperty("answerMarkdown").GetString(), Is.Not.Empty);
         Assert.That(Gained(a1), Is.EqualTo(8));
-        var a2 = await Post(client, $"/api/sessions/{id}/answers", new { cardId = cards[1], answerText = "b", selfScore = 3 });
-        Assert.That(Gained(a2), Is.EqualTo(28));
-        Assert.That((await Rewards(client)).GetProperty("totalXp").GetInt32(), Is.EqualTo(36));
+        var a2 = await Post(client, $"/api/sessions/{id}/answers", new { cardId = cards[1], answerText = LongAnswer, selfScore = 3 });
+        Assert.That(Gained(a2), Is.EqualTo(8)); // all answered, but under 3 questions: no SessionDone
+        Assert.That((await Rewards(client)).GetProperty("totalXp").GetInt32(), Is.EqualTo(16));
+    }
+
+    [Test]
+    public async Task Answer_BlankOrShort_PaysNothing_ButStillSaves()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        var s = await Post(client, "/api/sessions", new { topicIds = new[] { "csharp-language" } });
+        var id = s.GetProperty("id").GetString();
+        var cards = s.GetProperty("questions").EnumerateArray().Select(q => q.GetProperty("cardId").GetString()).ToList();
+
+        var short1 = await Post(client, $"/api/sessions/{id}/answers", new { cardId = cards[0], answerText = "a", selfScore = 3 });
+        Assert.That(short1.GetProperty("answerMarkdown").GetString(), Is.Not.Empty);
+        Assert.That(NoReward(short1), Is.True);
+        // Whitespace padding does not count: 19 real characters between spaces.
+        var padded = await Post(client, $"/api/sessions/{id}/answers",
+            new { cardId = cards[1], answerText = "      " + new string('x', 19) + "      ", selfScore = 3 });
+        Assert.That(NoReward(padded), Is.True);
+        Assert.That((await Rewards(client)).GetProperty("totalXp").GetInt32(), Is.EqualTo(0));
+    }
+
+    [Test]
+    public async Task Answer_ExactlyTwentyTrimmedChars_Pays()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        var s = await Post(client, "/api/sessions", new { topicIds = new[] { "csharp-language" } });
+        var id = s.GetProperty("id").GetString();
+        var card = s.GetProperty("questions")[0].GetProperty("cardId").GetString();
+        var res = await Post(client, $"/api/sessions/{id}/answers", new { cardId = card, answerText = "  " + new string('x', 20) + "  ", selfScore = 3 });
+        Assert.That(Gained(res), Is.EqualTo(8));
+    }
+
+    [Test]
+    public async Task SessionDone_NeedsThreeQuestionsAllAnswered()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        var sid = Guid.NewGuid();
+        var old = factory.Time.GetUtcNow().UtcDateTime;
+        // The test content has only two cards, so the third question ("ghost") is seeded as already answered.
+        await WithDb(factory, async db =>
+        {
+            db.Sessions.Add(new InterviewSession
+            {
+                Id = sid, StartedUtc = old, EndsUtc = old.AddMinutes(45), TopicIdsCsv = "csharp-language",
+                Questions = [
+                    new SessionQuestion { Order = 0, CardId = "cs-async-await" },
+                    new SessionQuestion { Order = 1, CardId = "cs-value-vs-reference" },
+                    new SessionQuestion { Order = 2, CardId = "ghost" }],
+                Answers = [new SessionAnswer { CardId = "ghost", AnswerText = LongAnswer, SelfScore = 3, AnsweredUtc = old }],
+            });
+            await db.SaveChangesAsync();
+        });
+
+        var a1 = await Post(client, $"/api/sessions/{sid}/answers", new { cardId = "cs-async-await", answerText = LongAnswer, selfScore = 3 });
+        Assert.That(Gained(a1), Is.EqualTo(8)); // 2 of 3 answered
+        var a2 = await Post(client, $"/api/sessions/{sid}/answers", new { cardId = "cs-value-vs-reference", answerText = "short", selfScore = 3 });
+        Assert.That(Gained(a2), Is.EqualTo(20)); // all 3 answered: SessionDone pays even though this answer itself is short
+        Assert.That((await Rewards(client)).GetProperty("totalXp").GetInt32(), Is.EqualTo(28));
     }
 
     [Test]
@@ -259,12 +358,21 @@ public class RewardsTests
         }
     }
 
-    private static XpService ServiceWith(ApiFactory factory, SaveChangesInterceptor interceptor, out AppDbContext db)
+    private sealed class ListLogger : ILogger<XpService>
+    {
+        public List<(LogLevel Level, string Message)> Entries { get; } = [];
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Entries.Add((logLevel, formatter(state, exception)));
+    }
+
+    private static XpService ServiceWith(ApiFactory factory, SaveChangesInterceptor interceptor, out AppDbContext db, ILogger<XpService>? logger = null)
     {
         var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(factory.Connection).AddInterceptors(interceptor).Options;
         db = new AppDbContext(options);
         return new XpService(db, factory.Services.GetRequiredService<InterviewPrep.Core.Content.ContentCatalog>(),
-            factory.Time, NullLogger<XpService>.Instance);
+            factory.Time, logger ?? NullLogger<XpService>.Instance);
     }
 
     private static DbUpdateException Sqlite(int extended) =>
@@ -309,6 +417,77 @@ public class RewardsTests
     }
 
     [Test]
+    public async Task RealSqliteDuplicateKey_IsRecognisedAsUniqueViolation_AndRetried()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        var raced = false;
+        // Interceptor inserts the competing row and lets the REAL save run, so SQLite raises the real duplicate-key error.
+        var xp = ServiceWith(factory, new FailingSaveInterceptor(ctx =>
+        {
+            if (raced) return null;
+            raced = true;
+            ctx.Database.ExecuteSqlRaw(
+                "INSERT INTO \"XpEvents\" (\"Key\",\"Kind\",\"Xp\",\"OccurredUtc\") VALUES ('k:a','lesson',7,'2026-01-01 00:00:00')");
+            return null;
+        }), out var db);
+        using (db)
+        {
+            var reward = await xp.AwardAsync([("k:a", 7, "lesson", null), ("k:b", 9, "lesson", null)], default);
+            Assert.That(reward, Is.Not.Null); // would have thrown if the real error were not matched
+            Assert.That(reward!.XpGained, Is.EqualTo(9));
+        }
+        Assert.That((await Rewards(client)).GetProperty("totalXp").GetInt32(), Is.EqualTo(16));
+    }
+
+    [Test]
+    public async Task GivingUpAfterThreeUniqueRetries_LogsAWarning_AndPaysNothing()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        var logger = new ListLogger();
+        var calls = 0;
+        var xp = ServiceWith(factory, new FailingSaveInterceptor(_ => { calls++; return Sqlite(2067); }), out var db, logger);
+        using (db)
+            Assert.That(await xp.AwardAsync([("k:a", 7, "lesson", null)], default), Is.Null);
+        Assert.That(calls, Is.EqualTo(3));
+        Assert.That(logger.Entries, Has.Some.Matches<(LogLevel Level, string Message)>(e => e.Level == LogLevel.Warning));
+        Assert.That((await Rewards(client)).GetProperty("totalXp").GetInt32(), Is.EqualTo(0));
+    }
+
+    [Test]
+    public async Task AwardFailure_NeverFailsTheUsersAction()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        await WithDb(factory, db =>
+        {
+            db.Database.ExecuteSqlRaw("DROP TABLE \"XpEvents\""); // every award now throws
+            return Task.CompletedTask;
+        });
+
+        Assert.That(NoReward(await Post(client, "/api/soft-skills/lessons/first-lesson/complete")), Is.True);
+        Assert.That(NoReward(await Post(client, "/api/cards/cs-async-await/review", new { grade = "Good" })), Is.True);
+        var s = await Post(client, "/api/sessions", new { topicIds = new[] { "csharp-language" } });
+        var card = s.GetProperty("questions")[0].GetProperty("cardId").GetString();
+        var answer = await Post(client, $"/api/sessions/{s.GetProperty("id").GetString()}/answers", new { cardId = card, answerText = LongAnswer, selfScore = 3 });
+        Assert.That(answer.GetProperty("answerMarkdown").GetString(), Is.Not.Empty);
+        Assert.That(NoReward(answer), Is.True);
+        var submit = await Post(client, "/api/problems/two-sum/submit", new { code = TwoSumSolution });
+        Assert.That(submit.GetProperty("status").GetString(), Is.EqualTo("Passed"));
+        Assert.That(NoReward(submit), Is.True);
+
+        // The actions themselves were persisted.
+        await WithDb(factory, async db =>
+        {
+            Assert.That(await db.LessonProgress.AnyAsync(), Is.True);
+            Assert.That(await db.ReviewStates.AnyAsync(), Is.True);
+            Assert.That(await db.SessionAnswers.AnyAsync(), Is.True);
+            Assert.That(await db.Submissions.AnyAsync(), Is.True);
+        });
+    }
+
+    [Test]
     public async Task Responses_KeepOriginalFields()
     {
         await using var factory = new ApiFactory();
@@ -342,8 +521,18 @@ public class RewardsTests
                 Id = sid, StartedUtc = old, EndsUtc = old.AddMinutes(45), TopicIdsCsv = "csharp-language",
                 Questions = [new SessionQuestion { Order = 0, CardId = "cs-async-await" }, new SessionQuestion { Order = 1, CardId = "cs-value-vs-reference" }],
                 Answers = [
-                    new SessionAnswer { CardId = "cs-async-await", AnswerText = "a", SelfScore = 3, AnsweredUtc = old },
-                    new SessionAnswer { CardId = "cs-value-vs-reference", AnswerText = "b", SelfScore = 3, AnsweredUtc = old.AddMinutes(5) }],
+                    new SessionAnswer { CardId = "cs-async-await", AnswerText = LongAnswer, SelfScore = 3, AnsweredUtc = old },
+                    new SessionAnswer { CardId = "cs-value-vs-reference", AnswerText = LongAnswer, SelfScore = 3, AnsweredUtc = old.AddMinutes(5) }],
+            });
+            // Same rules as live: a 3-question session fully answered pays answers + done; a short-answer one pays nothing for answers.
+            db.Sessions.Add(new InterviewSession
+            {
+                Id = Guid.NewGuid(), StartedUtc = old, EndsUtc = old.AddMinutes(45), TopicIdsCsv = "csharp-language",
+                Questions = [new SessionQuestion { Order = 0, CardId = "q1" }, new SessionQuestion { Order = 1, CardId = "q2" }, new SessionQuestion { Order = 2, CardId = "q3" }],
+                Answers = [
+                    new SessionAnswer { CardId = "q1", AnswerText = LongAnswer, SelfScore = 3, AnsweredUtc = old },
+                    new SessionAnswer { CardId = "q2", AnswerText = LongAnswer, SelfScore = 3, AnsweredUtc = old },
+                    new SessionAnswer { CardId = "q3", AnswerText = "x", SelfScore = 3, AnsweredUtc = old }],
             });
             await db.SaveChangesAsync();
         });
@@ -353,7 +542,7 @@ public class RewardsTests
                 await scope.ServiceProvider.GetRequiredService<XpService>().BackfillAsync(default);
 
         var r = await Rewards(client);
-        Assert.That(r.GetProperty("totalXp").GetInt32(), Is.EqualTo(10 + 40 + 25 + 8 + 8 + 20));
+        Assert.That(r.GetProperty("totalXp").GetInt32(), Is.EqualTo(10 + 40 + 25 + 8 + 8 + (8 + 8 + 20)));
         Assert.That(r.GetProperty("todayXp").GetInt32(), Is.EqualTo(0));
         Assert.That(r.GetProperty("recent").EnumerateArray().Select(e => e.GetProperty("kind").GetString()), Does.Not.Contain("daily"));
 
@@ -362,7 +551,7 @@ public class RewardsTests
         Assert.That(NoReward(await Post(client, "/api/soft-skills/lessons/first-lesson/complete")), Is.True);
         var review = await Post(client, "/api/cards/cs-async-await/review", new { grade = "Good" });
         Assert.That(Gained(review), Is.EqualTo(5)); // review is new today; mastered was backfilled
-        Assert.That((await Rewards(client)).GetProperty("totalXp").GetInt32(), Is.EqualTo(111 + 5));
+        Assert.That((await Rewards(client)).GetProperty("totalXp").GetInt32(), Is.EqualTo(10 + 40 + 25 + 8 + 8 + 36 + 5));
     }
 
     [Test]

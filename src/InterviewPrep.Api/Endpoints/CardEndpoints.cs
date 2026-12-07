@@ -73,6 +73,8 @@ public static class CardEndpoints
             var current = entity is null
                 ? ReviewState.New(card.Id, today)
                 : new ReviewState(entity.CardId, entity.EaseFactor, entity.Repetitions, entity.IntervalDays, entity.DueDate);
+            // Only a card that was due (never seen, or due today or earlier) earns XP: cramming a not-due card pays nothing.
+            var wasDue = entity is null || entity.DueDate <= today;
             var next = Sm2.Apply(current, grade, today);
             var wasMastered = entity is not null && entity.IntervalDays >= 6;
 
@@ -89,17 +91,23 @@ public static class CardEndpoints
             await db.SaveChangesAsync(ct);
 
             var awards = new List<(string Key, int Xp, string Kind, string? SourceId)>();
-            if (grade != ReviewGrade.Again)
+            if (wasDue && grade != ReviewGrade.Again)
             {
                 var review = XpRules.Review(card.Id, grade.ToString(), today);
                 awards.Add((review.Key, review.Xp, review.Kind, card.Id));
             }
-            if (!wasMastered && next.IntervalDays >= 6)
+            if (wasDue && !wasMastered && next.IntervalDays >= 6)
             {
                 var mastered = XpRules.Mastered(card.Id);
                 awards.Add((mastered.Key, mastered.Xp, mastered.Kind, card.Id));
             }
-            var reward = await xp.AwardAsync(awards, ct);
+            // A not-due review that first reaches mastery pays nothing, and must not be paid later by the startup backfill either.
+            if (!wasDue && !wasMastered && next.IntervalDays >= 6)
+            {
+                var mastered = XpRules.Mastered(card.Id);
+                await xp.ForfeitSafelyAsync(mastered.Key, mastered.Kind, card.Id, ct);
+            }
+            var reward = await xp.AwardSafelyAsync(awards, ct);
             return Results.Ok(new ReviewResponse(next.CardId, next.EaseFactor, next.Repetitions, next.IntervalDays, next.DueDate, reward));
         });
 

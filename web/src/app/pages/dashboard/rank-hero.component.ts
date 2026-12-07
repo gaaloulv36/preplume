@@ -117,7 +117,7 @@ export class RankHeroComponent {
       rank: s.rank,
       stars: s.stars,
       progressPercent: s.progressPercent,
-      count: next ? `${xp(s.totalXp)} / ${xp(next.minXp)} XP` : `${s.rank.name} ★${s.stars} · ${xp(s.totalXp)} XP`,
+      count: next ? `${xp(s.totalXp)} / ${xp(next.minXp)} XP` : `${s.rank.name}${s.stars > 0 ? ' ★' + s.stars : ''} · ${xp(s.totalXp)} XP`,
       nextHint: next ? `${xp(next.minXp - s.totalXp)} XP to ${next.name}` : `${s.progressPercent}% to ★${s.stars + 1}`,
       barLabel: next ? `Progress to ${next.name}` : `Progress to star ${s.stars + 1}`,
       todayXp: s.todayXp,

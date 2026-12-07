@@ -25,10 +25,11 @@ describe('XpToastComponent', () => {
     expect(el.querySelector('[role="status"] .toast')?.textContent).toContain('+5 XP');
   });
 
-  it('names the new rank on a level-up', () => {
+  it('shows only "+N XP" on a level-up (the dialog names the rank)', () => {
     const { f, el, svc } = setup();
     svc.handle(reward({ xpGained: 25, leveledUp: true, rank: rankById('demigod') }));
     f.detectChanges();
-    expect(el.querySelector('.toast')?.textContent).toContain('Demigod');
+    expect(el.querySelector('.toast')?.textContent).toContain('+25 XP');
+    expect(el.querySelector('.toast')?.textContent).not.toContain('Demigod');
   });
 });

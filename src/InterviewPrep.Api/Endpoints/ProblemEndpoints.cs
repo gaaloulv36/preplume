@@ -100,7 +100,7 @@ public static class ProblemEndpoints
             if (result.Status == RunStatus.Passed)
             {
                 var solved = XpRules.Solved(p.Id, p.Difficulty);
-                reward = await xp.AwardAsync([(solved.Key, solved.Xp, solved.Kind, p.Id)], ct);
+                reward = await xp.AwardSafelyAsync([(solved.Key, solved.Xp, solved.Kind, p.Id)], ct);
             }
             return Results.Ok(new SubmitResponse(sanitized.Status, sanitized.Diagnostics, sanitized.Tests, sanitized.Stdout, reward));
         });

@@ -71,4 +71,41 @@ public class RankLadderTests
     {
         Assert.That(RankLadder.Evaluate(Ranks, -5).Rank.Id, Is.EqualTo("mortal"));
     }
+
+    [Test]
+    public void Evaluate_8999_Athena_AlmostZeus()
+    {
+        var s = RankLadder.Evaluate(Ranks, 8999);
+        Assert.That(s.Rank.Id, Is.EqualTo("athena"));
+        Assert.That(s.NextRank!.Id, Is.EqualTo("zeus"));
+        Assert.That(s.Stars, Is.EqualTo(0));
+        Assert.That(s.ProgressPercent, Is.EqualTo(99)); // 2499/2500
+    }
+
+    [Test]
+    public void Evaluate_11999_Zeus_StillZeroStars()
+    {
+        var s = RankLadder.Evaluate(Ranks, 11999);
+        Assert.That(s.Rank.Id, Is.EqualTo("zeus"));
+        Assert.That(s.Stars, Is.EqualTo(0));
+        Assert.That(s.ProgressPercent, Is.EqualTo(99)); // 2999/3000
+    }
+
+    [Test]
+    public void Evaluate_12000_Zeus_FirstStar()
+    {
+        var s = RankLadder.Evaluate(Ranks, 12000);
+        Assert.That(s.Rank.Id, Is.EqualTo("zeus"));
+        Assert.That(s.Stars, Is.EqualTo(1));
+        Assert.That(s.ProgressPercent, Is.EqualTo(0));
+    }
+
+    [Test]
+    public void Catalog_SortsDescendingMinXp_SoEvaluateStillWorks()
+    {
+        var catalog = new InterviewPrep.Core.Content.ContentCatalog([], [], [], [], [], Ranks.Reverse().ToList());
+        Assert.That(catalog.Ranks.Select(r => r.MinXp), Is.Ordered.Ascending);
+        Assert.That(RankLadder.Evaluate(catalog.Ranks, 150).Rank.Id, Is.EqualTo("hero"));
+        Assert.That(RankLadder.Evaluate(catalog.Ranks, 9000).Rank.Id, Is.EqualTo("zeus"));
+    }
 }

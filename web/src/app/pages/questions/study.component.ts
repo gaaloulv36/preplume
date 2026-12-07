@@ -160,6 +160,7 @@ export class StudyComponent {
   @HostListener('document:keydown', ['$event'])
   protected onKey(event: KeyboardEvent): void {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (this.rewards.levelUp()) return; // the level-up dialog owns the keyboard
     const target = event.target as HTMLElement | null;
     const tag = target?.tagName;
     if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA' || target?.isContentEditable) return;

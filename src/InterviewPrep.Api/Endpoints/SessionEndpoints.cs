@@ -110,15 +110,18 @@ public static class SessionEndpoints
             }
 
             var awards = new List<(string Key, int Xp, string Kind, string? SourceId)>();
-            var answer = XpRules.Answer(session.Id, card.Id);
-            awards.Add((answer.Key, answer.Xp, answer.Kind, card.Id));
+            if (XpRules.AnswerQualifies(request.AnswerText))
+            {
+                var answer = XpRules.Answer(session.Id, card.Id);
+                awards.Add((answer.Key, answer.Xp, answer.Kind, card.Id));
+            }
             var answered = await db.SessionAnswers.CountAsync(a => a.SessionId == session.Id, ct);
-            if (answered >= session.Questions.Count)
+            if (XpRules.SessionQualifies(session.Questions.Count, answered))
             {
                 var done = XpRules.SessionDone(session.Id);
                 awards.Add((done.Key, done.Xp, done.Kind, session.Id.ToString("D")));
             }
-            var reward = await xp.AwardAsync(awards, ct);
+            var reward = await xp.AwardSafelyAsync(awards, ct);
             return Results.Ok(new AnswerResponse(card.AnswerMarkdown, reward));
         });
 

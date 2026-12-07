@@ -3,6 +3,16 @@ import { Difficulty, ReviewGrade } from '../../core/api.models';
 export const DAILY_GOAL_XP = 50;
 export const STAR_XP = 3000;
 
+/** A mock-interview answer earns XP only with at least this many characters after trimming. */
+export const MIN_ANSWER_CHARS = 20;
+/** The finished-session bonus needs at least this many questions, all answered. */
+export const MIN_SESSION_QUESTIONS = 3;
+
+export const answerQualifies = (answerText: unknown): boolean =>
+  typeof answerText === 'string' && answerText.trim().length >= MIN_ANSWER_CHARS;
+export const sessionQualifies = (questionCount: number, answeredCount: number): boolean =>
+  questionCount >= MIN_SESSION_QUESTIONS && answeredCount >= questionCount;
+
 export interface XpRule {
   key: string;
   xp: number;

@@ -1,5 +1,5 @@
 import { RewardsService } from '../../core/rewards.service';
-import { reward } from '../../core/rewards.fixtures';
+import { reward, rewardsState } from '../../core/rewards.fixtures';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -85,6 +85,32 @@ describe('StudyComponent', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: '1' }));
     await settle(harness);
     expect(reviewCard).toHaveBeenCalledWith('c1', 'Again');
+  });
+
+  it('keyboard shortcuts are ignored while the level-up dialog is open', async () => {
+    const reviewCard = vi.fn(() => of({}));
+    const { harness, el } = await setup({
+      getDueCards: () => of([card('c1', 'Q1'), card('c2', 'Q2')]),
+      reviewCard,
+      getRewards: () => of(rewardsState()),
+    });
+    const rewards = TestBed.inject(RewardsService);
+    rewards.handle(reward({ leveledUp: true }));
+    expect(rewards.levelUp()).not.toBeNull();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
+    await settle(harness);
+    expect(el.querySelector('.answer')).toBeNull(); // not revealed behind the dialog
+
+    rewards.dismissLevelUp();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
+    await settle(harness);
+    expect(el.querySelector('.answer')).not.toBeNull();
+
+    rewards.handle(reward({ leveledUp: true }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '1' }));
+    await settle(harness);
+    expect(reviewCard).not.toHaveBeenCalled();
   });
 
   it('empty due list shows empty state linking to /job-match', async () => {

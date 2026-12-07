@@ -48,7 +48,7 @@ public static class LessonEndpoints
             }
             // The ledger key makes this pay once ever: re-completing or undoing never repays or refunds.
             var rule = XpRules.Lesson(lesson.Id);
-            var reward = await xp.AwardAsync([(rule.Key, rule.Xp, rule.Kind, lesson.Id)], ct);
+            var reward = await xp.AwardSafelyAsync([(rule.Key, rule.Xp, rule.Kind, lesson.Id)], ct);
             return Results.Ok(new LessonCompleteResponse(reward));
         });
 

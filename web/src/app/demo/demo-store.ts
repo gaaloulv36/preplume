@@ -73,14 +73,6 @@ export class DemoStore {
     this.write(SESSIONS, v);
   }
 
-  /** True once the XP ledger has been written (even as empty); false for a visitor from before ranks existed. */
-  hasXp(): boolean {
-    try {
-      return localStorage.getItem(XP) !== null;
-    } catch {
-      return false;
-    }
-  }
   getXp(): StoredXp {
     return this.read<StoredXp>(XP, {}, isXpLedger);
   }

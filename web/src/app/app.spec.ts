@@ -79,6 +79,20 @@ describe('App shell', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('app-level-up-dialog')).not.toBeNull();
   });
 
+  it('formats the sidebar chip XP with thousands separators', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideRouter([]), { provide: ApiService, useValue: { getRewards: () => of(rewardsState({ totalXp: 12345 })) } }],
+    });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const chip = (fixture.nativeElement as HTMLElement).querySelector('a.rank-chip') as HTMLElement;
+    expect(chip.querySelector('.chip-xp')?.textContent?.trim()).toBe('12,345 XP');
+    expect(chip.getAttribute('title')).toContain('12,345 XP');
+  });
+
   it('the sidebar theme toggle flips data-theme on <html>', async () => {
     TestBed.configureTestingModule({ imports: [App], providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(App);

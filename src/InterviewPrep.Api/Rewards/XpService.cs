@@ -24,6 +24,44 @@ public sealed class XpService(AppDbContext db, ContentCatalog catalog, TimeProvi
     private const int MaxAttempts = 3;
     private const string BackfillPrefix = "backfill:";
 
+    /// <summary>
+    /// For the write endpoints: a failure to record XP must never fail the user's action, so it is logged and
+    /// reported as no reward. Cancellation still propagates.
+    /// </summary>
+    public async Task<RewardDto?> AwardSafelyAsync(
+        IEnumerable<(string Key, int Xp, string Kind, string? SourceId)> items, CancellationToken ct)
+    {
+        try
+        {
+            return await AwardAsync(items, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Awarding XP failed; the action itself succeeded.");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Records that a one-time reward was deliberately not paid (a zero-XP ledger row), so neither a later live award
+    /// nor the startup backfill can pay it afterwards. Best effort: failures are logged and swallowed.
+    /// </summary>
+    public async Task ForfeitSafelyAsync(string key, string kind, string? sourceId, CancellationToken ct)
+    {
+        try
+        {
+            if (await db.XpEvents.AnyAsync(x => x.Key == key || x.Key == BackfillPrefix + key, ct)) return;
+            db.XpEvents.Add(new XpEvent { Key = key, Kind = kind, SourceId = sourceId, Xp = 0, OccurredUtc = time.GetUtcNow().UtcDateTime });
+            await db.SaveChangesAsync(ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            foreach (var e in db.ChangeTracker.Entries<XpEvent>().Where(e => e.State == EntityState.Added).ToList())
+                e.State = EntityState.Detached;
+            logger.LogWarning(ex, "Could not record a forfeited reward ({Key}).", key);
+        }
+    }
+
     public async Task<RewardDto?> AwardAsync(
         IEnumerable<(string Key, int Xp, string Kind, string? SourceId)> items, CancellationToken ct)
     {
@@ -36,6 +74,7 @@ public sealed class XpService(AppDbContext db, ContentCatalog catalog, TimeProvi
             if (result.Saved) return result.Reward;
             // A concurrent request inserted one of the keys first: forget our rows and re-evaluate.
         }
+        logger.LogWarning("Gave up awarding XP after {Attempts} unique-key conflicts; nothing was paid.", MaxAttempts);
         return null;
     }
 
@@ -97,7 +136,7 @@ public sealed class XpService(AppDbContext db, ContentCatalog catalog, TimeProvi
         var today = await TodayAsync(LocalDay(time.GetUtcNow().UtcDateTime), ct);
         var status = RankLadder.Evaluate(catalog.Ranks, total);
 
-        var recent = (await db.XpEvents.AsNoTracking()
+        var recent = (await db.XpEvents.AsNoTracking().Where(x => x.Xp > 0)
                 .OrderByDescending(x => x.OccurredUtc).ThenByDescending(x => x.Id)
                 .Take(10).ToListAsync(ct))
             .Select(x => new RecentXpDto(x.Kind, x.Xp, DateTime.SpecifyKind(x.OccurredUtc, DateTimeKind.Utc), Label(x)))
@@ -147,12 +186,12 @@ public sealed class XpService(AppDbContext db, ContentCatalog catalog, TimeProvi
         var sessions = await db.Sessions.AsNoTracking().Include(s => s.Questions).Include(s => s.Answers).ToListAsync(ct);
         foreach (var s in sessions)
         {
-            foreach (var a in s.Answers)
+            foreach (var a in s.Answers.Where(a => XpRules.AnswerQualifies(a.AnswerText)))
             {
                 var rule = XpRules.Answer(s.Id, a.CardId);
                 Add(rule.Key, rule.Xp, rule.Kind, a.CardId, a.AnsweredUtc);
             }
-            if (s.Questions.Count > 0 && s.Answers.Count >= s.Questions.Count)
+            if (XpRules.SessionQualifies(s.Questions.Count, s.Answers.Count))
             {
                 var rule = XpRules.SessionDone(s.Id);
                 Add(rule.Key, rule.Xp, rule.Kind, s.Id.ToString("D"), s.Answers.Max(a => a.AnsweredUtc));

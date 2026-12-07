@@ -7,8 +7,6 @@ import { RankDto, RewardDto, RewardsDto } from './api.models';
 export interface XpToast {
   xp: number;
   id: number;
-  /** Name of the rank just reached, shown on the toast instead of a plain "+N XP". */
-  rank?: string;
 }
 
 /** XP with thousands separators (en-US, like the rest of the UI copy). */
@@ -57,7 +55,7 @@ export class RewardsService {
 
   handle(reward: RewardDto | null | undefined): void {
     if (!reward) return;
-    this.showToast(reward.xpGained, reward.leveledUp ? reward.rank.name : undefined);
+    this.showToast(reward.xpGained); // a level-up is announced by its own dialog, not the toast
     this._state.update(s => (s ? optimistic(s, reward) : s));
     if (reward.leveledUp) this._levelUp.set(reward.rank);
     this.refresh();
@@ -67,12 +65,12 @@ export class RewardsService {
     this._levelUp.set(null);
   }
 
-  private showToast(xp: number, rank: string | undefined): void {
+  private showToast(xp: number): void {
     const current = this._toast();
     this._toast.set(
       current
-        ? { xp: current.xp + xp, id: current.id, rank: rank ?? current.rank }
-        : { xp, id: ++this.toastSeq, rank },
+        ? { xp: current.xp + xp, id: current.id }
+        : { xp, id: ++this.toastSeq },
     );
     clearTimeout(this.toastTimer);
     this.toastTimer = setTimeout(() => this._toast.set(null), TOAST_MS);

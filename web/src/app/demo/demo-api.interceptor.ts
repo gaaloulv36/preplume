@@ -136,7 +136,7 @@ class DemoApi {
     const seg = path.split('/').slice(2).map((s) => decodeURIComponent(s)); // drop '', 'api'
     const [a, b, c, d] = seg;
     const q = (k: string) => this.req.params.get(k) ?? undefined;
-    this.backfillOnce();
+    this.backfill();
 
     if (method === 'GET') {
       if (a === 'progress' && !b) return this.progress();
@@ -347,14 +347,29 @@ class DemoApi {
     const reviews = this.store.getReviews();
     const key = Object.keys(reviews).find((k) => eq(k, card.id)) ?? card.id;
     const current = reviews[key] ?? newState(card.id, this.today);
+    // Only a card that was due (never seen, or due today or earlier) earns XP: cramming a not-due card pays nothing.
+    const wasDue = !reviews[key] || reviews[key].dueDate <= this.today;
     const next = applySm2(current, grade, this.today);
     reviews[key] = { ...next, cardId: card.id, lastReviewedUtc: this.now.toISOString() };
     this.store.setReviews(reviews);
 
-    const items = [xpRules.review(card.id, grade, this.today)];
-    // Mastered: the interval reaches 6 days from below (or from no previous state).
-    if (next.intervalDays >= MASTERED_INTERVAL_DAYS && current.intervalDays < MASTERED_INTERVAL_DAYS)
-      items.push(xpRules.mastered(card.id));
+    const items: xpRules.XpRule[] = [];
+    if (wasDue) {
+      items.push(xpRules.review(card.id, grade, this.today));
+      // Mastered: the interval reaches 6 days from below (or from no previous state).
+      if (next.intervalDays >= MASTERED_INTERVAL_DAYS && current.intervalDays < MASTERED_INTERVAL_DAYS)
+        items.push(xpRules.mastered(card.id));
+    }
+    // A not-due review that first reaches mastery pays nothing, and must not be paid later by the backfill either:
+    // record a zero-XP marker under the mastered key.
+    if (!wasDue && next.intervalDays >= MASTERED_INTERVAL_DAYS && current.intervalDays < MASTERED_INTERVAL_DAYS) {
+      const m = xpRules.mastered(card.id);
+      const ledger = this.store.getXp();
+      if (!ledger[m.key] && !ledger[BACKFILL_PREFIX + m.key]) {
+        ledger[m.key] = { kind: m.kind, xp: 0, occurredUtc: this.now.toISOString(), sourceId: card.id };
+        this.store.setXp(ledger);
+      }
+    }
     return ok({ ...next, reward: this.award(items) });
   }
 
@@ -410,17 +425,23 @@ class DemoApi {
     };
   }
 
-  /** Visitors from before ranks existed (no ledger yet) get their old progress credited once, with original timestamps and no daily goals. */
-  private backfillOnce(): void {
-    if (this.store.hasXp()) return;
-    const ledger: StoredXp = {};
-    const add = (rule: xpRules.XpRule, sourceId: string, occurredUtc: string) => {
+  /**
+   * Credits progress that predates the ledger (or survived a ledger reset), with original timestamps and no daily goals.
+   * Runs on every request and is idempotent: a rule is skipped when its live or backfill key already exists. Writes
+   * only when something was added. Stored entries with non-string timestamps are ignored.
+   */
+  private backfill(): void {
+    const ledger = this.store.getXp();
+    let added = false;
+    const add = (rule: xpRules.XpRule, sourceId: string, occurredUtc: unknown) => {
       const key = BACKFILL_PREFIX + rule.key;
-      if (rule.xp > 0 && !ledger[key]) ledger[key] = { kind: rule.kind, xp: rule.xp, occurredUtc, sourceId };
+      if (typeof occurredUtc !== 'string' || rule.xp <= 0 || ledger[rule.key] || ledger[key]) return;
+      ledger[key] = { kind: rule.kind, xp: rule.xp, occurredUtc, sourceId };
+      added = true;
     };
 
     for (const [id, r] of Object.entries(this.store.getReviews())) {
-      if (r.intervalDays >= MASTERED_INTERVAL_DAYS) {
+      if (typeof r === 'object' && r !== null && r.intervalDays >= MASTERED_INTERVAL_DAYS) {
         const cardId = this.findCard(r.cardId ?? id)?.id ?? r.cardId ?? id;
         add(xpRules.mastered(cardId), cardId, r.lastReviewedUtc);
       }
@@ -430,13 +451,17 @@ class DemoApi {
       add(xpRules.lesson(lessonId), lessonId, completedUtc);
     }
     for (const s of this.store.getSessions()) {
-      for (const a of s.answers) add(xpRules.answer(s.id, a.cardId), a.cardId, a.answeredUtc);
-      if (s.questionCardIds.length > 0 && s.answers.length >= s.questionCardIds.length) {
-        const last = s.answers.reduce((m, a) => (a.answeredUtc > m ? a.answeredUtc : m), '');
-        add(xpRules.sessionDone(s.id), s.id, last);
+      const answers = Array.isArray(s.answers) ? s.answers : [];
+      for (const a of answers) {
+        if (xpRules.answerQualifies(a.answerText)) add(xpRules.answer(s.id, a.cardId), a.cardId, a.answeredUtc);
+      }
+      const questions = Array.isArray(s.questionCardIds) ? s.questionCardIds.length : 0;
+      if (xpRules.sessionQualifies(questions, answers.length)) {
+        const last = answers.reduce((m, a) => (typeof a.answeredUtc === 'string' && a.answeredUtc > m ? a.answeredUtc : m), '');
+        add(xpRules.sessionDone(s.id), s.id, last || undefined);
       }
     }
-    this.store.setXp(ledger);
+    if (added) this.store.setXp(ledger);
   }
 
   private label(kind: string, sourceId?: string): string {
@@ -464,6 +489,7 @@ class DemoApi {
     const today = this.todayXp(ledger);
     const status = evaluateRank(this.cat.ranks, total);
     const recent: RecentXpDto[] = Object.values(ledger)
+      .filter((e) => e.xp > 0)
       .map((e, i) => ({ e, i }))
       .sort((x, y) => (x.e.occurredUtc < y.e.occurredUtc ? 1 : x.e.occurredUtc > y.e.occurredUtc ? -1 : y.i - x.i))
       .slice(0, RECENT_COUNT)
@@ -635,8 +661,9 @@ class DemoApi {
     });
     this.store.setSessions(sessions);
 
-    const items: (xpRules.XpRule & { sourceId?: string })[] = [{ ...xpRules.answer(session.id, card.id), sourceId: card.id }];
-    if (session.answers.length >= session.questionCardIds.length)
+    const items: (xpRules.XpRule & { sourceId?: string })[] = [];
+    if (xpRules.answerQualifies(b['answerText'])) items.push({ ...xpRules.answer(session.id, card.id), sourceId: card.id });
+    if (xpRules.sessionQualifies(session.questionCardIds.length, session.answers.length))
       items.push({ ...xpRules.sessionDone(session.id), sourceId: session.id });
     return ok({ answerMarkdown: card.answerMarkdown, reward: this.award(items) });
   }
