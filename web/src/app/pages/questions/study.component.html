@@ -9,6 +9,12 @@
     <button class="mode-due" [class.active]="mode() === 'due'" [attr.aria-pressed]="mode() === 'due'" (click)="setMode('due')">Due</button>
     <button class="mode-all" [class.active]="mode() === 'all'" [attr.aria-pressed]="mode() === 'all'" (click)="setMode('all')">Browse all</button>
   </div>
+  <div class="levels" role="group" aria-label="Interview level">
+    @for (l of levelChoices; track l.value) {
+      <button [attr.data-level]="l.value" [class.active]="(level() ?? '') === l.value" [class.olympian]="l.value === 'olympian'"
+        [attr.aria-pressed]="(level() ?? '') === l.value" (click)="setLevel(l.value)">{{ l.label }}</button>
+    }
+  </div>
 </app-page-header>
 
 <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -42,7 +48,7 @@
       <app-badge tone="accent"><span class="progress">{{ index() + 1 }} / {{ cards().length }}</span></app-badge>
       <span>{{ topicName(card.topicId) }}</span>
       <span>{{ card.kind }}</span>
-      <span>{{ card.difficulty }}</span>
+      @if (card.level) { <app-level-badge [level]="card.level" /> }
     </div>
     <p class="question">{{ card.question }}</p>
 
@@ -71,6 +77,10 @@
       }
     }
   </div>
+} @else if (level() && cards().length === 0) {
+  <app-empty-state icon="inbox" [title]="levelEmptyTitle()" message="Try another level, or study every level.">
+    <button class="btn all-levels" (click)="setLevel('')">Show all levels</button>
+  </app-empty-state>
 } @else if (mode() === 'due') {
   <app-empty-state icon="circle-check" title="Nothing due" message="You are caught up here. Browse every card, or practise out loud in a mock interview.">
     <div class="empty-actions">

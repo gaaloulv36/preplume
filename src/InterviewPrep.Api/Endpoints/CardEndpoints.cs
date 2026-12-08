@@ -17,7 +17,7 @@ public record CardDto(
     string ShortAnswer,
     string AnswerMarkdown,
     string[] Tags,
-    Difficulty Difficulty,
+    CardLevel Level,
     DateOnly? DueDate);
 
 public record ReviewRequest(JsonElement? Grade);
@@ -30,21 +30,24 @@ public static class CardEndpoints
 {
     public static IEndpointRouteBuilder MapCardEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/cards", async (string? topicId, string? sectionId, CardKind? kind, ContentCatalog catalog, AppDbContext db) =>
+        app.MapGet("/api/cards", async (string? topicId, string? sectionId, CardKind? kind, string? level, ContentCatalog catalog, AppDbContext db) =>
         {
+            if (!TryParseLevel(level, out var atLevel)) return InvalidLevel();
             if (!TryInSection(catalog, sectionId, out var inSection)) return Results.NotFound();
             var states = await LoadStates(db);
             var cards = catalog.Cards
                 .Where(c => topicId is null || string.Equals(c.TopicId, topicId, StringComparison.OrdinalIgnoreCase))
                 .Where(inSection)
                 .Where(c => kind is null || c.Kind == kind)
+                .Where(c => atLevel is null || c.Level == atLevel)
                 .Select(c => ToDto(c, states))
                 .ToList();
             return Results.Ok(cards);
         });
 
-        app.MapGet("/api/cards/due", async (string? topicId, string? sectionId, int? limit, ContentCatalog catalog, AppDbContext db, TimeProvider time) =>
+        app.MapGet("/api/cards/due", async (string? topicId, string? sectionId, int? limit, string? level, ContentCatalog catalog, AppDbContext db, TimeProvider time) =>
         {
+            if (!TryParseLevel(level, out var atLevel)) return InvalidLevel();
             if (!TryInSection(catalog, sectionId, out var inSection)) return Results.NotFound();
             var today = CardStats.Today(time);
             var max = Math.Clamp(limit ?? 20, 1, 100);
@@ -52,6 +55,7 @@ public static class CardEndpoints
             var due = catalog.Cards
                 .Where(c => topicId is null || string.Equals(c.TopicId, topicId, StringComparison.OrdinalIgnoreCase))
                 .Where(inSection)
+                .Where(c => atLevel is null || c.Level == atLevel)
                 .Select(c => ToDto(c, states))
                 .Where(d => CardStats.IsDue(d.DueDate, today))
                 .OrderBy(d => d.DueDate ?? today)
@@ -115,6 +119,19 @@ public static class CardEndpoints
         return app;
     }
 
+    /// <summary>Parses an optional level filter: absent is "any level"; anything but a level name is invalid.</summary>
+    internal static bool TryParseLevel(string? text, out CardLevel? level)
+    {
+        level = null;
+        if (text is null) return true;
+        if (!CardLevels.TryParse(text, out var parsed)) return false;
+        level = parsed;
+        return true;
+    }
+
+    internal static IResult InvalidLevel() =>
+        Results.BadRequest(new { error = $"level must be {CardLevels.Expected}." });
+
     // Resolves the optional sectionId filter; false means the section does not exist (404).
     private static bool TryInSection(ContentCatalog catalog, string? sectionId, out Func<QuestionCard, bool> predicate)
     {
@@ -131,7 +148,7 @@ public static class CardEndpoints
         (await CardStats.LoadStates(db)).ToDictionary(kv => kv.Key, kv => kv.Value.DueDate, StringComparer.OrdinalIgnoreCase);
 
     private static CardDto ToDto(QuestionCard c, Dictionary<string, DateOnly> states) =>
-        new(c.Id, c.TopicId, c.Kind, c.Question, c.ShortAnswer, c.AnswerMarkdown, c.Tags, c.Difficulty,
+        new(c.Id, c.TopicId, c.Kind, c.Question, c.ShortAnswer, c.AnswerMarkdown, c.Tags, c.Level,
             states.TryGetValue(c.Id, out var due) ? due : null);
 
     private static bool TryParseGrade(JsonElement? element, out ReviewGrade grade)

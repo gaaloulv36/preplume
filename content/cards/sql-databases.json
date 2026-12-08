@@ -9,7 +9,7 @@
       "indexes",
       "sql-server"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "sql-02",
@@ -21,7 +21,7 @@
       "execution-plans",
       "sargability"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "sql-03",
@@ -34,7 +34,7 @@
       "isolation",
       "locking"
     ],
-    "difficulty": "Hard"
+    "level": "olympian"
   },
   {
     "id": "sql-04",
@@ -46,7 +46,7 @@
       "joins",
       "window-functions"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "sql-05",
@@ -58,7 +58,7 @@
       "parameter-sniffing",
       "plan-cache"
     ],
-    "difficulty": "Hard"
+    "level": "olympian"
   },
   {
     "id": "sql-06",
@@ -70,7 +70,7 @@
       "normalization",
       "design"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "sql-07",
@@ -82,7 +82,7 @@
       "performance",
       "troubleshooting"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "sql-08",
@@ -95,6 +95,6 @@
       "sql-server",
       "comparison"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   }
 ]

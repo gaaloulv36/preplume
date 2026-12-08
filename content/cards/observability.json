@@ -11,7 +11,7 @@
       "metrics",
       "traces"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "obs-02",
@@ -24,7 +24,7 @@
       "metrics",
       "promql"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "obs-03",
@@ -37,7 +37,7 @@
       "logging",
       "grafana"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "obs-04",
@@ -50,7 +50,7 @@
       "opentelemetry",
       "instrumentation"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "obs-05",
@@ -63,7 +63,7 @@
       "slo",
       "red-method"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "obs-06",
@@ -78,6 +78,6 @@
       "loki",
       "docker"
     ],
-    "difficulty": "Hard"
+    "level": "senior"
   }
 ]

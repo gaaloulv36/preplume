@@ -22,13 +22,16 @@ const session = (over: Partial<SessionDetailDto> = {}): SessionDetailDto => ({
   ...over,
 });
 
-function setup(api: Record<string, unknown>) {
+function setup(api: Record<string, unknown>, query: Record<string, string> = {}) {
   TestBed.configureTestingModule({
     imports: [InterviewComponent],
     providers: [
       provideRouter([]),
       { provide: ApiService, useValue: api },
-      { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 's1' })) } },
+      {
+        provide: ActivatedRoute,
+        useValue: { paramMap: of(convertToParamMap({ id: 's1' })), queryParamMap: of(convertToParamMap(query)) },
+      },
     ],
   });
   return TestBed.createComponent(InterviewComponent);
@@ -140,5 +143,23 @@ describe('InterviewComponent', () => {
     q(f, 'button.submit').click();
     await settle(f);
     expect(handle).toHaveBeenCalledWith(r);
+  });
+
+  it('shows a notice when the level had to be filled from nearby levels', async () => {
+    const f = setup({ getSession: () => of(session()) }, { filled: 'olympian' });
+    await settle(f);
+    const note = q(f, '.level-note');
+    expect(note.textContent).toContain('Not enough Olympian questions');
+    expect(note.getAttribute('role')).toBe('status');
+  });
+
+  it('shows no level notice normally, or for an unknown level', async () => {
+    let f = setup({ getSession: () => of(session()) });
+    await settle(f);
+    expect(q(f, '.level-note')).toBeNull();
+    TestBed.resetTestingModule();
+    f = setup({ getSession: () => of(session()) }, { filled: 'god' });
+    await settle(f);
+    expect(q(f, '.level-note')).toBeNull();
   });
 });

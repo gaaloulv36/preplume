@@ -3,10 +3,11 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, map, startWith, switchMap } from 'rxjs';
 import { ApiService } from '../../core/api.service';
-import { SectionDto } from '../../core/api.models';
+import { CARD_LEVELS, SectionDto } from '../../core/api.models';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { LevelBadgeComponent } from '../../shared/ui/level-badge.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { ProgressBarComponent } from '../../shared/ui/progress-bar.component';
 import { ProgressRingComponent } from '../../shared/ui/progress-ring.component';
@@ -19,7 +20,7 @@ type State = { status: 'loading' } | { status: 'ok'; section: SectionDto } | { s
   selector: 'app-section',
   imports: [
     RouterLink, PageHeaderComponent, IconComponent, BadgeComponent, ProgressBarComponent,
-    ProgressRingComponent, SkeletonComponent, EmptyStateComponent,
+    ProgressRingComponent, SkeletonComponent, EmptyStateComponent, LevelBadgeComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -48,6 +49,20 @@ type State = { status: 'loading' } | { status: 'ok'; section: SectionDto } | { s
             </div>
             <app-progress-ring [percent]="s.section.stats.masteryPercent" [size]="72" [tone]="s.section.stats.masteryPercent >= 70 ? 'good' : 'accent'" />
           </div>
+
+          @if (s.section.stats.levels; as mix) {
+            <ul class="level-mix" aria-label="Level mix">
+              @for (l of levels; track l) {
+                @if (mix[l] > 0) {
+                  <li>
+                    <a routerLink="/questions/study" [queryParams]="{ section: s.section.id, mode: 'all', level: l }">
+                      <app-level-badge [level]="l" /> <span class="n">{{ mix[l] }}</span>
+                    </a>
+                  </li>
+                }
+              }
+            </ul>
+          }
 
           <ul class="topics">
             @for (t of s.section.topics; track t.id) {
@@ -89,6 +104,9 @@ type State = { status: 'loading' } | { status: 'ok'; section: SectionDto } | { s
     .hero { display: flex; align-items: flex-start; gap: var(--space-4); }
     .hero .grow { flex: 1; min-width: 0; }
     .bubble { display: grid; place-items: center; flex: none; width: 52px; height: 52px; margin-top: var(--space-1); border-radius: var(--radius-md); color: var(--accent); background: var(--accent-soft); }
+    .level-mix { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-5); padding: 0; }
+    .level-mix a { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+    .level-mix a:hover { color: var(--text); text-decoration: none; }
     .topics { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
     .topic-row {
       display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.6fr) 5rem auto; align-items: center; gap: var(--space-4);
@@ -117,6 +135,7 @@ type State = { status: 'loading' } | { status: 'ok'; section: SectionDto } | { s
 export class SectionComponent {
   private readonly api = inject(ApiService);
   protected readonly dots = [1, 2, 3];
+  protected readonly levels = CARD_LEVELS;
 
   protected readonly state = toSignal(
     inject(ActivatedRoute).paramMap.pipe(

@@ -9,7 +9,7 @@
       "types",
       "memory"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "cs-02",
@@ -21,7 +21,7 @@
       "records",
       "types"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "cs-03",
@@ -33,7 +33,7 @@
       "linq",
       "deferred-execution"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "cs-04",
@@ -44,7 +44,7 @@
     "tags": [
       "nullability"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "cs-05",
@@ -55,7 +55,7 @@
     "tags": [
       "pattern-matching"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "cs-06",
@@ -67,7 +67,7 @@
       "generics",
       "variance"
     ],
-    "difficulty": "Hard"
+    "level": "senior"
   },
   {
     "id": "cs-07",
@@ -80,7 +80,7 @@
       "closures",
       "events"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "cs-08",
@@ -92,7 +92,7 @@
       "modern-csharp",
       "csharp-14"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "cs-09",
@@ -104,7 +104,7 @@
       "immutability",
       "keywords"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "cs-10",
@@ -116,7 +116,7 @@
       "equality",
       "hashing"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "cs-11",
@@ -129,6 +129,6 @@
       "dotnet-framework",
       "modernisation"
     ],
-    "difficulty": "Hard"
+    "level": "olympian"
   }
 ]

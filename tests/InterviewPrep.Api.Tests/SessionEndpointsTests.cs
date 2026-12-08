@@ -220,4 +220,66 @@ public class SessionEndpointsTests
         Assert.That(sections[0].GetProperty("icon").GetString(), Is.EqualTo("code-2"));
         Assert.That(sections[0].GetProperty("stats").GetProperty("cards").GetInt32(), Is.EqualTo(2));
     }
+
+    // ---- levels ----
+
+    [Test]
+    public async Task CreateSession_AtLevel_EnoughCards_UsesOnlyThatLevel()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        var s = await Create(client, new { topicIds = new[] { "csharp-language" }, questionCount = 1, level = "mid" });
+        var qs = s.GetProperty("questions").EnumerateArray().Select(q => q.GetProperty("cardId").GetString()).ToList();
+        Assert.That(qs, Is.EqualTo(new[] { "cs-async-await" }));
+        Assert.That(s.GetProperty("levelFilled").GetBoolean(), Is.False);
+    }
+
+    [Test]
+    public async Task CreateSession_AtLevel_TooFew_FillsFromAdjacent_AndSaysSo()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        var s = await Create(client, new { topicIds = new[] { "csharp-language" }, questionCount = 2, level = "junior" });
+        var qs = s.GetProperty("questions").EnumerateArray().Select(q => q.GetProperty("cardId").GetString()).ToList();
+        Assert.That(qs, Is.EqualTo(new[] { "cs-value-vs-reference", "cs-async-await" }));
+        Assert.That(s.GetProperty("levelFilled").GetBoolean(), Is.True);
+
+        // Nothing at the level at all: still a session, all filled from the nearest levels.
+        s = await Create(client, new { topicIds = new[] { "csharp-language" }, questionCount = 1, level = "olympian" });
+        Assert.That(s.GetProperty("questions")[0].GetProperty("cardId").GetString(), Is.EqualTo("cs-async-await"));
+        Assert.That(s.GetProperty("levelFilled").GetBoolean(), Is.True);
+    }
+
+    [Test]
+    public async Task CreateSession_WithoutLevel_BehavesAsBefore()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        foreach (object body in new object[]
+                 {
+                     new { topicIds = new[] { "csharp-language" }, questionCount = 5 },
+                     new { topicIds = new[] { "csharp-language" }, questionCount = 5, level = (string?)null },
+                 })
+        {
+            var s = await Create(client, body);
+            Assert.That(s.GetProperty("questions").GetArrayLength(), Is.EqualTo(2));
+            Assert.That(s.GetProperty("levelFilled").GetBoolean(), Is.False);
+            var detail = await client.GetFromJsonAsync<JsonElement>($"/api/sessions/{s.GetProperty("id").GetString()}");
+            Assert.That(detail.GetProperty("questions").GetArrayLength(), Is.EqualTo(2));
+        }
+    }
+
+    [TestCase("\"god\"")]
+    [TestCase("\"Hard\"")]
+    [TestCase("\"\"")]
+    [TestCase("3")]
+    public async Task CreateSession_InvalidLevel_400(string level)
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        var body = new StringContent($$"""{ "topicIds": ["csharp-language"], "level": {{level}} }""",
+            System.Text.Encoding.UTF8, "application/json");
+        var res = await client.PostAsync("/api/sessions", body);
+        Assert.That(res.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+    }
 }

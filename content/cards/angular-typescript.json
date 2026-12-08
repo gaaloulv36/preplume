@@ -10,7 +10,7 @@
       "signals",
       "rxjs"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "ng-02",
@@ -23,7 +23,7 @@
       "standalone",
       "dependency-injection"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "ng-03",
@@ -36,7 +36,7 @@
       "change-detection",
       "performance"
     ],
-    "difficulty": "Hard"
+    "level": "olympian"
   },
   {
     "id": "ng-04",
@@ -48,7 +48,7 @@
       "rxjs",
       "operators"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "ng-05",
@@ -60,7 +60,7 @@
       "typescript",
       "types"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "ng-06",
@@ -73,6 +73,6 @@
       "http",
       "interceptors"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   }
 ]

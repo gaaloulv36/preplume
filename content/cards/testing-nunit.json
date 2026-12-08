@@ -9,7 +9,7 @@
       "nunit",
       "basics"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "test-02",
@@ -21,7 +21,7 @@
       "test-pyramid",
       "strategy"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "test-03",
@@ -34,7 +34,7 @@
       "stubs",
       "fakes"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "test-04",
@@ -47,7 +47,7 @@
       "webapplicationfactory",
       "testcontainers"
     ],
-    "difficulty": "Hard"
+    "level": "mid"
   },
   {
     "id": "test-05",
@@ -60,7 +60,7 @@
       "determinism",
       "timeprovider"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "test-06",
@@ -72,6 +72,6 @@
       "flaky-tests",
       "reliability"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   }
 ]

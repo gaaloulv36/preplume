@@ -9,7 +9,7 @@
       "product-management",
       "role"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "pm-02",
@@ -21,7 +21,7 @@
       "prioritisation",
       "frameworks"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "pm-03",
@@ -33,7 +33,7 @@
       "user-stories",
       "acceptance-criteria"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "pm-04",
@@ -45,7 +45,7 @@
       "roadmap",
       "strategy"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "pm-05",
@@ -58,7 +58,7 @@
       "scope",
       "stakeholders"
     ],
-    "difficulty": "Hard"
+    "level": "senior"
   },
   {
     "id": "pm-06",
@@ -71,6 +71,6 @@
       "kpis",
       "outcomes"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   }
 ]

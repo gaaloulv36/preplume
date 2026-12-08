@@ -9,7 +9,7 @@
       "rest",
       "http"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "rest-02",
@@ -21,7 +21,7 @@
       "http-status-codes",
       "problem-details"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "rest-03",
@@ -33,7 +33,7 @@
       "versioning",
       "api-design"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "rest-04",
@@ -46,7 +46,7 @@
       "etag",
       "concurrency"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "rest-05",
@@ -58,7 +58,7 @@
       "odata",
       "query"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "rest-06",
@@ -70,6 +70,6 @@
       "idempotency",
       "retries"
     ],
-    "difficulty": "Hard"
+    "level": "senior"
   }
 ]

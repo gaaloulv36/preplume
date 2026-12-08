@@ -10,7 +10,7 @@
       "compute",
       "hosting"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "az-02",
@@ -23,7 +23,7 @@
       "identity",
       "oauth"
     ],
-    "difficulty": "Hard"
+    "level": "senior"
   },
   {
     "id": "az-03",
@@ -36,7 +36,7 @@
       "secrets",
       "configuration"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "az-04",
@@ -49,7 +49,7 @@
       "storage",
       "databases"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "az-05",
@@ -61,7 +61,7 @@
       "azure-functions",
       "serverless"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "az-06",
@@ -74,6 +74,6 @@
       "scaling",
       "cost"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   }
 ]

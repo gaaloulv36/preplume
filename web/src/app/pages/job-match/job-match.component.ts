@@ -1,8 +1,9 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ApiService } from '../../core/api.service';
-import { JobMatch } from '../../core/api.models';
+import { CARD_LEVELS, CardLevel, CreateSessionRequest, JobMatch } from '../../core/api.models';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
+import { LEVEL_LABELS } from '../../shared/ui/level-badge.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { ProgressBarComponent } from '../../shared/ui/progress-bar.component';
 
@@ -63,6 +64,14 @@ function clamp(value: string, min: number, max: number, fallback: number): numbe
       <div class="start-box card">
         <label>Questions <input class="count" type="number" min="1" max="30" [value]="questionCount()" (change)="questionCount.set(toInt($any($event.target).value, 1, 30, 10)); $any($event.target).value = questionCount()" /></label>
         <label>Minutes <input class="minutes" type="number" min="5" max="120" [value]="minutes()" (change)="minutes.set(toInt($any($event.target).value, 5, 120, 45)); $any($event.target).value = minutes()" /></label>
+        <label>Interview level
+          <select class="level" (change)="setLevel($any($event.target).value)">
+            <option value="" [selected]="level() === ''">Mixed</option>
+            @for (l of levels; track l) {
+              <option [value]="l" [selected]="level() === l">{{ levelLabels[l] }}</option>
+            }
+          </select>
+        </label>
         <button class="btn start" [disabled]="starting()" (click)="start()">Start mock interview</button>
       </div>
       @if (startError()) { <p class="error" role="alert">{{ startError() }}</p> }
@@ -82,6 +91,7 @@ function clamp(value: string, min: number, max: number, fallback: number): numbe
     .chip.strength.w3 { background: var(--good); color: var(--bg); font-weight: 600; }
     .chip.gap { background: transparent; border-color: var(--warn); color: var(--warn); }
     .start-box { display: flex; gap: var(--space-4); align-items: center; flex-wrap: wrap; margin-top: var(--space-6); }
+    .start-box select { max-width: 100%; }
     .start-box label { display: flex; gap: var(--space-2); align-items: center; color: var(--text-muted); font-size: var(--text-sm); }
     input[type=number] { width: 4.5rem; }
     .error { color: var(--warn); }
@@ -94,6 +104,10 @@ export class JobMatchComponent {
   protected readonly text = signal('');
   protected readonly questionCount = signal(10);
   protected readonly minutes = signal(45);
+  /** '' is Mixed: no level is sent and the session draws from every level. */
+  protected readonly level = signal<CardLevel | ''>('');
+  protected readonly levels = CARD_LEVELS;
+  protected readonly levelLabels = LEVEL_LABELS;
   protected readonly result = signal<JobMatch | null>(null);
   protected readonly analyzing = signal(false);
   protected readonly analyzeError = signal(false);
@@ -107,6 +121,10 @@ export class JobMatchComponent {
   protected topicName(id: string): string {
     const r = this.result();
     return [...(r?.strengths ?? []), ...(r?.gaps ?? [])].find(t => t.topicId === id)?.name ?? id;
+  }
+
+  protected setLevel(value: string): void {
+    this.level.set(CARD_LEVELS.find(l => l === value) ?? '');
   }
 
   protected analyze(): void {
@@ -134,16 +152,20 @@ export class JobMatchComponent {
     if (this.starting()) return;
     this.starting.set(true);
     this.startError.set('');
+    const level = this.level();
+    const request: CreateSessionRequest = {
+      jobDescription: this.text().trim(),
+      questionCount: this.questionCount(),
+      minutes: this.minutes(),
+    };
+    if (level) request.level = level;
     this.api
-      .createSession({
-        jobDescription: this.text().trim(),
-        questionCount: this.questionCount(),
-        minutes: this.minutes(),
-      })
+      .createSession(request)
       .subscribe({
         next: s => {
           this.starting.set(false);
-          void this.router.navigate(['/interview', s.id]);
+          if (level && s.levelFilled) void this.router.navigate(['/interview', s.id], { queryParams: { filled: level } });
+          else void this.router.navigate(['/interview', s.id]);
         },
         error: err => {
           this.starting.set(false);

@@ -5,6 +5,7 @@ import {
   AnswerResponse,
   CardDto,
   CardKind,
+  CardLevel,
   CreateSessionRequest,
   IlResult,
   JobMatch,
@@ -38,12 +39,14 @@ export interface CardQuery {
   topicId?: string;
   sectionId?: string;
   kind?: CardKind;
+  level?: CardLevel;
 }
 
 export interface DueCardQuery {
   topicId?: string;
   sectionId?: string;
   limit?: number;
+  level?: CardLevel;
 }
 
 const enc = encodeURIComponent;
@@ -65,13 +68,13 @@ export class ApiService {
   }
 
   getCards(opts: CardQuery = {}): Observable<CardDto[]> {
-    const { topicId, sectionId, kind } = opts;
-    return this.http.get<CardDto[]>('/api/cards', { params: params({ topicId, sectionId, kind }) });
+    const { topicId, sectionId, kind, level } = opts;
+    return this.http.get<CardDto[]>('/api/cards', { params: params({ topicId, sectionId, kind, level }) });
   }
 
   getDueCards(opts: DueCardQuery = {}): Observable<CardDto[]> {
-    const { topicId, sectionId, limit } = opts;
-    return this.http.get<CardDto[]>('/api/cards/due', { params: params({ topicId, sectionId, limit }) });
+    const { topicId, sectionId, limit, level } = opts;
+    return this.http.get<CardDto[]>('/api/cards/due', { params: params({ topicId, sectionId, limit, level }) });
   }
 
   getLessons(): Observable<LessonSummaryDto[]> {

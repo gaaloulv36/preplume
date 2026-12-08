@@ -10,7 +10,7 @@
       "architecture",
       "extensibility"
     ],
-    "difficulty": "Hard"
+    "level": "olympian"
   },
   {
     "id": "plug-02",
@@ -22,7 +22,7 @@
       "assemblyloadcontext",
       "isolation"
     ],
-    "difficulty": "Hard"
+    "level": "olympian"
   },
   {
     "id": "plug-03",
@@ -35,7 +35,7 @@
       "event-driven",
       "decoupling"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "plug-04",
@@ -48,7 +48,7 @@
       "compatibility",
       "contracts"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "plug-05",
@@ -60,7 +60,7 @@
       "events",
       "memory-leaks"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "plug-06",
@@ -72,6 +72,6 @@
       "layered-architecture",
       "customization"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   }
 ]

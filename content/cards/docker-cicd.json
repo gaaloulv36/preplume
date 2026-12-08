@@ -10,7 +10,7 @@
       "dockerfile",
       "multi-stage"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "ops-02",
@@ -23,7 +23,7 @@
       "containers",
       "images"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "ops-03",
@@ -35,7 +35,7 @@
       "gitlab-ci",
       "pipelines"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "ops-04",
@@ -47,7 +47,7 @@
       "sonarqube",
       "code-quality"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "ops-05",
@@ -60,7 +60,7 @@
       "blue-green",
       "canary"
     ],
-    "difficulty": "Hard"
+    "level": "olympian"
   },
   {
     "id": "ops-06",
@@ -72,6 +72,6 @@
       "docker-compose",
       "local-dev"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   }
 ]

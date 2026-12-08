@@ -4,10 +4,12 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, defer, of } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { RewardsService } from '../../core/rewards.service';
-import { SessionAnswerDto, SessionDetailDto, SessionQuestionDto } from '../../core/api.models';
+import { CARD_LEVELS, CardLevel, SessionAnswerDto, SessionDetailDto, SessionQuestionDto } from '../../core/api.models';
 import { MarkdownPipe } from '../../shared/markdown.pipe';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
+import { IconComponent } from '../../shared/ui/icon.component';
+import { LEVEL_LABELS } from '../../shared/ui/level-badge.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { SayThisComponent } from '../../shared/ui/say-this.component';
 import { ProgressBarComponent } from '../../shared/ui/progress-bar.component';
@@ -23,7 +25,7 @@ function pad(n: number): string {
   selector: 'app-interview',
   imports: [
     RouterLink, MarkdownPipe, PageHeaderComponent, BadgeComponent, EmptyStateComponent, SkeletonComponent,
-    ProgressBarComponent, SayThisComponent,
+    ProgressBarComponent, SayThisComponent, IconComponent,
   ],
   template: `
     @if (loading()) {
@@ -36,6 +38,12 @@ function pad(n: number): string {
       <app-page-header title="Mock Interview">
         <div class="countdown" [class.late]="late()">{{ countdownText() }}</div>
       </app-page-header>
+      @if (filledLevel(); as lv) {
+        <p class="level-note" role="status">
+          <app-icon name="info" [size]="16" />
+          <span>Not enough {{ levelLabels[lv] }} questions for these topics, so some come from the nearest levels.</span>
+        </p>
+      }
       @if (current(); as q) {
         <p class="meta">Question {{ position() }} / {{ questions().length }}</p>
         <app-progress-bar label="Interview progress" [percent]="(100 * (position() - 1)) / questions().length" />
@@ -110,6 +118,11 @@ function pad(n: number): string {
       background: var(--surface-2); border: 1px solid var(--border);
     }
     .countdown.late { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, var(--border)); }
+    .level-note {
+      display: flex; align-items: flex-start; gap: var(--space-2); margin: calc(-1 * var(--space-3)) 0 var(--space-4);
+      color: var(--text-muted); font-size: var(--text-sm);
+      app-icon { flex: none; margin-top: 2px; color: var(--warn); }
+    }
     .meta { color: var(--text-muted); font-size: var(--text-sm); margin-bottom: var(--space-2); }
     .error { color: var(--warn); }
     .question { font-size: var(--text-xl); font-weight: 600; margin: var(--space-5) 0 var(--space-3); line-height: 1.35; }
@@ -135,6 +148,9 @@ export class InterviewComponent {
   private readonly rewards = inject(RewardsService);
 
   protected readonly scores = SCORES;
+  protected readonly levelLabels = LEVEL_LABELS;
+  /** Set (from ?filled=) when the setup page asked for a level and adjacent levels filled the session. */
+  protected readonly filledLevel = signal<CardLevel | null>(null);
   protected readonly session = signal<SessionDetailDto | null>(null);
   protected readonly loading = signal(true);
   protected readonly loadFailed = signal(false);
@@ -211,6 +227,9 @@ export class InterviewComponent {
         if (p) this.topicNames.set(Object.fromEntries(p.topics.map(t => [t.topicId, t.name])));
       });
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(p => this.load(p.get('id') ?? ''));
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed())
+      .subscribe(q => this.filledLevel.set(CARD_LEVELS.find(l => l === q.get('filled')) ?? null));
   }
 
   protected topicName(id: string): string {

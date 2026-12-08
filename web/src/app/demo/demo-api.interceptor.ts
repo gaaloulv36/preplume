@@ -16,7 +16,8 @@ import {
   SectionStatsDto,
   SessionDetailDto,
   SessionQuestionDto,
-  Difficulty,
+  CARD_LEVELS,
+  CardLevel,
   LessonSummaryDto,
   ProblemSummary,
   RankDto,
@@ -29,7 +30,7 @@ import { DemoStore, StoredSession, StoredXp } from './demo-store';
 import { computeStats, localToday } from './logic/card-stats';
 import { matchJob, Topic } from './logic/job-matcher';
 import { evaluateRank } from './logic/rank-ladder';
-import { pickCards } from './logic/session-planner';
+import { pickCardsAtLevel } from './logic/session-planner';
 import { addDays, applySm2, newState } from './logic/sm2';
 import * as xpRules from './logic/xp-rules';
 
@@ -101,6 +102,15 @@ const MASTERED_INTERVAL_DAYS = 6;
 const BACKFILL_PREFIX = 'backfill:';
 const RECENT_COUNT = 10;
 const KIND_ERROR = 'kind must be one of: Technical, Concept, Behavioral.';
+const LEVEL_ERROR = 'level must be one of: junior, mid, senior, olympian.';
+
+/** Mirrors CardEndpoints.TryParseLevel: absent is any level; a level name (any case) or invalid. */
+function parseLevel(value: unknown): { ok: true; level: CardLevel | null } | { ok: false } {
+  if (value === undefined || value === null) return { ok: true, level: null };
+  if (typeof value !== 'string') return { ok: false };
+  const level = CARD_LEVELS.find((l) => eq(l, value));
+  return level ? { ok: true, level } : { ok: false };
+}
 
 interface Reply {
   status: number;
@@ -147,8 +157,8 @@ class DemoApi {
         const s = this.findSection(b);
         return s ? ok(this.sectionDto(s)) : notFound();
       }
-      if (a === 'cards' && !b) return this.cards(q('topicId'), q('sectionId'), q('kind'));
-      if (a === 'cards' && b === 'due' && !c) return this.dueCards(q('topicId'), q('sectionId'), q('limit'));
+      if (a === 'cards' && !b) return this.cards(q('topicId'), q('sectionId'), q('kind'), q('level'));
+      if (a === 'cards' && b === 'due' && !c) return this.dueCards(q('topicId'), q('sectionId'), q('limit'), q('level'));
       if (a === 'soft-skills' && b === 'lessons' && !c) return this.lessons();
       if (a === 'soft-skills' && b === 'lessons' && c && !d) return this.lesson(c);
       if (a === 'problems' && !b) return this.problems(q('section'));
@@ -293,7 +303,7 @@ class DemoApi {
       shortAnswer: c.shortAnswer,
       answerMarkdown: c.answerMarkdown,
       tags: c.tags,
-      difficulty: c.difficulty as Difficulty,
+      level: c.level,
       dueDate: key ? s[key].dueDate : null,
     };
   }
@@ -307,7 +317,9 @@ class DemoApi {
     return (c) => ids.includes(c.topicId.toLowerCase());
   }
 
-  private cards(topicId?: string, sectionId?: string, kind?: string): Reply {
+  private cards(topicId?: string, sectionId?: string, kind?: string, level?: string): Reply {
+    const lv = parseLevel(level);
+    if (!lv.ok) return bad(LEVEL_ERROR);
     if (kind !== undefined && !KINDS.some((k) => eq(k, kind))) return bad(KIND_ERROR);
     const inSection = this.sectionFilter(sectionId);
     if (!inSection) return notFound();
@@ -315,11 +327,14 @@ class DemoApi {
       .filter((c) => topicId === undefined || eq(c.topicId, topicId))
       .filter(inSection)
       .filter((c) => kind === undefined || eq(c.kind, kind))
+      .filter((c) => lv.level === null || c.level === lv.level)
       .map((c) => this.toCardDto(c));
     return ok(out);
   }
 
-  private dueCards(topicId?: string, sectionId?: string, limit?: string): Reply {
+  private dueCards(topicId?: string, sectionId?: string, limit?: string, level?: string): Reply {
+    const lv = parseLevel(level);
+    if (!lv.ok) return bad(LEVEL_ERROR);
     const inSection = this.sectionFilter(sectionId);
     if (!inSection) return notFound();
     const parsed = limit === undefined ? 20 : Number.parseInt(limit, 10);
@@ -327,6 +342,7 @@ class DemoApi {
     const due = this.cat.cards
       .filter((c) => topicId === undefined || eq(c.topicId, topicId))
       .filter(inSection)
+      .filter((c) => lv.level === null || c.level === lv.level)
       .map((c) => this.toCardDto(c))
       .filter((d) => d.dueDate === null || d.dueDate <= this.today)
       .sort((x, y) => {
@@ -605,6 +621,8 @@ class DemoApi {
     const minutes = typeof b['minutes'] === 'number' ? (b['minutes'] as number) : 45;
     if (count < 1 || count > 30) return bad('questionCount must be between 1 and 30.');
     if (minutes < 5 || minutes > 120) return bad('minutes must be between 5 and 120.');
+    const lv = parseLevel(b['level']);
+    if (!lv.ok) return bad(LEVEL_ERROR);
 
     const jd = typeof b['jobDescription'] === 'string' && b['jobDescription'].trim() ? (b['jobDescription'] as string) : null;
     let topicIds: string[];
@@ -613,7 +631,7 @@ class DemoApi {
     else if (Array.isArray(ids) && ids.length > 0) topicIds = ids.filter((x): x is string => typeof x === 'string');
     else return bad('Provide topicIds or jobDescription.');
 
-    const picked = pickCards(this.cat.cards, topicIds, count, Math.random);
+    const { cards: picked, levelFilled } = pickCardsAtLevel(this.cat.cards, topicIds, count, lv.level, Math.random);
     if (picked.length === 0) return bad('No questions available for the selected topics.');
 
     const seen = new Set<string>();
@@ -633,6 +651,7 @@ class DemoApi {
       startedUtc: session.startedUtc,
       endsUtc: session.endsUtc,
       questions: picked.map((c) => this.toQuestion(c)),
+      levelFilled,
     });
   }
 

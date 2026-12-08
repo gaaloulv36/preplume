@@ -8,7 +8,7 @@ import { demoApiInterceptor, DEMO_CATALOG_LOADER, DemoCatalog } from './demo-api
 import { localToday } from './logic/card-stats';
 
 const card = (id: string, topicId: string, extra: object = {}) => ({
-  id, topicId, kind: 'Concept', question: `Q ${id}`, shortAnswer: `S ${id}`, answerMarkdown: `A ${id}`, tags: [], difficulty: 'Easy', ...extra,
+  id, topicId, kind: 'Concept', question: `Q ${id}`, shortAnswer: `S ${id}`, answerMarkdown: `A ${id}`, tags: [], level: 'junior', ...extra,
 });
 
 const rank = (id: string, minXp: number) => ({ id, name: id.toUpperCase(), title: `t-${id}`, icon: 'user', lore: `lore ${id}`, minXp });
@@ -41,12 +41,12 @@ const CATALOG: DemoCatalog = {
   ],
 } as unknown as DemoCatalog;
 
-function setup(): ApiService {
+function setup(catalog: DemoCatalog = CATALOG): ApiService {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
       provideHttpClient(withInterceptors([demoApiInterceptor])),
-      { provide: DEMO_CATALOG_LOADER, useValue: () => Promise.resolve(CATALOG) },
+      { provide: DEMO_CATALOG_LOADER, useValue: () => Promise.resolve(catalog) },
     ],
   });
   return TestBed.inject(ApiService);
@@ -73,7 +73,10 @@ describe('demoApiInterceptor', () => {
     const sections = await firstValueFrom(api.getSections());
     expect(sections.map((s) => s.id)).toEqual(['dotnet', 'soft']);
     const dotnet = sections[0];
-    expect(dotnet.stats).toEqual({ cards: 3, reviewed: 0, mastered: 0, dueToday: 3, masteryPercent: 0 });
+    expect(dotnet.stats).toEqual({
+      cards: 3, reviewed: 0, mastered: 0, dueToday: 3, masteryPercent: 0,
+      levels: { junior: 3, mid: 0, senior: 0, olympian: 0 },
+    });
     expect(dotnet.topics.map((t) => t.id)).toEqual(['csharp', 'kafka']);
     expect(dotnet.topics[0].stats.cards).toBe(2);
     expect((await firstValueFrom(api.getSection('DOTNET'))).id).toBe('dotnet');
@@ -518,6 +521,70 @@ describe('demoApiInterceptor', () => {
       api = setup();
       // Only c2 mastered (10) and lesson l3 (25) are credited.
       expect(await firstValueFrom(api.getRewards())).toMatchObject({ totalXp: 35 });
+    });
+  });
+
+  describe('levels', () => {
+    const LEVELED = {
+      ...CATALOG,
+      cards: [
+        card('j1', 'csharp', { level: 'junior' }),
+        card('m1', 'csharp', { level: 'mid' }),
+        card('s1', 'csharp', { level: 'senior' }),
+        card('s2', 'csharp', { level: 'senior' }),
+        card('o1', 'csharp', { level: 'olympian' }),
+        card('k1', 'kafka', { level: 'senior' }),
+      ],
+    } as unknown as DemoCatalog;
+
+    beforeEach(() => {
+      api = setup(LEVELED);
+    });
+
+    it('serves the level on every card and never a difficulty', async () => {
+      const all = await firstValueFrom(api.getCards());
+      expect(all.map((c) => c.level)).toEqual(['junior', 'mid', 'senior', 'senior', 'olympian', 'senior']);
+      expect(all.every((c) => !('difficulty' in c))).toBe(true);
+    });
+
+    it('filters the card list and the due queue by level, like the API', async () => {
+      expect((await firstValueFrom(api.getCards({ level: 'senior' }))).map((c) => c.id)).toEqual(['s1', 's2', 'k1']);
+      expect((await firstValueFrom(api.getCards({ topicId: 'csharp', level: 'senior' }))).map((c) => c.id)).toEqual(['s1', 's2']);
+      expect((await firstValueFrom(api.getDueCards({ level: 'olympian' }))).map((c) => c.id)).toEqual(['o1']);
+      expect(await firstValueFrom(api.getDueCards({ sectionId: 'soft', level: 'junior' }))).toEqual([]);
+    });
+
+    it('rejects an unknown level with 400', async () => {
+      expect(await status(firstValueFrom(api.getCards({ level: 'god' as never })))).toBe(400);
+      expect(await status(firstValueFrom(api.getDueCards({ level: 'Hard' as never })))).toBe(400);
+      expect(await status(firstValueFrom(api.createSession({ topicIds: ['csharp'], level: 'god' as never })))).toBe(400);
+    });
+
+    it('a session at a level uses only that level when there are enough cards', async () => {
+      const created = await firstValueFrom(api.createSession({ topicIds: ['csharp'], questionCount: 2, level: 'senior' }));
+      expect(created.questions.map((q) => q.cardId).sort()).toEqual(['s1', 's2']);
+      expect(created.levelFilled).toBe(false);
+    });
+
+    it('fills from the adjacent levels and says so', async () => {
+      const created = await firstValueFrom(api.createSession({ topicIds: ['csharp'], questionCount: 3, level: 'olympian' }));
+      const ids = created.questions.map((q) => q.cardId);
+      expect(ids[0]).toBe('o1');
+      expect(ids.slice(1).sort()).toEqual(['s1', 's2']);
+      expect(created.levelFilled).toBe(true);
+    });
+
+    it('without a level behaves as before', async () => {
+      for (const level of [undefined, null]) {
+        const created = await firstValueFrom(api.createSession({ topicIds: ['csharp'], questionCount: 30, level }));
+        expect(created.questions).toHaveLength(5);
+        expect(created.levelFilled).toBe(false);
+      }
+    });
+
+    it('reports the level mix in section stats', async () => {
+      const dotnet = await firstValueFrom(api.getSection('dotnet'));
+      expect(dotnet.stats.levels).toEqual({ junior: 1, mid: 1, senior: 3, olympian: 1 });
     });
   });
 });

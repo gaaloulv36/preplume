@@ -9,7 +9,7 @@
       "change-tracking",
       "performance"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "ef-02",
@@ -21,7 +21,7 @@
       "n-plus-one",
       "loading"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "ef-03",
@@ -33,7 +33,7 @@
       "migrations",
       "deployment"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "ef-04",
@@ -45,7 +45,7 @@
       "concurrency",
       "optimistic-locking"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "ef-05",
@@ -58,7 +58,7 @@
       "lifetime",
       "pooling"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "ef-06",
@@ -71,7 +71,7 @@
       "raw-sql",
       "compiled-queries"
     ],
-    "difficulty": "Hard"
+    "level": "senior"
   },
   {
     "id": "ef-07",
@@ -84,6 +84,6 @@
       "dapper",
       "comparison"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   }
 ]

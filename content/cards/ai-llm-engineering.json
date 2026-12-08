@@ -9,7 +9,7 @@
       "rag",
       "architecture"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "ai-02",
@@ -21,7 +21,7 @@
       "embeddings",
       "vector-search"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "ai-03",
@@ -34,7 +34,7 @@
       "chunking",
       "retrieval-quality"
     ],
-    "difficulty": "Hard"
+    "level": "senior"
   },
   {
     "id": "ai-04",
@@ -47,7 +47,7 @@
       "tools",
       "protocol"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "ai-05",
@@ -60,7 +60,7 @@
       "multi-agent",
       "human-in-the-loop"
     ],
-    "difficulty": "Hard"
+    "level": "olympian"
   },
   {
     "id": "ai-06",
@@ -72,7 +72,7 @@
       "prompt-engineering",
       "context-engineering"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "ai-07",
@@ -85,7 +85,7 @@
       "cost",
       "latency"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "ai-08",
@@ -98,7 +98,7 @@
       "llmops",
       "guardrails"
     ],
-    "difficulty": "Hard"
+    "level": "senior"
   },
   {
     "id": "ai-09",
@@ -111,7 +111,7 @@
       "microsoft-extensions-ai",
       "tool-calling"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "ai-10",
@@ -124,7 +124,7 @@
       "plugins",
       "developer-productivity"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "ai-11",
@@ -137,6 +137,6 @@
       "code-intelligence",
       "rag"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   }
 ]

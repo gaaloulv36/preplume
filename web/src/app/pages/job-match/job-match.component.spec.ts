@@ -107,4 +107,61 @@ describe('JobMatchComponent', () => {
     await settle(f);
     expect(el.value).toBe('30');
   });
+
+  describe('interview level', () => {
+    async function analyzed(createSession: unknown) {
+      const f = setup({ match: () => of(match), createSession });
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      await settle(f);
+      type(f, 'textarea', 'We need C#');
+      await settle(f);
+      q(f, 'button.analyze').click();
+      await settle(f);
+      return { f, navigate };
+    }
+    function choose(f: { nativeElement: unknown }, value: string) {
+      const sel = q(f, 'select.level') as HTMLSelectElement;
+      sel.value = value;
+      sel.dispatchEvent(new Event('change'));
+    }
+
+    it('offers Mixed (default), Junior, Mid-level, Senior and Olympian', async () => {
+      const { f } = await analyzed(vi.fn());
+      const sel = q(f, 'select.level') as HTMLSelectElement;
+      expect([...sel.options].map((o) => o.textContent?.trim())).toEqual(['Mixed', 'Junior', 'Mid-level', 'Senior', 'Olympian']);
+      expect(sel.value).toBe('');
+    });
+
+    it('sends the chosen level', async () => {
+      const createSession = vi.fn(() => of({ id: 's1', startedUtc: '', endsUtc: '', questions: [], levelFilled: false }));
+      const { f, navigate } = await analyzed(createSession);
+      choose(f, 'olympian');
+      await settle(f);
+      q(f, 'button.start').click();
+      await settle(f);
+      expect(createSession).toHaveBeenCalledWith({ jobDescription: 'We need C#', questionCount: 10, minutes: 45, level: 'olympian' });
+      expect(navigate).toHaveBeenCalledWith(['/interview', 's1']);
+    });
+
+    it('tells the interview page when levels were filled', async () => {
+      const createSession = vi.fn(() => of({ id: 's1', startedUtc: '', endsUtc: '', questions: [], levelFilled: true }));
+      const { f, navigate } = await analyzed(createSession);
+      choose(f, 'senior');
+      await settle(f);
+      q(f, 'button.start').click();
+      await settle(f);
+      expect(navigate).toHaveBeenCalledWith(['/interview', 's1'], { queryParams: { filled: 'senior' } });
+    });
+
+    it('Mixed sends no level', async () => {
+      const createSession = vi.fn(() => of({ id: 's1', startedUtc: '', endsUtc: '', questions: [], levelFilled: false }));
+      const { f } = await analyzed(createSession);
+      choose(f, 'mid');
+      choose(f, '');
+      await settle(f);
+      q(f, 'button.start').click();
+      await settle(f);
+      expect(createSession).toHaveBeenCalledWith({ jobDescription: 'We need C#', questionCount: 10, minutes: 45 });
+    });
+  });
 });

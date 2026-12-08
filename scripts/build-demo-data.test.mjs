@@ -21,7 +21,7 @@ function fixture() {
     { id: 'csharp', name: 'C#', section: 'dotnet', profileWeight: 3, synonyms: ['c#'] },
     { id: 'behavioral', name: 'Behavioral', section: 'dotnet', profileWeight: 2, synonyms: [] },
   ]);
-  const card = (id) => ({ id, kind: 'Concept', question: 'q', shortAnswer: `say ${id}`, answerMarkdown: 'a', tags: ['x'], difficulty: 'Easy' });
+  const card = (id) => ({ id, kind: 'Concept', question: 'q', shortAnswer: `say ${id}`, answerMarkdown: 'a', tags: ['x'], level: 'senior' });
   w('cards/csharp.json', [card('c1'), card('c2')]);
   w('cards/behavioral.json', [card('b1')]);
   w('soft-skills/lessons.json', [
@@ -72,6 +72,15 @@ test('exports catalog without hidden tests, solutions or behavioral cards', () =
   assert.ok(!raw.includes('SECRET'));
   assert.ok(!/referenceSolution|"solution"/.test(raw));
   assert.ok(!c.cards.some((x) => x.topicId === 'behavioral'));
+  assert.ok(c.cards.every((x) => x.level === 'senior' && !('difficulty' in x)));
+});
+
+test('fails closed when a card has no valid level', () => {
+  const { root, out } = fixture();
+  const f = join(root, 'cards/csharp.json');
+  writeFileSync(f, JSON.stringify([{ id: 'c9', kind: 'Concept', question: 'q', shortAnswer: 's', answerMarkdown: 'a', tags: [], difficulty: 'Hard' }]));
+  assert.throws(() => execFileSync('node', [script, root, out], { stdio: 'pipe' }), /c9/);
+  assert.ok(!existsSync(out));
 });
 
 test('fails closed when a test case has no boolean hidden flag', () => {

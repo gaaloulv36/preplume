@@ -1,7 +1,11 @@
 // Mirrors the JSON contract of src/InterviewPrep.Api (camelCase, enums as strings).
 // DateOnly -> 'YYYY-MM-DD'; DateTime -> ISO 8601 string; Guid -> string.
 
+/** Coding-problem difficulty (drives solved-XP). Cards use CardLevel. */
 export type Difficulty = 'Easy' | 'Medium' | 'Hard';
+/** Interview level of a card, lowest to highest. */
+export type CardLevel = 'junior' | 'mid' | 'senior' | 'olympian';
+export const CARD_LEVELS: readonly CardLevel[] = ['junior', 'mid', 'senior', 'olympian'];
 export type CardKind = 'Technical' | 'Concept' | 'Behavioral';
 export type ReviewGrade = 'Again' | 'Hard' | 'Good' | 'Easy';
 export type RunStatus =
@@ -22,7 +26,7 @@ export interface CardDto {
   shortAnswer: string;
   answerMarkdown: string;
   tags: string[];
-  difficulty: Difficulty;
+  level: CardLevel;
   dueDate: string | null;
 }
 
@@ -131,6 +135,8 @@ export interface CreateSessionRequest {
   jobDescription?: string;
   questionCount?: number;
   minutes?: number;
+  /** Null or absent means Mixed (any level). */
+  level?: CardLevel | null;
 }
 
 export interface SessionQuestionDto {
@@ -144,6 +150,8 @@ export interface SessionCreatedDto {
   startedUtc: string;
   endsUtc: string;
   questions: SessionQuestionDto[];
+  /** True when the chosen level had too few cards and adjacent levels filled the session. */
+  levelFilled: boolean;
 }
 
 export interface AnswerResponse {
@@ -228,7 +236,11 @@ export interface SectionStatsDto {
   dueToday: number;
   /** round(100 * mastered / cards), 0 when there are no cards. */
   masteryPercent: number;
+  /** Cards per interview level (always sent by the API; optional so older fixtures stay valid). */
+  levels?: LevelMix;
 }
+
+export type LevelMix = Record<CardLevel, number>;
 
 export interface SectionTopicDto {
   id: string;

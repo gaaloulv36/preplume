@@ -145,4 +145,50 @@ public class CardEndpointsTests
         Assert.That((await client.GetAsync("/api/cards?sectionId=nope")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
         Assert.That((await client.GetAsync("/api/cards/due?sectionId=nope")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
+
+    // ---- levels ----
+
+    [Test]
+    public async Task Cards_ExposeLevel_LowerCase_AndNoDifficulty()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        var all = await client.GetFromJsonAsync<JsonElement>("/api/cards");
+        var byId = all.EnumerateArray().ToDictionary(e => e.GetProperty("id").GetString()!);
+        Assert.That(byId["cs-value-vs-reference"].GetProperty("level").GetString(), Is.EqualTo("junior"));
+        Assert.That(byId["cs-async-await"].GetProperty("level").GetString(), Is.EqualTo("mid"));
+        Assert.That(byId["cs-async-await"].TryGetProperty("difficulty", out _), Is.False);
+    }
+
+    [Test]
+    public async Task Cards_FilterByLevel()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        var ids = async (string q) => (await client.GetFromJsonAsync<JsonElement>("/api/cards" + q))
+            .EnumerateArray().Select(e => e.GetProperty("id").GetString()).ToList();
+        Assert.That(await ids("?level=junior"), Is.EqualTo(new[] { "cs-value-vs-reference" }));
+        Assert.That(await ids("?level=MID&topicId=csharp-language"), Is.EqualTo(new[] { "cs-async-await" }));
+        Assert.That(await ids("?level=olympian"), Is.Empty);
+    }
+
+    [Test]
+    public async Task DueCards_FilterByLevel()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        Assert.That(await DueIds(client, "?level=mid"), Is.EqualTo(new[] { "cs-async-await" }));
+        Assert.That(await DueIds(client, "?level=senior&sectionId=dotnet"), Is.Empty);
+    }
+
+    [TestCase("/api/cards?level=god")]
+    [TestCase("/api/cards?level=Hard")]
+    [TestCase("/api/cards?level=2")]
+    [TestCase("/api/cards/due?level=god")]
+    public async Task Cards_InvalidLevel_400(string url)
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        Assert.That((await client.GetAsync(url)).StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+    }
 }

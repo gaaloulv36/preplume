@@ -9,7 +9,7 @@
       "middleware",
       "pipeline"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "api-02",
@@ -21,7 +21,7 @@
       "dependency-injection",
       "lifetimes"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "api-03",
@@ -33,7 +33,7 @@
       "minimal-api",
       "controllers"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "api-04",
@@ -45,7 +45,7 @@
       "configuration",
       "options"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "api-05",
@@ -57,7 +57,7 @@
       "error-handling",
       "problem-details"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "api-06",
@@ -70,7 +70,7 @@
       "authentication",
       "jwt"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "api-07",
@@ -83,7 +83,7 @@
       "caching",
       "rate-limiting"
     ],
-    "difficulty": "Hard"
+    "level": "senior"
   },
   {
     "id": "api-08",
@@ -95,7 +95,7 @@
       "validation",
       "model-binding"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "api-09",
@@ -107,6 +107,6 @@
       "hosted-services",
       "health-checks"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   }
 ]

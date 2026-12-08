@@ -9,7 +9,7 @@
       "signalr",
       "transports"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "sr-02",
@@ -21,7 +21,7 @@
       "hubs",
       "groups"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "sr-03",
@@ -33,7 +33,7 @@
       "scale-out",
       "backplane"
     ],
-    "difficulty": "Hard"
+    "level": "senior"
   },
   {
     "id": "sr-04",
@@ -45,7 +45,7 @@
       "ihubcontext",
       "integration"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "sr-05",
@@ -57,7 +57,7 @@
       "authentication",
       "security"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "sr-06",
@@ -69,6 +69,6 @@
       "reliability",
       "reconnect"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   }
 ]

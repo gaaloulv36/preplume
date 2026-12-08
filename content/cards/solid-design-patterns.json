@@ -9,7 +9,7 @@
       "solid",
       "principles"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "solid-02",
@@ -22,7 +22,7 @@
       "ocp",
       "strategy"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "solid-03",
@@ -34,7 +34,7 @@
       "liskov",
       "inheritance"
     ],
-    "difficulty": "Hard"
+    "level": "mid"
   },
   {
     "id": "solid-04",
@@ -47,7 +47,7 @@
       "di",
       "ioc"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "solid-05",
@@ -59,7 +59,7 @@
       "design-patterns",
       "overview"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "solid-06",
@@ -71,7 +71,7 @@
       "decorator",
       "cross-cutting"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "solid-07",
@@ -83,6 +83,6 @@
       "code-review",
       "clean-code"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   }
 ]

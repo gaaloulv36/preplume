@@ -125,6 +125,38 @@ public class ContentTests
         Assert.That(Catalog.Value.Cards, Has.Count.GreaterThanOrEqualTo(130));
     }
 
+    [Test]
+    public void EveryCard_HasADefinedLevel()
+    {
+        foreach (var card in Catalog.Value.Cards)
+            Assert.That(Enum.IsDefined(card.Level), Is.True, card.Id);
+    }
+
+    [Test]
+    public void OlympianShare_IsBetween10And15Percent()
+    {
+        var cards = Catalog.Value.Cards;
+        var share = (double)cards.Count(c => c.Level == CardLevel.Olympian) / cards.Count;
+        Assert.That(share, Is.InRange(0.10, 0.15), $"olympian share {share:P1} of {cards.Count} cards");
+    }
+
+    [Test]
+    public void OlympianShare_IsBetween10And15Percent_WithoutBehavioral()
+    {
+        var cards = Catalog.Value.Cards.Where(c => c.TopicId != "behavioral").ToList();
+        var share = (double)cards.Count(c => c.Level == CardLevel.Olympian) / cards.Count;
+        Assert.That(share, Is.InRange(0.10, 0.15), $"olympian share {share:P1} of {cards.Count} public cards");
+    }
+
+    [Test]
+    public void EveryLevel_IsUsed_AndBehavioralIsNeverOlympian()
+    {
+        var cards = Catalog.Value.Cards;
+        foreach (var level in Enum.GetValues<CardLevel>())
+            Assert.That(cards.Count(c => c.Level == level), Is.GreaterThan(0), level.ToString());
+        Assert.That(cards.Where(c => c.Kind == CardKind.Behavioral).Select(c => c.Level), Has.None.EqualTo(CardLevel.Olympian));
+    }
+
     public static IEnumerable<TestCaseData> AllCards() =>
         Catalog.Value.Cards.Select(c => new TestCaseData(c).SetArgDisplayNames(c.Id));
 

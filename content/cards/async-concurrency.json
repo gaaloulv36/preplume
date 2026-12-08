@@ -9,7 +9,7 @@
       "async-await",
       "state-machine"
     ],
-    "difficulty": "Medium"
+    "level": "olympian"
   },
   {
     "id": "async-02",
@@ -21,7 +21,7 @@
       "task",
       "valuetask"
     ],
-    "difficulty": "Medium"
+    "level": "olympian"
   },
   {
     "id": "async-03",
@@ -33,7 +33,7 @@
       "deadlock",
       "configureawait"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "async-04",
@@ -45,7 +45,7 @@
       "async-void",
       "exceptions"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "async-05",
@@ -56,7 +56,7 @@
     "tags": [
       "cancellation"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "async-06",
@@ -68,7 +68,7 @@
       "synchronization",
       "thread-safety"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "async-07",
@@ -81,6 +81,6 @@
       "channels",
       "threadpool"
     ],
-    "difficulty": "Hard"
+    "level": "senior"
   }
 ]

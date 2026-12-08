@@ -25,7 +25,7 @@ public static class ContentLoader
     private sealed record SectionDto(string? Id, string? Name, string? Icon, string? Description);
 
     private sealed record CardDto(
-        string? Id, CardKind? Kind, string? Question, string? ShortAnswer, string? AnswerMarkdown, string[]? Tags, Difficulty? Difficulty);
+        string? Id, CardKind? Kind, string? Question, string? ShortAnswer, string? AnswerMarkdown, string[]? Tags, string? Level);
 
     // A missing "expected" deserializes to a JsonElement with ValueKind Undefined; an explicit null is allowed.
     private sealed record TestCaseDto(string? Name, JsonElement[]? Args, JsonElement Expected, bool? Hidden);
@@ -168,10 +168,13 @@ public static class ContentLoader
                     throw new ContentValidationException(file, $"card '{dto.Id}' shortAnswer is {shortAnswer.Length} characters (max {ShortAnswerMaxLength})");
                 if (string.IsNullOrWhiteSpace(dto.AnswerMarkdown)) throw new ContentValidationException(file, $"card '{dto.Id}' missing answerMarkdown");
                 if (dto.Kind is not { } kind) throw new ContentValidationException(file, $"card '{dto.Id}' missing kind");
-                if (dto.Difficulty is not { } difficulty) throw new ContentValidationException(file, $"card '{dto.Id}' missing difficulty");
+                if (string.IsNullOrEmpty(dto.Level)) throw new ContentValidationException(file, $"card '{dto.Id}' missing level");
+                if (!CardLevels.TryParse(dto.Level, out var level))
+                    throw new ContentValidationException(file,
+                        $"card '{dto.Id}' has unknown level '{dto.Level}' (expected {CardLevels.Expected})");
                 if (!seen.Add(dto.Id)) throw new ContentValidationException(file, $"duplicate id '{dto.Id}'");
                 cards.Add(new QuestionCard(dto.Id, topic.Id, kind, dto.Question, shortAnswer, dto.AnswerMarkdown,
-                    dto.Tags ?? [], difficulty));
+                    dto.Tags ?? [], level));
             }
         }
         return cards;

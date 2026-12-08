@@ -4,25 +4,34 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { RewardsService } from '../../core/rewards.service';
-import { CardDto, ReviewGrade, SectionDto } from '../../core/api.models';
+import { CARD_LEVELS, CardDto, CardLevel, ReviewGrade, SectionDto } from '../../core/api.models';
 import { MarkdownPipe } from '../../shared/markdown.pipe';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { LEVEL_LABELS, LevelBadgeComponent } from '../../shared/ui/level-badge.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { SayThisComponent } from '../../shared/ui/say-this.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
 type Mode = 'due' | 'all';
 const GRADES: ReviewGrade[] = ['Again', 'Hard', 'Good', 'Easy'];
+const LEVEL_CHOICES: { value: CardLevel | ''; label: string }[] = [
+  { value: '', label: 'All' },
+  ...CARD_LEVELS.map(l => ({ value: l, label: LEVEL_LABELS[l] })),
+];
+
+function parseLevel(value: string | null): CardLevel | null {
+  return CARD_LEVELS.find(l => l === value) ?? null;
+}
 
 /**
  * Flashcard study session. Scope comes from the query string: `section`, `topic` and
- * `mode=due|all` (default due). Space/Enter reveals, 1-4 grades.
+ * `mode=due|all` (default due) and `level` (any level when absent). Space/Enter reveals, 1-4 grades.
  */
 @Component({
   selector: 'app-study',
-  imports: [RouterLink, MarkdownPipe, PageHeaderComponent, EmptyStateComponent, SkeletonComponent, BadgeComponent, IconComponent, SayThisComponent],
+  imports: [RouterLink, MarkdownPipe, PageHeaderComponent, EmptyStateComponent, SkeletonComponent, BadgeComponent, IconComponent, SayThisComponent, LevelBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './study.component.html',
   styleUrl: './study.component.scss',
@@ -34,6 +43,7 @@ export class StudyComponent {
   private readonly rewards = inject(RewardsService);
 
   protected readonly grades = GRADES;
+  protected readonly levelChoices = LEVEL_CHOICES;
   private readonly sectionList = toSignal(
     this.api.getSections().pipe(catchError(() => of([] as SectionDto[]))),
     { initialValue: [] as SectionDto[] },
@@ -42,6 +52,7 @@ export class StudyComponent {
   protected readonly mode = signal<Mode>('due');
   protected readonly sectionId = signal('');
   protected readonly topicId = signal('');
+  protected readonly level = signal<CardLevel | null>(null);
   protected readonly cards = signal<CardDto[]>([]);
   protected readonly index = signal(0);
   protected readonly revealed = signal(false);
@@ -59,6 +70,12 @@ export class StudyComponent {
     return (sec ? [sec] : this.sectionList()).flatMap(s => s.topics.map(t => ({ id: t.id, name: t.name })));
   });
   protected readonly topicLabel = computed(() => (this.topicId() ? this.topicName(this.topicId()) : ''));
+  protected readonly levelEmptyTitle = computed(() => {
+    const level = this.level();
+    const label = level ? LEVEL_LABELS[level] : '';
+    const scope = this.topicId() ? ' in this topic' : this.sectionId() ? ' in this section' : '';
+    return `No ${label} cards${this.mode() === 'due' ? ' due' : ''}${scope}`;
+  });
 
   private requestSeq = 0;
 
@@ -70,6 +87,7 @@ export class StudyComponent {
       this.mode.set(mode);
       this.sectionId.set(section);
       this.topicId.set(topic);
+      this.level.set(parseLevel(params.get('level')));
       this.load();
     });
   }
@@ -87,6 +105,11 @@ export class StudyComponent {
   protected setMode(mode: Mode): void {
     if (this.mode() === mode) return;
     this.navigate({ mode });
+  }
+
+  protected setLevel(value: CardLevel | ''): void {
+    if ((this.level() ?? '') === value) return;
+    this.navigate({ level: value || null });
   }
 
   protected setTopic(value: string): void {
@@ -138,7 +161,11 @@ export class StudyComponent {
     this.loadFailed.set(false);
     this.sectionMissing.set(false);
     this.reviewFailed.set(false);
-    const opts = { sectionId: this.sectionId() || undefined, topicId: this.topicId() || undefined };
+    const opts = {
+      sectionId: this.sectionId() || undefined,
+      topicId: this.topicId() || undefined,
+      level: this.level() ?? undefined,
+    };
     const source = this.mode() === 'due' ? this.api.getDueCards(opts) : this.api.getCards(opts);
     source.subscribe({
       next: cards => {

@@ -8,12 +8,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace InterviewPrep.Api.Endpoints;
 
+/// <summary>A null or absent <see cref="Level"/> means Mixed (any level).</summary>
 public record CreateSessionRequest(
-    string[]? TopicIds, string? JobDescription, int? QuestionCount, int? Minutes);
+    string[]? TopicIds, string? JobDescription, int? QuestionCount, int? Minutes, string? Level = null);
 
 public record SessionQuestionDto(string CardId, string Question, string TopicId);
 
-public record SessionCreatedDto(Guid Id, DateTime StartedUtc, DateTime EndsUtc, SessionQuestionDto[] Questions);
+/// <summary><see cref="LevelFilled"/>: the chosen level had too few cards, so adjacent levels filled the session.</summary>
+public record SessionCreatedDto(
+    Guid Id, DateTime StartedUtc, DateTime EndsUtc, SessionQuestionDto[] Questions, bool LevelFilled);
 
 public record AnswerRequest(string? CardId, string? AnswerText, int? SelfScore);
 
@@ -42,6 +45,7 @@ public static class SessionEndpoints
             var minutes = request?.Minutes ?? 45;
             if (count is < 1 or > 30) return Results.BadRequest(new { error = "questionCount must be between 1 and 30." });
             if (minutes is < 5 or > 120) return Results.BadRequest(new { error = "minutes must be between 5 and 120." });
+            if (!CardEndpoints.TryParseLevel(request?.Level, out var level)) return CardEndpoints.InvalidLevel();
 
             var jd = string.IsNullOrWhiteSpace(request?.JobDescription) ? null : request!.JobDescription;
             IReadOnlyList<string> topicIds;
@@ -49,7 +53,7 @@ public static class SessionEndpoints
             else if (request?.TopicIds is { Length: > 0 } ids) topicIds = ids;
             else return Results.BadRequest(new { error = "Provide topicIds or jobDescription." });
 
-            var picked = SessionPlanner.Pick(catalog.Cards, topicIds, count, Random.Shared);
+            var (picked, levelFilled) = SessionPlanner.PickAtLevel(catalog.Cards, topicIds, count, level, Random.Shared);
             if (picked.Count == 0)
                 return Results.BadRequest(new { error = "No questions available for the selected topics." });
 
@@ -67,7 +71,7 @@ public static class SessionEndpoints
             await db.SaveChangesAsync(ct);
 
             return Results.Ok(new SessionCreatedDto(session.Id, session.StartedUtc, session.EndsUtc,
-                picked.Select(ToQuestion).ToArray()));
+                picked.Select(ToQuestion).ToArray(), levelFilled));
         });
 
         app.MapPost("/api/sessions/{id:guid}/answers", async (Guid id, AnswerRequest? request, ContentCatalog catalog,

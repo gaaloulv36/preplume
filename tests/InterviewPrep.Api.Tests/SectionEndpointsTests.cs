@@ -79,4 +79,19 @@ public class SectionEndpointsTests
         Assert.That(stats.GetProperty("dueToday").GetInt32(), Is.EqualTo(0));
         Assert.That(stats.GetProperty("masteryPercent").GetInt32(), Is.EqualTo(50));
     }
+
+    [Test]
+    public async Task Stats_IncludeLevelMix()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        var s = await client.GetFromJsonAsync<JsonElement>("/api/sections/dotnet");
+        var levels = s.GetProperty("stats").GetProperty("levels");
+        Assert.That(levels.GetProperty("junior").GetInt32(), Is.EqualTo(1));
+        Assert.That(levels.GetProperty("mid").GetInt32(), Is.EqualTo(1));
+        Assert.That(levels.GetProperty("senior").GetInt32(), Is.EqualTo(0));
+        Assert.That(levels.GetProperty("olympian").GetInt32(), Is.EqualTo(0));
+        var topic = s.GetProperty("topics").EnumerateArray().Single(t => t.GetProperty("id").GetString() == "csharp-language");
+        Assert.That(topic.GetProperty("stats").GetProperty("levels").GetProperty("mid").GetInt32(), Is.EqualTo(1));
+    }
 }

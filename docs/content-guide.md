@@ -32,9 +32,10 @@ Array of `{ id, name, section, profileWeight, synonyms[] }`.
 
 ## Cards — `content/cards/<topic-id>.json`
 
-One file per topic, each an array of `{ id, kind, question, answerMarkdown, difficulty, tags[] }`.
+One file per topic, each an array of `{ id, kind, question, shortAnswer, answerMarkdown, tags[], level }`.
 
-- `kind`: `Concept`, `Technical` or `Behavioral`. `difficulty`: `Easy`, `Medium` or `Hard`.
+- `kind`: `Concept`, `Technical` or `Behavioral`.
+- `level` (required) is the interview level: `junior` (fundamentals), `mid` (applied, "how would you use it"), `senior` (trade-offs, failure modes, scale) or `olympian` (deep internals and the trade-offs that separate staff/principal engineers). Keep olympian to 10–15% of all cards (a test checks it) and never use it for behavioral cards. Coding problems keep `difficulty` instead.
 - Card ids are unique across all files (convention: `<topic-prefix>-NN`).
 - Answers are markdown, ideally 80–250 words, with a short code snippet where it helps.
 - `cards/behavioral.json` is private and optional: it is listed in `.gitignore`, never committed or bundled, and the app and tests work with or without it. Create it locally for your own STAR stories.

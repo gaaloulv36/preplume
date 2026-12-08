@@ -9,7 +9,7 @@
       "genetic-algorithms",
       "metaheuristics"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "opt-02",
@@ -22,7 +22,7 @@
       "routing",
       "order-picking"
     ],
-    "difficulty": "Hard"
+    "level": "senior"
   },
   {
     "id": "opt-03",
@@ -35,7 +35,7 @@
       "simulated-annealing",
       "tabu-search"
     ],
-    "difficulty": "Hard"
+    "level": "senior"
   },
   {
     "id": "opt-04",
@@ -47,7 +47,7 @@
       "big-o",
       "data-structures"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "opt-05",
@@ -59,7 +59,7 @@
       "dynamic-programming",
       "knapsack"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "opt-06",
@@ -72,6 +72,6 @@
       "tuning",
       "trade-offs"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   }
 ]

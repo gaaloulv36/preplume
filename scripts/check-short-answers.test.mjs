@@ -38,7 +38,7 @@ function fixture(cardsByFile) {
 }
 
 const card = (id, shortAnswer) => {
-  const c = { id, kind: 'Concept', question: 'q', answerMarkdown: 'a', tags: ['x'], difficulty: 'Easy' };
+  const c = { id, kind: 'Concept', question: 'q', answerMarkdown: 'a', tags: ['x'], level: 'junior' };
   if (shortAnswer !== undefined) c.shortAnswer = shortAnswer;
   return c;
 };

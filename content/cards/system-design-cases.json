@@ -10,7 +10,7 @@
       "base62",
       "caching"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "sdc-02",
@@ -23,7 +23,7 @@
       "redis",
       "api-gateway"
     ],
-    "difficulty": "Medium"
+    "level": "senior"
   },
   {
     "id": "sdc-03",
@@ -37,7 +37,7 @@
       "quorum",
       "lsm-tree"
     ],
-    "difficulty": "Hard"
+    "level": "olympian"
   },
   {
     "id": "sdc-04",
@@ -49,7 +49,7 @@
       "unique-id",
       "snowflake"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "sdc-05",
@@ -62,7 +62,7 @@
       "bloom-filter",
       "queues"
     ],
-    "difficulty": "Hard"
+    "level": "olympian"
   },
   {
     "id": "sdc-06",
@@ -75,7 +75,7 @@
       "queues",
       "push"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "sdc-07",
@@ -88,7 +88,7 @@
       "fan-out",
       "caching"
     ],
-    "difficulty": "Hard"
+    "level": "olympian"
   },
   {
     "id": "sdc-08",
@@ -101,7 +101,7 @@
       "websockets",
       "presence"
     ],
-    "difficulty": "Hard"
+    "level": "olympian"
   },
   {
     "id": "sdc-09",
@@ -114,7 +114,7 @@
       "trie",
       "search"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "sdc-10",
@@ -128,7 +128,7 @@
       "transcoding",
       "blob-storage"
     ],
-    "difficulty": "Hard"
+    "level": "olympian"
   },
   {
     "id": "sdc-11",
@@ -141,7 +141,7 @@
       "blob-storage",
       "deduplication"
     ],
-    "difficulty": "Hard"
+    "level": "olympian"
   },
   {
     "id": "sdc-12",
@@ -154,7 +154,7 @@
       "redis",
       "consistent-hashing"
     ],
-    "difficulty": "Medium"
+    "level": "senior"
   },
   {
     "id": "sdc-13",
@@ -168,7 +168,7 @@
       "ledger",
       "outbox"
     ],
-    "difficulty": "Hard"
+    "level": "olympian"
   },
   {
     "id": "sdc-14",
@@ -182,6 +182,6 @@
       "matching",
       "real-time"
     ],
-    "difficulty": "Hard"
+    "level": "olympian"
   }
 ]

@@ -83,4 +83,21 @@ describe('SectionComponent', () => {
     expect(el.querySelector('app-empty-state')).toBeTruthy();
     expect(el.querySelector('app-empty-state a')!.getAttribute('href')).toBe('/questions');
   });
+
+  it('shows the level mix of the section', () => {
+    const withMix: SectionDto = {
+      ...dotnet,
+      stats: stats({ levels: { junior: 2, mid: 5, senior: 2, olympian: 1 } }),
+    };
+    const el = setup(() => of(withMix));
+    const mix = el.querySelector('.level-mix')!;
+    expect(mix.getAttribute('aria-label')).toBe('Level mix');
+    const items = [...mix.querySelectorAll('li')].map((li) => li.textContent?.replace(/\s+/g, ' ').trim());
+    expect(items).toEqual(['Junior 2', 'Mid-level 5', 'Senior 2', 'Olympian 1']);
+  });
+
+  it('hides levels with no cards from the mix', () => {
+    const el = setup(() => of({ ...dotnet, stats: stats({ levels: { junior: 0, mid: 3, senior: 0, olympian: 0 } }) }));
+    expect(el.querySelector('.level-mix')!.querySelectorAll('li').length).toBe(1);
+  });
 });

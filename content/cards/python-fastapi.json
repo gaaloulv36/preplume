@@ -10,7 +10,7 @@
       "asgi",
       "overview"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "py-02",
@@ -23,7 +23,7 @@
       "async",
       "threadpool"
     ],
-    "difficulty": "Hard"
+    "level": "mid"
   },
   {
     "id": "py-03",
@@ -35,7 +35,7 @@
       "fastapi",
       "dependency-injection"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "py-04",
@@ -47,7 +47,7 @@
       "pydantic",
       "validation"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "py-05",
@@ -60,7 +60,7 @@
       "csharp",
       "comparison"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "py-06",
@@ -73,6 +73,6 @@
       "deployment",
       "fastapi"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   }
 ]

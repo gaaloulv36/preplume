@@ -9,7 +9,7 @@
       "microservices",
       "modular-monolith"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "msg-02",
@@ -22,7 +22,7 @@
       "iot",
       "qos"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "msg-03",
@@ -34,7 +34,7 @@
       "outbox",
       "reliability"
     ],
-    "difficulty": "Hard"
+    "level": "senior"
   },
   {
     "id": "msg-04",
@@ -46,7 +46,7 @@
       "idempotency",
       "at-least-once"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "msg-05",
@@ -58,7 +58,7 @@
       "saga",
       "distributed-transactions"
     ],
-    "difficulty": "Hard"
+    "level": "olympian"
   },
   {
     "id": "msg-06",
@@ -71,6 +71,6 @@
       "polly",
       "http"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   }
 ]

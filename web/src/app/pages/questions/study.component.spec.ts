@@ -17,7 +17,7 @@ const card = (id: string, q: string): CardDto => ({
   shortAnswer: `short ${id}`,
   answerMarkdown: `**answer ${id}**`,
   tags: [],
-  difficulty: 'Medium',
+  level: 'mid',
   dueDate: null,
 });
 const stats = { cards: 1, reviewed: 0, mastered: 0, dueToday: 0, masteryPercent: 0 };
@@ -258,5 +258,62 @@ describe('StudyComponent', () => {
     (el.querySelectorAll('button.grade')[2] as HTMLElement).click();
     await settle(harness);
     expect(handle).toHaveBeenCalledWith(r);
+  });
+
+  describe('level filter', () => {
+    it('shows the card level as a badge', async () => {
+      const { el } = await setup({ getDueCards: () => of([card('c1', 'Q1')]) });
+      expect(el.querySelector('.meta app-level-badge')?.textContent?.trim()).toBe('Mid-level');
+    });
+
+    it('offers All, Junior, Mid-level, Senior and Olympian; All is active by default', async () => {
+      const { el } = await setup({ getDueCards: () => of([]) });
+      const chips = [...el.querySelectorAll('.levels button')];
+      expect(chips.map((b) => b.textContent?.trim())).toEqual(['All', 'Junior', 'Mid-level', 'Senior', 'Olympian']);
+      expect(chips[0].getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('choosing a level sets ?level= in the URL and filters the due queue', async () => {
+      const getDueCards = vi.fn(() => of([card('c1', 'Q1')]));
+      const { harness, el } = await setup({ getDueCards }, '/questions/study?section=sec&topic=a');
+      click(el, '.levels button[data-level="olympian"]');
+      await settle(harness);
+      expect(TestBed.inject(Router).url).toBe('/questions/study?section=sec&topic=a&level=olympian');
+      expect(getDueCards).toHaveBeenLastCalledWith({ sectionId: 'sec', topicId: 'a', level: 'olympian' });
+      expect(el.querySelector('.levels button[data-level="olympian"]')?.getAttribute('aria-pressed')).toBe('true');
+
+      click(el, '.levels button[data-level=""]');
+      await settle(harness);
+      expect(TestBed.inject(Router).url).toBe('/questions/study?section=sec&topic=a');
+      expect(getDueCards).toHaveBeenLastCalledWith({ sectionId: 'sec', topicId: 'a', level: undefined });
+    });
+
+    it('browse mode respects ?level= too', async () => {
+      const getCards = vi.fn(() => of([card('c9', 'Browse Q')]));
+      await setup({ getDueCards: () => of([]), getCards }, '/questions/study?mode=all&level=senior');
+      expect(getCards).toHaveBeenCalledWith({ sectionId: undefined, topicId: undefined, level: 'senior' });
+    });
+
+    it('ignores an unknown ?level=', async () => {
+      const getDueCards = vi.fn(() => of([]));
+      await setup({ getDueCards }, '/questions/study?level=god');
+      expect(getDueCards).toHaveBeenCalledWith({ sectionId: undefined, topicId: undefined, level: undefined });
+    });
+
+    it('shows a friendly empty state when nothing matches the level', async () => {
+      const { harness, el } = await setup({ getDueCards: () => of([]) }, '/questions/study?section=sec&topic=a&level=olympian');
+      expect(el.textContent).toContain('No Olympian cards due in this topic');
+      click(el, 'button.all-levels');
+      await settle(harness);
+      expect(TestBed.inject(Router).url).toBe('/questions/study?section=sec&topic=a');
+    });
+
+    it('the browse empty state names the level and the section', async () => {
+      const { el } = await setup(
+        { getDueCards: () => of([]), getCards: () => of([]) },
+        '/questions/study?section=sec&mode=all&level=junior',
+      );
+      expect(el.textContent).toContain('No Junior cards in this section');
+    });
   });
 });

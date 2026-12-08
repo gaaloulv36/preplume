@@ -6,6 +6,7 @@ import { join, dirname, basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PRIVATE_CARD_FILES = new Set(['behavioral.json']);
+const LEVELS = ['junior', 'mid', 'senior', 'olympian'];
 
 const readText = (p) => readFileSync(p, 'utf8');
 const readJson = (p) => JSON.parse(readText(p).replace(/^\uFEFF/, ''));
@@ -32,10 +33,12 @@ export function buildCatalog(root) {
     for (const f of files) {
       const topicId = basename(f, '.json');
       for (const c of readJson(join(cardsDir, f))) {
+        if (!LEVELS.includes(c.level))
+          throw new Error(`card '${c.id}' (${join(cardsDir, f)}): missing or unknown level '${c.level}'`);
         cards.push({
           id: c.id, topicId, kind: c.kind, question: c.question, shortAnswer: c.shortAnswer,
           answerMarkdown: c.answerMarkdown,
-          tags: c.tags ?? [], difficulty: c.difficulty, dueDate: null,
+          tags: c.tags ?? [], level: c.level, dueDate: null,
         });
       }
     }

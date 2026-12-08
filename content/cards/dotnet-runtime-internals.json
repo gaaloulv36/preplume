@@ -10,7 +10,7 @@
       "stack",
       "heap"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "rt-02",
@@ -22,7 +22,7 @@
       "gc",
       "generations"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "rt-03",
@@ -35,7 +35,7 @@
       "server-gc",
       "performance"
     ],
-    "difficulty": "Hard"
+    "level": "olympian"
   },
   {
     "id": "rt-04",
@@ -48,7 +48,7 @@
       "memory",
       "performance"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "rt-05",
@@ -60,7 +60,7 @@
       "boxing",
       "performance"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "rt-06",
@@ -73,7 +73,7 @@
       "finalizers",
       "resources"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "rt-07",
@@ -86,7 +86,7 @@
       "aot",
       "compilation"
     ],
-    "difficulty": "Hard"
+    "level": "olympian"
   },
   {
     "id": "rt-08",
@@ -99,6 +99,6 @@
       "allocations",
       "stackalloc"
     ],
-    "difficulty": "Medium"
+    "level": "senior"
   }
 ]

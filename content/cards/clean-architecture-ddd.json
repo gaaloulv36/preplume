@@ -9,7 +9,7 @@
       "clean-architecture",
       "layers"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "arch-02",
@@ -23,7 +23,7 @@
       "value-objects",
       "aggregates"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "arch-03",
@@ -36,7 +36,7 @@
       "bounded-context",
       "strategic-design"
     ],
-    "difficulty": "Hard"
+    "level": "senior"
   },
   {
     "id": "arch-04",
@@ -48,7 +48,7 @@
       "domain-events",
       "integration-events"
     ],
-    "difficulty": "Hard"
+    "level": "senior"
   },
   {
     "id": "arch-05",
@@ -60,7 +60,7 @@
       "cqrs",
       "mediator"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "arch-06",
@@ -73,6 +73,6 @@
       "unit-of-work",
       "ef-core"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   }
 ]

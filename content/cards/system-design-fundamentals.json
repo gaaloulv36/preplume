@@ -10,7 +10,7 @@
       "load-balancing",
       "caching"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "sdf-02",
@@ -22,7 +22,7 @@
       "estimation",
       "capacity-planning"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "sdf-03",
@@ -33,7 +33,7 @@
     "tags": [
       "interview-framework"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "sdf-04",
@@ -46,7 +46,7 @@
       "consistency",
       "distributed-systems"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "sdf-05",
@@ -59,7 +59,7 @@
       "redis",
       "performance"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "sdf-06",
@@ -71,7 +71,7 @@
       "consistent-hashing",
       "partitioning"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "sdf-07",
@@ -83,7 +83,7 @@
       "rate-limiting",
       "api-gateway"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "sdf-08",
@@ -96,7 +96,7 @@
       "replication",
       "databases"
     ],
-    "difficulty": "Hard"
+    "level": "olympian"
   },
   {
     "id": "sdf-09",
@@ -108,7 +108,7 @@
       "unique-id",
       "snowflake"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "sdf-10",
@@ -121,7 +121,7 @@
       "retries",
       "resilience"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "sdf-11",
@@ -134,6 +134,6 @@
       "async",
       "decoupling"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   }
 ]

@@ -11,7 +11,7 @@
       "mes",
       "aps"
     ],
-    "difficulty": "Easy"
+    "level": "junior"
   },
   {
     "id": "dom-02",
@@ -24,7 +24,7 @@
       "mrp",
       "scheduling"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "dom-03",
@@ -37,7 +37,7 @@
       "inventory",
       "warehouse"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "dom-04",
@@ -49,7 +49,7 @@
       "erp-integration",
       "synchronisation"
     ],
-    "difficulty": "Hard"
+    "level": "senior"
   },
   {
     "id": "dom-05",
@@ -63,7 +63,7 @@
       "simulation",
       "iot"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   },
   {
     "id": "dom-06",
@@ -75,6 +75,6 @@
       "picking",
       "warehouse-processes"
     ],
-    "difficulty": "Medium"
+    "level": "mid"
   }
 ]
