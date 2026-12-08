@@ -129,12 +129,38 @@ public class ContentTests
         Catalog.Value.Cards.Select(c => new TestCaseData(c).SetArgDisplayNames(c.Id));
 
     [TestCaseSource(nameof(AllCards))]
-    public void EveryCard_HasShortAnswer_10to80Words(QuestionCard card)
+    public void EveryCard_HasSpokenShortAnswer_10to80Words_AtMost3Sentences(QuestionCard card)
     {
         var text = card.ShortAnswer.Trim();
         var words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
         Assert.That(text.Length, Is.InRange(1, 400), "shortAnswer length");
         Assert.That(words, Is.InRange(10, 80), "shortAnswer word count");
+        Assert.That(CountSentences(text), Is.InRange(1, 3), "shortAnswer sentence count");
+    }
+
+    // Mirrors countSentences in scripts/check-short-answers.mjs: a sentence ends at . or ! followed by
+    // whitespace or the end; abbreviations (e.g., i.e., vs. ...) are ignored; decimals and versions never
+    // match because no whitespace follows the dot; ? ends a sentence only before a capital, digit or "[".
+    private static readonly System.Text.RegularExpressions.Regex Abbreviations =
+        new(@"\b(e\.g|i\.e|vs|etc|cf|approx)\.", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    private static readonly System.Text.RegularExpressions.Regex SentenceEnd =
+        new(@"[.!](?=\s|$)|\?(?=\s+[A-Z0-9\[]|\s*$)");
+
+    internal static int CountSentences(string text)
+    {
+        var masked = Abbreviations.Replace(text.Trim(), m => m.Value.Replace(".", ""));
+        return SentenceEnd.Split(masked).Count(p => !string.IsNullOrWhiteSpace(p));
+    }
+
+    [TestCase("One. Two. Three.", 3)]
+    [TestCase("Use it, e.g. for caching, i.e. reads. Then stop.", 2)]
+    [TestCase("Runs on .NET 4.7.2 and 3.5 versions. Done!", 2)]
+    [TestCase("What is string? means nullable. Is it? Yes.", 3)]
+    [TestCase("One. Two. Three. Four.", 4)]
+    public void CountSentences_MatchesCheckerRules(string text, int expected)
+    {
+        Assert.That(CountSentences(text), Is.EqualTo(expected));
     }
 
     [Test]
@@ -304,6 +330,16 @@ public class ContentTests
             load balancing, sharding and caching for large-scale systems.
             """;
 
+        var match = new JobMatcher(Catalog.Value.Topics).Match(ad);
+
+        Assert.That(match.Strengths.Select(s => s.TopicId), Does.Contain("system-design-fundamentals"));
+    }
+
+    [TestCase("Experience with system design is a plus.")]
+    [TestCase("You have built distributed systems before.")]
+    [TestCase("You care about scalability.")]
+    public void JobMatcher_SingleSystemDesignSynonym_FindsSystemDesign(string ad)
+    {
         var match = new JobMatcher(Catalog.Value.Topics).Match(ad);
 
         Assert.That(match.Strengths.Select(s => s.TopicId), Does.Contain("system-design-fundamentals"));
