@@ -19,7 +19,9 @@ describe('SayThisComponent', () => {
     expect(note).toBeTruthy();
     expect(note.querySelector('.label')!.textContent?.trim()).toBe('Say this');
     expect(note.querySelector('.text')!.textContent?.trim()).toBe('Await pauses the method without blocking the thread.');
-    expect(note.getAttribute('aria-label')).toBe('Say this');
+    const labelId = note.getAttribute('aria-labelledby')!;
+    expect(labelId).toBeTruthy();
+    expect(el.querySelector('#' + labelId)!.textContent?.trim()).toBe('Say this');
   });
 
   it('updates when the text changes', () => {

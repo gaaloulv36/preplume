@@ -1,14 +1,16 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { IconComponent } from './icon.component';
 
+let nextId = 0;
+
 /** Highlighted "Say this" box: the short, spoken version of a card's answer. Plain text, never HTML. */
 @Component({
   selector: 'app-say-this',
   imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="say" role="note" aria-label="Say this">
-      <p class="label"><app-icon name="mic" [size]="14" /> Say this</p>
+    <div class="say" role="note" [attr.aria-labelledby]="labelId">
+      <p class="label" [id]="labelId"><app-icon name="mic" [size]="14" /> Say this</p>
       <p class="text">{{ text() }}</p>
     </div>
   `,
@@ -27,4 +29,5 @@ import { IconComponent } from './icon.component';
 })
 export class SayThisComponent {
   readonly text = input.required<string>();
+  protected readonly labelId = `say-this-label-${++nextId}`;
 }
