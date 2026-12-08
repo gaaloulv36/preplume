@@ -4,6 +4,7 @@
   { "id": "api", "name": "APIs", "icon": "plug", "description": "Designing and building Web APIs with REST, OData, GraphQL and gRPC." },
   { "id": "database", "name": "Databases", "icon": "database", "description": "Relational and NoSQL data stores, EF Core, caching and query tuning." },
   { "id": "architecture", "name": "Design Patterns & Architecture", "icon": "layers", "description": "SOLID, design patterns, clean architecture, DDD, microservices and messaging systems." },
+  { "id": "system-design", "name": "System Design", "icon": "network", "description": "Designing scalable distributed systems: fundamentals, estimation and classic interview design problems." },
   { "id": "web", "name": "Web & Frontend", "icon": "globe", "description": "Building browser UIs with Angular, TypeScript, Blazor and React." },
   { "id": "ai", "name": "AI & LLM", "icon": "sparkles", "description": "Working with large language models, RAG and AI-powered features in production." },
   { "id": "cloud-devops", "name": "Cloud & DevOps", "icon": "cloud", "description": "Containers, CI/CD, observability, Kubernetes, infrastructure as code and the major clouds." },

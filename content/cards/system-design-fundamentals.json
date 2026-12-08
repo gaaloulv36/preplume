@@ -1,0 +1,139 @@
+[
+  {
+    "id": "sdf-01",
+    "kind": "Concept",
+    "question": "How would you scale a web application from a single server to millions of users?",
+    "shortAnswer": "I scale in steps, driven by the bottleneck I actually measure. First split the database from the app, make the web tier stateless behind a load balancer, then add read replicas, a cache and a CDN. After that come queues for slow work, sharding when one primary can't take the writes, and multiple regions for availability.",
+    "answerMarkdown": "Scale is reached in stages, each removing the bottleneck you have **measured**, not the one you imagine.\n\n1. **One box** — app and database together. Fine for a prototype.\n2. **Separate the database** so each tier can be sized and tuned on its own.\n3. **Stateless web tier behind a load balancer** — move sessions into Redis or a signed token, so any instance can serve any request. Now you scale horizontally and survive an instance dying. Health checks take bad nodes out of rotation.\n4. **Read replicas** — writes go to the primary, most reads to replicas. Accept replication lag or route read-your-own-writes to the primary.\n5. **Cache** (Redis, in-process) for hot, read-heavy data, and a **CDN** for static assets and cacheable responses close to users.\n6. **Message queues** for slow or spiky work (emails, reports, thumbnails): the request returns quickly, workers scale on queue depth.\n7. **Sharding** when a single primary can no longer absorb the writes or hold the data.\n8. **Multiple regions** for latency and disaster recovery, with geo-routing (Azure Front Door, Traffic Manager) and a clear story for data replication.\n\nCross-cutting: metrics, logs and traces from day one; autoscaling; and automation, because ten servers can't be managed by hand.\n\nOn Azure the same path is App Service or AKS behind Front Door/Application Gateway, Azure SQL with read replicas or Cosmos DB, Azure Cache for Redis, Azure CDN and Service Bus.\n\n**Interview tip:** Say which metric would trigger each step (CPU, p99 latency, replica lag, write IOPS). It shows you scale on evidence.",
+    "tags": [
+      "scalability",
+      "load-balancing",
+      "caching"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "sdf-02",
+    "kind": "Concept",
+    "question": "How do you do back-of-the-envelope estimates in a system design interview?",
+    "shortAnswer": "I turn daily volumes into per-second rates, using about 100,000 seconds per day, and multiply by two or three for peak. Then I estimate storage as records per day times size times retention, plus bandwidth and cache memory. I round hard and say my assumptions, because the goal is the order of magnitude that drives the design.",
+    "answerMarkdown": "Estimates decide the design: whether one database is enough, whether data fits in memory, how many servers you need. Precision doesn't matter; the **order of magnitude** does.\n\n**Method**\n- State assumptions: daily active users, actions per user, read/write ratio, object size, retention.\n- **QPS** = daily requests / 86,400. Round 86,400 to **~10^5**, so 1 billion requests/day is ~10,000 QPS. Peak is usually **2–3x** the average.\n- **Storage** = new records/day × size × retention (× replication factor, often 3).\n- **Bandwidth** = QPS × payload size.\n- **Cache** — the 80/20 rule: caching ~20% of daily reads often serves most traffic.\n\n**Powers of two:** 2^10 ≈ a thousand (KB), 2^20 a million (MB), 2^30 a billion (GB), 2^40 a trillion (TB).\n\n**Latencies to know (rough):**\n- L1 cache ~1 ns, main memory ~100 ns\n- Compress 1 KB ~ a few µs; SSD random read ~100 µs\n- Round trip in a data centre ~0.5 ms\n- Disk seek ~10 ms; cross-continent round trip ~100–150 ms\n\nLessons: memory beats disk, sequential beats random, avoid cross-region round trips in the hot path, compress before sending over the network.\n\n**Example:** 50M DAU, 10 reads and 1 write each per day. Writes: 50M / 10^5 = ~500/s; reads ~5,000/s, peak ~15,000/s. At 1 KB per write, that's 50 GB/day, ~18 TB/year before replication.\n\n**Interview tip:** Write the numbers down and round aggressively (86,400 ≈ 100,000). Interviewers care that you reason out loud, not about the third digit.",
+    "tags": [
+      "estimation",
+      "capacity-planning"
+    ],
+    "difficulty": "Easy"
+  },
+  {
+    "id": "sdf-03",
+    "kind": "Concept",
+    "question": "How do you structure a 45-minute system design interview?",
+    "shortAnswer": "I use four steps. I spend the first few minutes clarifying requirements and scale and agree on the scope, then I sketch a high-level design end to end and get buy-in. Most of the time goes into a deep dive on the hardest parts, and I finish by naming bottlenecks, failure modes and what I'd improve next.",
+    "answerMarkdown": "A repeatable structure keeps you from drawing boxes before you know the problem.\n\n**1. Clarify requirements and scope (~5–8 min)**\n- Functional: which features are in scope? Who are the users? Mobile, web, both?\n- Non-functional: scale (DAU, QPS), latency targets, availability, consistency needs, data retention.\n- Write the agreed list down; explicitly park what's out of scope.\n- A quick estimate of traffic and storage.\n\n**2. High-level design (~10–15 min)**\n- The main API endpoints and the core data model.\n- One box-and-arrow diagram end to end: clients, load balancer, services, data stores, cache, queues.\n- Walk through one or two main flows. Ask the interviewer if this direction makes sense before going deeper.\n\n**3. Deep dive (~15–20 min)**\n- Pick the 2–3 hardest or most interesting parts (often the interviewer steers): the data partitioning, a hot path, the consistency problem.\n- Discuss alternatives and **trade-offs**, with numbers.\n\n**4. Wrap up (~3–5 min)**\n- Bottlenecks and single points of failure; how it fails and recovers.\n- Monitoring and alerting, operations, rollout.\n- What you'd do with more time or at 10x scale.\n\n**Habits that score**\n- Think out loud and treat it as a collaboration, not a monologue.\n- Prefer a simple design that works over an over-engineered one.\n- Justify every component: why a queue, why this database.\n\n**Interview tip:** Don't jump straight to \"Kafka and Kubernetes\". The clarifying questions are part of the evaluation.",
+    "tags": [
+      "interview-framework"
+    ],
+    "difficulty": "Easy"
+  },
+  {
+    "id": "sdf-04",
+    "kind": "Concept",
+    "question": "Explain the CAP theorem and the main consistency models.",
+    "shortAnswer": "CAP says that when a network partition happens, a distributed store must choose between consistency and availability, since partitions can't be avoided. PACELC adds that even without partitions you trade latency for consistency. In practice I pick per use case: strong consistency for balances and inventory, eventual or session consistency for feeds and profiles.",
+    "answerMarkdown": "**CAP theorem:** with data replicated across nodes, when a **network partition** occurs you must choose:\n- **CP** — refuse or block some requests so no one reads stale or conflicting data (e.g. ZooKeeper, etcd, a single-primary SQL database).\n- **AP** — keep answering on both sides and reconcile later (e.g. Cassandra, DynamoDB in its default mode).\n\nPartitions are not optional in real networks, so \"CA\" isn't a real choice for a distributed system. CAP's \"consistency\" means **linearizability**, which is stricter than the C in ACID.\n\n**PACELC** completes the picture: if Partition, choose A or C; **Else**, choose **Latency** or **Consistency**. Synchronous replication costs latency on every write, even on a good day.\n\n**Consistency models (strongest to weakest):**\n- **Linearizable / strong** — every read sees the latest committed write.\n- **Sequential / consistent prefix** — everyone sees writes in the same order, possibly late.\n- **Causal** — causally related writes are seen in order (a reply never appears before its question).\n- **Session guarantees** — read-your-own-writes, monotonic reads, for one client.\n- **Eventual** — replicas converge if writes stop.\n\n**Quorums:** with N replicas, write to W and read from R; if **W + R > N**, a read overlaps the latest write (e.g. N=3, W=2, R=2).\n\nAzure Cosmos DB exposes five levels: strong, bounded staleness, session (the default), consistent prefix and eventual.\n\n**Interview tip:** Choose consistency per feature, not per system: payments need strong, a like counter can be eventual.",
+    "tags": [
+      "cap",
+      "consistency",
+      "distributed-systems"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "sdf-05",
+    "kind": "Concept",
+    "question": "What caching strategies do you know, and what are the pitfalls?",
+    "shortAnswer": "The default is cache-aside: read the cache, on a miss load from the database and populate it with a TTL, and on writes update the database and delete the key. Write-through and write-behind trade write latency for freshness or durability. The pitfalls are stale data, stampedes on hot keys, cache penetration by missing keys, and treating the cache as the source of truth.",
+    "answerMarkdown": "**Where:** browser/CDN, in-process memory (`IMemoryCache`), distributed cache (Redis), database buffer pool.\n\n**Strategies**\n- **Cache-aside (lazy loading)** — app reads the cache; on miss, reads the DB and stores the value with a TTL. On writes, update the DB, then **delete** the key (deleting is safer than updating under concurrent writes). Most common.\n- **Read-through** — the cache library loads from the DB on a miss.\n- **Write-through** — write to cache and DB synchronously; fresh, but slower writes.\n- **Write-behind (write-back)** — write to cache, flush to DB asynchronously; fast, but data can be lost if the cache node dies.\n- **Refresh-ahead** — refresh popular keys before they expire.\n\n**Eviction:** LRU (most common), LFU, TTL-based. Size the cache for the working set.\n\n**Pitfalls**\n- **Stale data / inconsistency** — short TTLs, delete on write, or change-event-based invalidation.\n- **Cache stampede (thundering herd)** — a hot key expires and thousands of requests hit the DB at once. Fixes: a lock or single-flight per key, early probabilistic refresh, jittered TTLs. .NET 9's `HybridCache` collapses concurrent misses for the same key.\n- **Cache penetration** — requests for keys that don't exist always miss. Cache negative results briefly or use a Bloom filter.\n- **Hot keys** — one key overloads one Redis shard: replicate it or keep a local L1 copy.\n- **Avalanche** — many keys expiring together: add jitter.\n- Never treat the cache as the source of truth unless you designed for it.\n\n**Interview tip:** Say what you cache, the TTL, and how it's invalidated. \"Add Redis\" alone is not an answer.",
+    "tags": [
+      "caching",
+      "redis",
+      "performance"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "sdf-06",
+    "kind": "Concept",
+    "question": "What is consistent hashing and why is it used?",
+    "shortAnswer": "Plain modulo hashing remaps almost every key when the number of servers changes. Consistent hashing places servers and keys on a ring, and each key belongs to the next server clockwise, so adding or removing a node moves only about one N-th of the keys. Virtual nodes spread each server over many ring points to balance load and let bigger machines take more.",
+    "answerMarkdown": "**Problem:** with `server = hash(key) % N`, changing N (a node added or lost) remaps nearly **all** keys — a cache cluster would suddenly miss everything, a storage cluster would move all data.\n\n**Consistent hashing:**\n- Hash both servers and keys onto the same circular space (e.g. 0 to 2^32 − 1).\n- A key is owned by the **first server clockwise** from its position.\n- Adding a server only takes keys from its clockwise neighbour; removing one hands its keys to the next. On average only **K/N** keys move.\n\n**Virtual nodes:** with few servers, ring positions are uneven and one server can own a huge arc. Each physical server is therefore placed at many points (100–200 virtual nodes):\n- Load evens out statistically.\n- A failed server's load spreads over many others, not one neighbour.\n- A bigger machine gets more virtual nodes (weighting).\n\n**Replication:** store a key on the next N distinct physical servers clockwise.\n\n**Used by:** Cassandra and Dynamo-style stores, memcached client libraries, load balancers that need session affinity, CDNs.\n\n**Alternatives:**\n- **Rendezvous (highest random weight) hashing** — each key picks the server with the highest hash(key, server); simple, no ring.\n- **Fixed hash slots** — Redis Cluster maps keys to 16,384 slots and assigns slots to nodes; rebalancing moves whole slots.\n\n**Interview tip:** Mention virtual nodes and hot keys unprompted. Consistent hashing balances key counts, not traffic, so a single viral key still needs its own fix.",
+    "tags": [
+      "consistent-hashing",
+      "partitioning"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "sdf-07",
+    "kind": "Concept",
+    "question": "Compare the common rate-limiting algorithms.",
+    "shortAnswer": "Token bucket refills tokens at a fixed rate and allows bursts up to the bucket size, which is why it's the usual default. Leaky bucket smooths output to a constant rate, fixed window is simple but lets double bursts through at the window edges, and sliding window log or counter fixes that edge problem. For distributed limits I keep counters in Redis with atomic Lua scripts.",
+    "answerMarkdown": "**Token bucket** — a bucket holds up to *capacity* tokens, refilled at *rate* per second; each request takes one or is rejected.\n- Allows short **bursts** while bounding the average rate. Two numbers to tune. Used by many API gateways.\n\n**Leaky bucket** — requests enter a FIFO queue drained at a constant rate; full queue means reject.\n- Smooth, steady output; good for protecting a fragile downstream. Bursts wait instead of passing.\n\n**Fixed window counter** — count requests per key per window (e.g. per minute).\n- Cheap, but at a window boundary a client can send 2x the limit within a few seconds.\n\n**Sliding window log** — store a timestamp per request, drop those older than the window, count the rest.\n- Exact, but memory grows with traffic.\n\n**Sliding window counter** — weighted blend of the current and previous fixed windows (e.g. 70% through the minute: current + 30% of previous).\n- Close to exact, with constant memory. A good production compromise.\n\n**Distributed concerns**\n- Shared counters in **Redis**, updated atomically (`INCR` with expiry, or a Lua script for token bucket) to avoid read-then-write races.\n- Latency: keep the limiter near the gateway; consider local buckets with periodic sync for very high QPS.\n- Fail open or closed when Redis is down? Usually open for availability, closed for abuse-sensitive endpoints.\n\n**Client contract:** HTTP **429 Too Many Requests**, `Retry-After`, and remaining-quota headers.\n\nIn .NET, `Microsoft.AspNetCore.RateLimiting` ships fixed window, sliding window, token bucket and concurrency limiters; Azure API Management has `rate-limit-by-key` policies.\n\n**Interview tip:** Name the key you limit on (user, API key, IP) and the response the client sees.",
+    "tags": [
+      "rate-limiting",
+      "api-gateway"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "sdf-08",
+    "kind": "Concept",
+    "question": "Explain database replication and sharding, and the trade-offs of each.",
+    "shortAnswer": "Replication copies the same data to several nodes for availability and read scaling, and synchronous versus asynchronous trades durability for latency. Sharding splits data across nodes by a key so writes and storage scale. The shard key is the big decision: it must spread load evenly and keep most queries on one shard, because cross-shard joins and transactions are expensive.",
+    "answerMarkdown": "**Replication — same data, many nodes**\n- **Single-leader**: writes go to the leader, which streams changes to followers; reads can go to followers.\n  - **Synchronous**: no data loss on failover, slower writes. **Asynchronous**: fast, but recent writes can be lost and followers lag (stale reads).\n  - Failover: detect leader death, promote a follower, fence the old leader to avoid split brain.\n- **Multi-leader**: writes in several regions; needs conflict resolution (last-write-wins, merge logic).\n- **Leaderless** (Dynamo-style): write to W of N replicas, read from R, with read repair and anti-entropy.\n\n**Sharding (partitioning) — different data, many nodes**\n- **Range-based** (by date, by name): efficient range scans, but hot spots (all new writes hit the last shard).\n- **Hash-based**: even spread, but range queries hit every shard.\n- **Directory/lookup-based**: a mapping service says where each tenant lives; flexible, but one more component.\n\n**Choosing the shard key**\n- High cardinality, even distribution, and matching the main access pattern (e.g. `tenantId` or `userId`).\n- Problems: **hot keys** (a celebrity, a large tenant), **cross-shard queries** (scatter-gather), **cross-shard transactions** (avoid, or use sagas), and **resharding** (consistent hashing or many small logical shards mapped to fewer physical ones make it easier).\n\nThey combine: each shard is itself replicated.\n\nAzure examples: Azure SQL geo-replication and read scale-out; the Elastic Database tools for sharding; Cosmos DB partitions automatically by partition key.\n\n**Interview tip:** Shard as late as possible; replicas, caching and vertical scaling are cheaper. When you do shard, defend the key choice.",
+    "tags": [
+      "sharding",
+      "replication",
+      "databases"
+    ],
+    "difficulty": "Hard"
+  },
+  {
+    "id": "sdf-09",
+    "kind": "Technical",
+    "question": "How do you generate unique IDs in a distributed system?",
+    "shortAnswer": "Auto-increment needs one central database, and UUIDs are random and index-unfriendly. For sortable 64-bit IDs I'd use a Snowflake-style layout: 41 bits of milliseconds since a custom epoch, 10 bits of machine id and a 12-bit per-millisecond sequence, so each node makes IDs locally. The catches are clock skew and assigning machine ids safely.",
+    "answerMarkdown": "**Options**\n- **Database auto-increment** — simple, ordered, but a single point of failure and a write bottleneck. Variants: several databases with different offsets (step N), or a **ticket server**.\n- **UUID v4** — 128-bit random, generated anywhere, no coordination. Downsides: large, not sortable, random inserts fragment B-tree indexes.\n- **UUID v7 / ULID** — time-ordered 128-bit IDs: no coordination and index-friendly. .NET 9 has `Guid.CreateVersion7()`.\n- **Range allocation** — each node leases a block (e.g. 1,000 IDs) from a central counter.\n- **Snowflake-style 64-bit IDs** — fits in a `long`, roughly time-sortable, generated locally.\n\n**Snowflake layout (64 bits)**\n- 1 bit sign (always 0)\n- **41 bits** timestamp in ms since a custom epoch → about 69 years\n- **10 bits** machine id (often 5 datacentre + 5 worker) → 1,024 generators\n- **12 bits** sequence per millisecond → 4,096 IDs/ms per generator\n\n**Pitfalls**\n- **Clock going backwards** (NTP adjustment): refuse to issue IDs or wait until the clock catches up; never reuse a timestamp.\n- **Machine id assignment**: from config, or leased from ZooKeeper/etcd, so two nodes never share one.\n- IDs are only **roughly** ordered across machines.\n- Sequential IDs leak business volume; don't expose them where that matters.\n\n**Interview tip:** Ask whether IDs must be sortable, numeric, or unguessable; that decides between UUID v7 and Snowflake.",
+    "tags": [
+      "unique-id",
+      "snowflake"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "sdf-10",
+    "kind": "Technical",
+    "question": "How do you make operations safe to retry in a distributed system?",
+    "shortAnswer": "Networks fail ambiguously, so clients retry and every write must tolerate duplicates. I make writes idempotent with a client-generated idempotency key stored alongside the result, and consumers deduplicate by message id. Retries use exponential backoff with jitter and a cap, only on transient errors, with timeouts and a circuit breaker so they don't turn into a retry storm.",
+    "answerMarkdown": "**Why:** a timeout doesn't tell you whether the server did the work. Messaging is at-least-once. So duplicates **will** happen; the system must make them harmless.\n\n**Idempotency**\n- Naturally idempotent operations: `PUT` a full resource, `DELETE`, \"set status = shipped\".\n- For non-idempotent ones (`POST /payments`), the client sends an **`Idempotency-Key`** (a UUID). The server stores key → request hash + response in the same transaction as the effect. A repeat returns the stored response; same key with a different body returns an error.\n- Consumers keep a **processed-messages table** (inbox) keyed by message id, or use upserts and version checks.\n- Conditional writes: optimistic concurrency (`rowversion`, ETag / `If-Match`).\n\n**Retries done right**\n- Retry only **transient** failures (timeouts, 503, 429, deadlocks), never validation errors.\n- **Exponential backoff with jitter** (e.g. 100 ms, 200, 400… plus randomness) so clients don't retry in sync.\n- Cap attempts and total time; respect `Retry-After`.\n- **Timeouts** on every call, shorter than the caller's own.\n- **Circuit breaker** to stop hammering a failing dependency; **retry budgets** to avoid storms.\n- Retry at one layer only, otherwise attempts multiply (3 × 3 × 3 = 27).\n\n**Exactly-once** delivery isn't practical across systems; aim for **at-least-once delivery + idempotent processing = exactly-once effect**. The transactional outbox keeps DB changes and published messages together.\n\nIn .NET: `Microsoft.Extensions.Http.Resilience` (built on Polly) adds retry with jitter, timeouts and circuit breakers to `HttpClient`.\n\n**Interview tip:** Payment and order flows are where this gets probed; mention the idempotency key first.",
+    "tags": [
+      "idempotency",
+      "retries",
+      "resilience"
+    ],
+    "difficulty": "Medium"
+  },
+  {
+    "id": "sdf-11",
+    "kind": "Concept",
+    "question": "When and why would you put a message queue between services?",
+    "shortAnswer": "A queue decouples producer and consumer in time, so slow or spiky work happens asynchronously, absorbs bursts, and survives a consumer being down. Workers scale on queue depth and failed messages go to a dead-letter queue. The costs are eventual consistency, duplicate delivery so consumers must be idempotent, ordering only within a partition or session, and more moving parts to monitor.",
+    "answerMarkdown": "**What a queue buys you**\n- **Asynchrony** — the request returns quickly; slow work (emails, video encoding, reports) happens later.\n- **Load levelling** — a burst fills the queue instead of overwhelming the consumer; workers drain it at their own pace.\n- **Decoupling and resilience** — the producer keeps working if the consumer is down; messages wait.\n- **Scaling** — add consumers (competing consumers) based on queue depth or lag.\n- **Fan-out** — with pub/sub topics, one event reaches several independent subscribers.\n\n**Queue vs log**\n- **Queue** (RabbitMQ, Azure Service Bus, SQS): messages are removed when acknowledged; per-message retries, dead-lettering, scheduled delivery.\n- **Log** (Kafka, Azure Event Hubs): an append-only, partitioned log that consumers read by offset; replay and very high throughput, ordered per partition.\n\n**Costs and design points**\n- **At-least-once** delivery → idempotent consumers.\n- **Ordering** only within a partition or session (Service Bus sessions, Kafka partition key).\n- **Poison messages** → retry with backoff, then **dead-letter queue** with alerting.\n- **Back-pressure** — if the queue keeps growing, scale consumers, shed load, or slow producers.\n- Eventual consistency for the user (\"your report is being prepared\").\n- Monitor queue depth, age of oldest message and DLQ count.\n\n**When not to:** a simple request that needs an immediate answer and is fast anyway; adding a queue there only adds latency and failure modes.\n\n**Interview tip:** Every time you draw a queue, say what happens on a duplicate, on a poison message, and when the queue backs up.",
+    "tags": [
+      "message-queue",
+      "async",
+      "decoupling"
+    ],
+    "difficulty": "Easy"
+  }
+]

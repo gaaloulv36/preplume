@@ -78,6 +78,7 @@ public class ContentTests
         ["database"] = ["sql-databases", "ef-core", "redis", "nosql-cosmos"],
         ["architecture"] = ["solid-design-patterns", "clean-architecture-ddd", "plugin-event-architecture",
             "microservices-messaging", "kafka", "rabbitmq"],
+        ["system-design"] = ["system-design-fundamentals", "system-design-cases"],
         ["web"] = ["angular-typescript", "blazor", "react"],
         ["ai"] = ["ai-llm-engineering"],
         ["cloud-devops"] = ["docker-cicd", "observability", "azure-cloud", "aws", "kubernetes", "terraform"],
@@ -248,6 +249,64 @@ public class ContentTests
             }));
             Assert.That(gaps, Is.SupersetOf(new[] { "kubernetes", "rabbitmq" }));
         });
+    }
+
+    [Test]
+    public void SystemDesignCases_AtLeast11()
+    {
+        Assert.That(Catalog.Value.Cards.Count(c => c.TopicId == "system-design-cases"), Is.GreaterThanOrEqualTo(11));
+    }
+
+    [Test]
+    public void SystemDesignFundamentals_AtLeast8()
+    {
+        Assert.That(Catalog.Value.Cards.Count(c => c.TopicId == "system-design-fundamentals"), Is.GreaterThanOrEqualTo(8));
+    }
+
+    private static readonly string[] CaseOutline =
+    [
+        "### Requirements", "### Estimates", "### API & data model", "### High-level design", "### Deep dive", "### Wrap-up",
+    ];
+
+    public static IEnumerable<TestCaseData> CaseCards() =>
+        Catalog.Value.Cards.Where(c => c.TopicId == "system-design-cases")
+            .Select(c => new TestCaseData(c).SetArgDisplayNames(c.Id));
+
+    [TestCaseSource(nameof(CaseCards))]
+    public void CaseCards_FollowOutline(QuestionCard card)
+    {
+        Assert.That(card.Id, Does.Match(@"^sdc-\d{2}$"), "case card id");
+        var lines = card.AnswerMarkdown.Split('\n').Select(l => l.Trim()).ToList();
+        var last = -1;
+        foreach (var heading in CaseOutline)
+        {
+            var index = lines.FindIndex(l => string.Equals(l, heading, StringComparison.OrdinalIgnoreCase));
+            Assert.That(index, Is.GreaterThan(last), $"heading '{heading}' missing or out of order");
+            last = index;
+        }
+        var words = card.AnswerMarkdown.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
+        Assert.That(words, Is.InRange(250, 500), "case answer word count");
+    }
+
+    [Test]
+    public void SystemDesignCases_ExistAtLeastOnce_InCatalog()
+    {
+        // Guards against CaseCards_FollowOutline passing vacuously on an empty source.
+        Assert.That(CaseCards().Count(), Is.GreaterThanOrEqualTo(11));
+    }
+
+    [Test]
+    public void JobMatcher_SystemDesignAd_FindsSystemDesign()
+    {
+        const string ad = """
+            Senior Backend Engineer
+            You will own the system design of high-traffic services: scalability, high availability,
+            load balancing, sharding and caching for large-scale systems.
+            """;
+
+        var match = new JobMatcher(Catalog.Value.Topics).Match(ad);
+
+        Assert.That(match.Strengths.Select(s => s.TopicId), Does.Contain("system-design-fundamentals"));
     }
 
     [Test]

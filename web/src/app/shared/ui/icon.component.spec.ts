@@ -31,6 +31,10 @@ describe('IconComponent', () => {
     expect(render('toString').getAttribute('data-icon')).toBe('circle-question-mark');
   });
 
+  it('covers the system design section icon (network)', () => {
+    expect(render('network').getAttribute('data-icon')).toBe('network');
+  });
+
   it('covers every rank icon of content/ranks.json', () => {
     for (const name of ['user', 'shield', 'swords', 'feather', 'hammer', 'sun', 'crosshair', 'waves', 'brain', 'zap', 'trophy']) {
       expect(render(name).getAttribute('data-icon')).toBe(name);
