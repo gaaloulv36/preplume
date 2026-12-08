@@ -10,6 +10,7 @@ import { BadgeComponent } from '../../shared/ui/badge.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
+import { SayThisComponent } from '../../shared/ui/say-this.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
 type Mode = 'due' | 'all';
@@ -21,7 +22,7 @@ const GRADES: ReviewGrade[] = ['Again', 'Hard', 'Good', 'Easy'];
  */
 @Component({
   selector: 'app-study',
-  imports: [RouterLink, MarkdownPipe, PageHeaderComponent, EmptyStateComponent, SkeletonComponent, BadgeComponent, IconComponent],
+  imports: [RouterLink, MarkdownPipe, PageHeaderComponent, EmptyStateComponent, SkeletonComponent, BadgeComponent, IconComponent, SayThisComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './study.component.html',
   styleUrl: './study.component.scss',

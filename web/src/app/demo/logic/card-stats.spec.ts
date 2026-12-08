@@ -3,7 +3,7 @@ import { computeStats, localToday } from './card-stats';
 import { Sm2State } from './sm2';
 
 const card = (id: string): CardDto => ({
-  id, topicId: 't', kind: 'Concept', question: id, answerMarkdown: 'a', tags: [], difficulty: 'Easy', dueDate: null,
+  id, topicId: 't', kind: 'Concept', question: id, shortAnswer: 's', answerMarkdown: 'a', tags: [], difficulty: 'Easy', dueDate: null,
 });
 const st = (cardId: string, intervalDays: number, dueDate: string): Sm2State => ({
   cardId, easeFactor: 2.5, repetitions: 1, intervalDays, dueDate,

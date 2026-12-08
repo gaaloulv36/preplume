@@ -15,6 +15,7 @@ public record QuestionCard(
     string TopicId,
     CardKind Kind,
     string Question,
+    string ShortAnswer,
     string AnswerMarkdown,
     string[] Tags,
     Difficulty Difficulty);

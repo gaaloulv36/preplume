@@ -124,6 +124,18 @@ public class ContentTests
         Assert.That(Catalog.Value.Cards, Has.Count.GreaterThanOrEqualTo(130));
     }
 
+    public static IEnumerable<TestCaseData> AllCards() =>
+        Catalog.Value.Cards.Select(c => new TestCaseData(c).SetArgDisplayNames(c.Id));
+
+    [TestCaseSource(nameof(AllCards))]
+    public void EveryCard_HasShortAnswer_10to80Words(QuestionCard card)
+    {
+        var text = card.ShortAnswer.Trim();
+        var words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
+        Assert.That(text.Length, Is.InRange(1, 400), "shortAnswer length");
+        Assert.That(words, Is.InRange(10, 80), "shortAnswer word count");
+    }
+
     [Test]
     public void Behavioral_AtLeast15()
     {

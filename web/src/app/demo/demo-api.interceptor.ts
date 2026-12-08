@@ -290,6 +290,7 @@ class DemoApi {
       topicId: c.topicId,
       kind: c.kind,
       question: c.question,
+      shortAnswer: c.shortAnswer,
       answerMarkdown: c.answerMarkdown,
       tags: c.tags,
       difficulty: c.difficulty as Difficulty,
@@ -665,7 +666,7 @@ class DemoApi {
     if (xpRules.answerQualifies(b['answerText'])) items.push({ ...xpRules.answer(session.id, card.id), sourceId: card.id });
     if (xpRules.sessionQualifies(session.questionCardIds.length, session.answers.length))
       items.push({ ...xpRules.sessionDone(session.id), sourceId: session.id });
-    return ok({ answerMarkdown: card.answerMarkdown, reward: this.award(items) });
+    return ok({ shortAnswer: card.shortAnswer, answerMarkdown: card.answerMarkdown, reward: this.award(items) });
   }
 
   private average(s: StoredSession): number | null {

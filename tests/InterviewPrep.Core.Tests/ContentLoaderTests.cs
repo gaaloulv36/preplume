@@ -60,7 +60,7 @@ public class ContentLoaderTests
     public void Load_DuplicateCardId_Throws()
     {
         File.WriteAllText(Path.Combine(_temp, "cards", "kubernetes.json"),
-            """[ { "id": "cs-async-await", "kind": "Concept", "question": "q", "answerMarkdown": "a", "tags": [], "difficulty": "Easy" } ]""");
+            """[ { "id": "cs-async-await", "kind": "Concept", "question": "q", "shortAnswer": "s", "answerMarkdown": "a", "tags": [], "difficulty": "Easy" } ]""");
 
         var ex = Assert.Throws<ContentValidationException>(() => ContentLoader.Load(_temp))!;
 
@@ -204,6 +204,64 @@ public class ContentLoaderTests
         Assert.That(ex.Reason, Does.Contain("difficulty"));
     }
 
+    [Test]
+    public void Load_CardMissingShortAnswer_Throws()
+    {
+        File.WriteAllText(Path.Combine(_temp, "cards", "kubernetes.json"),
+            """[ { "id": "k8s-01", "kind": "Concept", "question": "q", "answerMarkdown": "a", "tags": [], "difficulty": "Easy" } ]""");
+
+        var ex = Assert.Throws<ContentValidationException>(() => ContentLoader.Load(_temp))!;
+
+        Assert.That(ex.FilePath, Does.EndWith("kubernetes.json"));
+        Assert.That(ex.Reason, Does.Contain("shortAnswer"));
+    }
+
+    [TestCase("\"   \"")]
+    [TestCase("null")]
+    public void Load_CardBlankShortAnswer_Throws(string value)
+    {
+        File.WriteAllText(Path.Combine(_temp, "cards", "kubernetes.json"),
+            $$"""[ { "id": "k8s-01", "kind": "Concept", "question": "q", "shortAnswer": {{value}}, "answerMarkdown": "a", "tags": [], "difficulty": "Easy" } ]""");
+
+        var ex = Assert.Throws<ContentValidationException>(() => ContentLoader.Load(_temp))!;
+
+        Assert.That(ex.FilePath, Does.EndWith("kubernetes.json"));
+        Assert.That(ex.Reason, Does.Contain("shortAnswer"));
+    }
+
+    [Test]
+    public void Load_CardShortAnswerTooLong_Throws()
+    {
+        var tooLong = new string('x', 401);
+        File.WriteAllText(Path.Combine(_temp, "cards", "kubernetes.json"),
+            $$"""[ { "id": "k8s-01", "kind": "Concept", "question": "q", "shortAnswer": "{{tooLong}}", "answerMarkdown": "a", "tags": [], "difficulty": "Easy" } ]""");
+
+        var ex = Assert.Throws<ContentValidationException>(() => ContentLoader.Load(_temp))!;
+
+        Assert.That(ex.FilePath, Does.EndWith("kubernetes.json"));
+        Assert.That(ex.Reason, Does.Contain("shortAnswer"));
+    }
+
+    [Test]
+    public void Load_CardShortAnswerAtLimitAfterTrim_IsAllowedAndTrimmed()
+    {
+        var atLimit = new string('x', 400);
+        File.WriteAllText(Path.Combine(_temp, "cards", "kubernetes.json"),
+            $$"""[ { "id": "k8s-01", "kind": "Concept", "question": "q", "shortAnswer": "  {{atLimit}}  ", "answerMarkdown": "a", "tags": [], "difficulty": "Easy" } ]""");
+
+        var catalog = ContentLoader.Load(_temp);
+
+        Assert.That(catalog.FindCard("k8s-01")!.ShortAnswer, Is.EqualTo(atLimit));
+    }
+
+    [Test]
+    public void Load_ValidFixture_ExposesShortAnswer()
+    {
+        var catalog = ContentLoader.Load(Fixture);
+
+        Assert.That(catalog.FindCard("cs-async-await")!.ShortAnswer, Does.StartWith("Await pauses"));
+    }
+
     [TestCase("kind")]
     [TestCase("difficulty")]
     public void Load_CardMissingRequiredEnum_Throws(string field)
@@ -211,7 +269,7 @@ public class ContentLoaderTests
         var kind = field == "kind" ? "" : "\"kind\": \"Concept\",";
         var difficulty = field == "difficulty" ? "" : ", \"difficulty\": \"Easy\"";
         File.WriteAllText(Path.Combine(_temp, "cards", "kubernetes.json"),
-            $$"""[ { "id": "k8s-01", {{kind}} "question": "q", "answerMarkdown": "a", "tags": [] {{difficulty}} } ]""");
+            $$"""[ { "id": "k8s-01", {{kind}} "question": "q", "shortAnswer": "s", "answerMarkdown": "a", "tags": [] {{difficulty}} } ]""");
 
         var ex = Assert.Throws<ContentValidationException>(() => ContentLoader.Load(_temp))!;
 

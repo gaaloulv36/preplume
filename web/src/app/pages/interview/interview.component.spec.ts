@@ -48,7 +48,7 @@ describe('InterviewComponent', () => {
   afterEach(() => vi.useRealTimers());
 
   it('interview reveals model answer after submit', async () => {
-    const answer = vi.fn(() => of({ answerMarkdown: '**model c1**' }));
+    const answer = vi.fn(() => of({ shortAnswer: 'short c1', answerMarkdown: '**model c1**' }));
     const f = setup({ getSession: () => of(session()), answer });
     await settle(f);
     expect(q(f, '.question').textContent).toContain('Q1?');
@@ -64,6 +64,13 @@ describe('InterviewComponent', () => {
     await settle(f);
     expect(answer).toHaveBeenCalledWith('s1', 'c1', 'my answer', 3);
     expect(q(f, '.model-answer strong').textContent).toBe('model c1');
+    const say = q(f, '.model-answer app-say-this');
+    expect(say.textContent).toContain('Say this');
+    expect(say.textContent).toContain('short c1');
+    const label = q(f, '.model-answer .full-label');
+    expect(label.textContent?.trim()).toBe('Full answer');
+    expect(say.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(label.compareDocumentPosition(q(f, '.model-answer .prose')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     q(f, 'button.next').click();
     await settle(f);
     expect(q(f, '.question').textContent).toContain('Q2?');
@@ -78,6 +85,7 @@ describe('InterviewComponent', () => {
     q(f, 'button.submit').click();
     await settle(f);
     expect(q(f, '.model-answer').textContent).toContain('No model answer');
+    expect(q(f, '.model-answer app-say-this')).toBeNull();
     q(f, 'button.next').click();
     await settle(f);
     expect(q(f, '.question').textContent).toContain('Q2?');

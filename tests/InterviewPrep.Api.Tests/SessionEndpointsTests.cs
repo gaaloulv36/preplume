@@ -67,6 +67,7 @@ public class SessionEndpointsTests
         Assert.That(res.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var body = await res.Content.ReadFromJsonAsync<JsonElement>();
         Assert.That(body.GetProperty("answerMarkdown").GetString(), Is.Not.Empty);
+        Assert.That(body.GetProperty("shortAnswer").GetString(), Is.Not.Empty);
 
         var again = await client.PostAsJsonAsync($"/api/sessions/{id}/answers", new { cardId, answerText = "x", selfScore = 1 });
         Assert.That(again.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));

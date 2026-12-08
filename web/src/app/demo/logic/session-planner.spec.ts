@@ -2,7 +2,7 @@ import { CardDto } from '../../core/api.models';
 import { pickCards } from './session-planner';
 
 const card = (id: string, topicId: string): CardDto => ({
-  id, topicId, kind: 'Concept', question: id, answerMarkdown: 'a', tags: [], difficulty: 'Easy', dueDate: null,
+  id, topicId, kind: 'Concept', question: id, shortAnswer: 's', answerMarkdown: 'a', tags: [], difficulty: 'Easy', dueDate: null,
 });
 const cards = [card('a1', 'a'), card('a2', 'a'), card('a3', 'a'), card('b1', 'b'), card('b2', 'b')];
 const first = () => 0;

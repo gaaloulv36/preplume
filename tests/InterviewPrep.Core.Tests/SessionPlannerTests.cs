@@ -6,7 +6,7 @@ namespace InterviewPrep.Core.Tests;
 public class SessionPlannerTests
 {
     private static QuestionCard Card(string id, string topic) =>
-        new(id, topic, CardKind.Concept, "q " + id, "a " + id, [], Difficulty.Easy);
+        new(id, topic, CardKind.Concept, "q " + id, "s " + id, "a " + id, [], Difficulty.Easy);
 
     private static List<QuestionCard> Cards() =>
     [

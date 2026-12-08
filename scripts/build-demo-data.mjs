@@ -33,7 +33,8 @@ export function buildCatalog(root) {
       const topicId = basename(f, '.json');
       for (const c of readJson(join(cardsDir, f))) {
         cards.push({
-          id: c.id, topicId, kind: c.kind, question: c.question, answerMarkdown: c.answerMarkdown,
+          id: c.id, topicId, kind: c.kind, question: c.question, shortAnswer: c.shortAnswer,
+          answerMarkdown: c.answerMarkdown,
           tags: c.tags ?? [], difficulty: c.difficulty, dueDate: null,
         });
       }

@@ -60,6 +60,18 @@ public class CardEndpointsTests
     }
 
     [Test]
+    public async Task ListCards_IncludesShortAnswer()
+    {
+        await using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+
+        var cards = await client.GetFromJsonAsync<JsonElement>("/api/cards?kind=Technical");
+        var card = cards.EnumerateArray().Single();
+        Assert.That(card.GetProperty("shortAnswer").GetString(), Does.StartWith("Await pauses"));
+        Assert.That(card.GetProperty("answerMarkdown").GetString(), Is.Not.Empty);
+    }
+
+    [Test]
     public async Task ListCards_FiltersByTopicAndKind()
     {
         await using var factory = new ApiFactory();

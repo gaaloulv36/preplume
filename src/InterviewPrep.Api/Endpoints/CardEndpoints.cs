@@ -14,6 +14,7 @@ public record CardDto(
     string TopicId,
     CardKind Kind,
     string Question,
+    string ShortAnswer,
     string AnswerMarkdown,
     string[] Tags,
     Difficulty Difficulty,
@@ -130,7 +131,7 @@ public static class CardEndpoints
         (await CardStats.LoadStates(db)).ToDictionary(kv => kv.Key, kv => kv.Value.DueDate, StringComparer.OrdinalIgnoreCase);
 
     private static CardDto ToDto(QuestionCard c, Dictionary<string, DateOnly> states) =>
-        new(c.Id, c.TopicId, c.Kind, c.Question, c.AnswerMarkdown, c.Tags, c.Difficulty,
+        new(c.Id, c.TopicId, c.Kind, c.Question, c.ShortAnswer, c.AnswerMarkdown, c.Tags, c.Difficulty,
             states.TryGetValue(c.Id, out var due) ? due : null);
 
     private static bool TryParseGrade(JsonElement? element, out ReviewGrade grade)

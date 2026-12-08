@@ -17,7 +17,7 @@ public record SessionCreatedDto(Guid Id, DateTime StartedUtc, DateTime EndsUtc, 
 
 public record AnswerRequest(string? CardId, string? AnswerText, int? SelfScore);
 
-public record AnswerResponse(string AnswerMarkdown, RewardDto? Reward);
+public record AnswerResponse(string ShortAnswer, string AnswerMarkdown, RewardDto? Reward);
 
 public record SessionSummaryDto(
     Guid Id, DateTime StartedUtc, DateTime EndsUtc, int QuestionCount, int AnsweredCount, double? AverageScore);
@@ -122,7 +122,7 @@ public static class SessionEndpoints
                 awards.Add((done.Key, done.Xp, done.Kind, session.Id.ToString("D")));
             }
             var reward = await xp.AwardSafelyAsync(awards, ct);
-            return Results.Ok(new AnswerResponse(card.AnswerMarkdown, reward));
+            return Results.Ok(new AnswerResponse(card.ShortAnswer, card.AnswerMarkdown, reward));
         });
 
         app.MapGet("/api/sessions", async (AppDbContext db, CancellationToken ct) =>

@@ -9,6 +9,7 @@ import { MarkdownPipe } from '../../shared/markdown.pipe';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
+import { SayThisComponent } from '../../shared/ui/say-this.component';
 import { ProgressBarComponent } from '../../shared/ui/progress-bar.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
@@ -22,7 +23,7 @@ function pad(n: number): string {
   selector: 'app-interview',
   imports: [
     RouterLink, MarkdownPipe, PageHeaderComponent, BadgeComponent, EmptyStateComponent, SkeletonComponent,
-    ProgressBarComponent,
+    ProgressBarComponent, SayThisComponent,
   ],
   template: `
     @if (loading()) {
@@ -59,8 +60,14 @@ function pad(n: number): string {
         @if (submitted()) {
           <div class="model-answer card">
             <h2>Model answer</h2>
-            @if (revealed(); as md) {
-              <div class="prose" [innerHTML]="md | markdown"></div>
+            @if (revealed(); as r) {
+              @if (r.shortAnswer) {
+                <app-say-this [text]="r.shortAnswer" />
+                <p class="full-label">Full answer</p>
+              }
+              @if (r.answerMarkdown) {
+                <div class="prose" [innerHTML]="r.answerMarkdown | markdown"></div>
+              }
             } @else {
               <p class="muted">No model answer for this card.</p>
             }
@@ -111,6 +118,10 @@ function pad(n: number): string {
     .score { min-width: 38px; &.active { font-weight: 700; color: var(--accent-contrast); background: var(--accent); border-color: var(--accent); } }
     .model-answer { margin: var(--space-4) 0; }
     .model-answer h2 { margin-top: 0; font-size: var(--text-lg); }
+    .full-label {
+      margin: var(--space-5) 0 var(--space-2); color: var(--text-muted);
+      font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+    }
     .summary h2 { margin-top: 0; }
     .summary ul { padding-left: var(--space-5); }
     .done { margin-top: var(--space-6); }
@@ -133,7 +144,7 @@ export class InterviewComponent {
   protected readonly submitting = signal(false);
   protected readonly submitError = signal(false);
   /** Model answer of the question just submitted; shown until "Next". */
-  protected readonly revealed = signal<string | null>(null);
+  protected readonly revealed = signal<{ shortAnswer: string; answerMarkdown: string } | null>(null);
   private readonly justAnsweredId = signal<string | null>(null);
   private readonly now = signal(Date.now());
 
@@ -236,7 +247,9 @@ export class InterviewComponent {
           },
         ]);
         this.justAnsweredId.set(q.cardId);
-        this.revealed.set(r.answerMarkdown || null);
+        this.revealed.set(
+          r.shortAnswer || r.answerMarkdown ? { shortAnswer: r.shortAnswer ?? '', answerMarkdown: r.answerMarkdown ?? '' } : null,
+        );
       },
       error: () => {
         this.submitting.set(false);

@@ -8,7 +8,7 @@ import { demoApiInterceptor, DEMO_CATALOG_LOADER, DemoCatalog } from './demo-api
 import { localToday } from './logic/card-stats';
 
 const card = (id: string, topicId: string, extra: object = {}) => ({
-  id, topicId, kind: 'Concept', question: `Q ${id}`, answerMarkdown: `A ${id}`, tags: [], difficulty: 'Easy', ...extra,
+  id, topicId, kind: 'Concept', question: `Q ${id}`, shortAnswer: `S ${id}`, answerMarkdown: `A ${id}`, tags: [], difficulty: 'Easy', ...extra,
 });
 
 const rank = (id: string, minXp: number) => ({ id, name: id.toUpperCase(), title: `t-${id}`, icon: 'user', lore: `lore ${id}`, minXp });
@@ -91,6 +91,8 @@ describe('demoApiInterceptor', () => {
     const all = await firstValueFrom(api.getCards({ topicId: 'csharp' }));
     expect(all.find((c) => c.id === 'c1')!.dueDate).toBe(state.dueDate);
     expect(all.find((c) => c.id === 'c2')!.dueDate).toBeNull();
+    expect(all.find((c) => c.id === 'c2')!.shortAnswer).toBe('S c2');
+    expect(due[0].shortAnswer).toBe('S c2');
     const sections = await firstValueFrom(api.getSections());
     expect(sections[0].stats).toMatchObject({ reviewed: 1, dueToday: 2 });
   });
@@ -133,6 +135,7 @@ describe('demoApiInterceptor', () => {
 
     const ans = await firstValueFrom(api.answer(created.id, cardId, 'my answer', 3));
     expect(ans.answerMarkdown).toBe(`A ${cardId}`);
+    expect(ans.shortAnswer).toBe(`S ${cardId}`);
     expect(await status(firstValueFrom(api.answer(created.id, cardId, 'again', 3)))).toBe(409);
     expect(await status(firstValueFrom(api.answer(created.id, 'b1', 'x', 3)))).toBe(400);
     expect(await status(firstValueFrom(api.answer(created.id, cardId, 'x', 9)))).toBe(400);

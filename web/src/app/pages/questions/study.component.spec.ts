@@ -14,6 +14,7 @@ const card = (id: string, q: string): CardDto => ({
   topicId: 'a',
   kind: 'Concept',
   question: q,
+  shortAnswer: `short ${id}`,
   answerMarkdown: `**answer ${id}**`,
   tags: [],
   difficulty: 'Medium',
@@ -60,6 +61,22 @@ describe('StudyComponent', () => {
     await settle(harness);
     expect(el.querySelector('.answer strong')?.textContent).toBe('answer c1');
     expect(el.querySelectorAll('button.grade').length).toBe(4);
+  });
+
+  it('after reveal shows the "Say this" box first, then the full answer', async () => {
+    const { harness, el } = await setup({ getDueCards: () => of([card('c1', 'What is X?')]) });
+    expect(el.querySelector('app-say-this')).toBeNull();
+    click(el, 'button.show');
+    await settle(harness);
+    const say = el.querySelector('app-say-this')!;
+    expect(say.textContent).toContain('Say this');
+    expect(say.textContent).toContain('short c1');
+    const label = el.querySelector('.full-label')!;
+    expect(label.textContent?.trim()).toBe('Full answer');
+    const answer = el.querySelector('.answer')!;
+    // Document order: say-this, then the "Full answer" label, then the markdown.
+    expect(say.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(label.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('grade button calls reviewCard and advances', async () => {

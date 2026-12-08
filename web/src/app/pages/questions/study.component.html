@@ -52,7 +52,13 @@
         <span class="hint"><kbd>Space</kbd></span>
       </div>
     } @else {
-      <div class="answer" [innerHTML]="card.answerMarkdown | markdown"></div>
+      <div class="revealed">
+        @if (card.shortAnswer) {
+          <app-say-this [text]="card.shortAnswer" />
+          <p class="full-label">Full answer</p>
+        }
+        <div class="answer" [innerHTML]="card.answerMarkdown | markdown"></div>
+      </div>
       <div class="grades">
         @for (g of grades; track g; let i = $index) {
           <button [class]="'btn btn-secondary grade g-' + g.toLowerCase()" [disabled]="grading()" (click)="grade(g)">

@@ -51,7 +51,7 @@ describe('ApiService', () => {
     api.answer('s1', 'c1', 'text', 3).subscribe();
     const req = http.expectOne('/api/sessions/s1/answers');
     expect(req.request.body).toEqual({ cardId: 'c1', answerText: 'text', selfScore: 3 });
-    req.flush({ answerMarkdown: '' });
+    req.flush({ shortAnswer: '', answerMarkdown: '' });
   });
 
   it('getDueCards sends sectionId and limit', () => {

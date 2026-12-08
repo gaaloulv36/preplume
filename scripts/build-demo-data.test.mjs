@@ -21,7 +21,7 @@ function fixture() {
     { id: 'csharp', name: 'C#', section: 'dotnet', profileWeight: 3, synonyms: ['c#'] },
     { id: 'behavioral', name: 'Behavioral', section: 'dotnet', profileWeight: 2, synonyms: [] },
   ]);
-  const card = (id) => ({ id, kind: 'Concept', question: 'q', answerMarkdown: 'a', tags: ['x'], difficulty: 'Easy' });
+  const card = (id) => ({ id, kind: 'Concept', question: 'q', shortAnswer: `say ${id}`, answerMarkdown: 'a', tags: ['x'], difficulty: 'Easy' });
   w('cards/csharp.json', [card('c1'), card('c2')]);
   w('cards/behavioral.json', [card('b1')]);
   w('soft-skills/lessons.json', [
@@ -54,6 +54,8 @@ test('exports catalog without hidden tests, solutions or behavioral cards', () =
   assert.deepEqual(c.topics[0], { id: 'csharp', name: 'C#', section: 'dotnet', synonyms: ['c#'], profileWeight: 3 });
   assert.deepEqual(c.cards.map((x) => x.id), ['c1', 'c2']);
   assert.equal(c.cards[0].topicId, 'csharp');
+  assert.equal(c.cards[0].shortAnswer, 'say c1');
+  assert.equal(c.cards[1].shortAnswer, 'say c2');
   assert.equal(c.lessons.length, 1);
   assert.equal(c.lessons[0].markdown, '# STAR');
   assert.equal(c.problems.length, 1);

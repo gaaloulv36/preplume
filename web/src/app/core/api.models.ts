@@ -18,6 +18,8 @@ export interface CardDto {
   topicId: string;
   kind: CardKind;
   question: string;
+  /** Two or three sentences to say out loud; plain text. */
+  shortAnswer: string;
   answerMarkdown: string;
   tags: string[];
   difficulty: Difficulty;
@@ -145,6 +147,7 @@ export interface SessionCreatedDto {
 }
 
 export interface AnswerResponse {
+  shortAnswer: string;
   answerMarkdown: string;
   reward?: RewardDto | null;
 }
