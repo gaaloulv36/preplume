@@ -48,7 +48,7 @@ function pad(n: number): string {
         @if (questions().length < asked) {
           <p class="level-note short-note" role="status">
             <app-icon name="info" [size]="16" />
-            <span>Only {{ questions().length }} questions were available for these topics, fewer than the {{ asked }} you asked for.</span>
+            <span>Only {{ questions().length }} {{ questions().length === 1 ? 'question was' : 'questions were' }} available for these topics, fewer than the {{ asked }} you asked for.</span>
           </p>
         }
       }

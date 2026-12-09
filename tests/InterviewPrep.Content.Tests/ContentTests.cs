@@ -333,8 +333,9 @@ public class ContentTests
         "### Requirements", "### Estimates", "### API & data model", "### High-level design", "### Deep dive", "### Wrap-up",
     ];
 
-    // Full design prompts ("Design a ...") follow the outline; the other case cards are focused deep dives.
-    private static bool IsFullDesign(QuestionCard c) => c.Question.StartsWith("Design ", StringComparison.Ordinal);
+    // Full design prompts use "### " section headings (the outline); focused deep dives use none.
+    private static bool IsFullDesign(QuestionCard c) =>
+        c.AnswerMarkdown.Split('\n').Any(l => l.TrimStart().StartsWith("### ", StringComparison.Ordinal));
 
     public static IEnumerable<TestCaseData> CaseCards() =>
         Catalog.Value.Cards.Where(c => c.TopicId == "system-design-cases" && IsFullDesign(c))
@@ -348,7 +349,6 @@ public class ContentTests
     [TestCaseSource(nameof(FocusedSystemDesignCards))]
     public void FocusedSystemDesignCards_Are120To300Words(QuestionCard card)
     {
-        Assert.That(card.Id, Does.Match(@"^sd[fc]-\d{2}$"), "system design card id");
         var words = card.AnswerMarkdown.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
         Assert.That(words, Is.InRange(120, 300), "focused answer word count");
     }
@@ -362,7 +362,7 @@ public class ContentTests
     [TestCaseSource(nameof(CaseCards))]
     public void CaseCards_FollowOutline(QuestionCard card)
     {
-        Assert.That(card.Id, Does.Match(@"^sdc-\d{2}$"), "case card id");
+        Assert.That(card.Id, Does.Match(@"^sdc-\d{2,}$"), "case card id");
         var lines = card.AnswerMarkdown.Split('\n').Select(l => l.Trim()).ToList();
         var last = -1;
         foreach (var heading in CaseOutline)

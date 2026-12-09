@@ -161,6 +161,13 @@ describe('InterviewComponent', () => {
     expect(note.getAttribute('role')).toBe('status');
   });
 
+  it('uses the singular for a one-question short session', async () => {
+    const one = session({ questions: [{ cardId: 'c1', question: 'Q1?', topicId: 'a' }] });
+    const f = setup({ getSession: () => of(one) }, { asked: '5' });
+    await settle(f);
+    expect(q(f, '.short-note').textContent).toContain('Only 1 question was available for these topics, fewer than the 5 you asked for.');
+  });
+
   it('shows no short notice when the session has what was asked, or ?asked= is not a number', async () => {
     let f = setup({ getSession: () => of(session()) }, { asked: '2' });
     await settle(f);
