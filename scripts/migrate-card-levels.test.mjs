@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -83,4 +83,13 @@ test('CLI rewrites every json file in a directory', () => {
   execFileSync('node', [script, dir]);
   assert.deepEqual(JSON.parse(readFileSync(join(dir, 'a.json'), 'utf8')).map((c) => c.level), ['junior', 'mid', 'senior']);
   assert.equal(readFileSync(join(dir, 'b.json'), 'utf8'), '[ { "id": "b-1", "kind": "Concept", "level": "junior" } ]\n');
+});
+
+test('re-running the overrides over the committed card files changes nothing', () => {
+  // Keeps LEVEL_OVERRIDES in step with later re-levelling, so a re-run can never undo it.
+  const dir = fileURLToPath(new URL('../content/cards/', import.meta.url));
+  for (const f of readdirSync(dir).filter((n) => n.endsWith('.json') && n !== 'behavioral.json')) {
+    const text = readFileSync(join(dir, f), 'utf8');
+    assert.equal(migrateText(text, LEVEL_OVERRIDES), text, f);
+  }
 });

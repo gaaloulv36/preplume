@@ -96,7 +96,7 @@
       "replication",
       "databases"
     ],
-    "level": "olympian"
+    "level": "senior"
   },
   {
     "id": "sdf-09",
@@ -135,5 +135,148 @@
       "decoupling"
     ],
     "level": "junior"
+  },
+  {
+    "id": "sdf-12",
+    "kind": "Concept",
+    "question": "What is the difference between a stateless and a stateful web tier, and why does it matter for scaling?",
+    "shortAnswer": "A stateless server keeps nothing between requests that another server would need, so the load balancer can send any request anywhere and I can add, remove or replace instances freely. Session data moves to Redis, a database or a signed token. Sticky sessions are a stopgap: they break on deploys, scale-in and crashes, and they unbalance load.",
+    "answerMarkdown": "**Stateful tier:** a server holds per-user data in memory (session, shopping cart, upload progress, an open workflow). The next request from that user must reach the same server, so you need **sticky sessions** (affinity cookie or IP hash).\n\nProblems with stickiness:\n- Load becomes uneven: a few heavy users pin one box.\n- A crash, deploy or scale-in loses the sessions on that server, and users get logged out or lose work.\n- Autoscaling helps slowly, because existing users stay on the old, busy instances.\n\n**Stateless tier:** any instance can serve any request because everything it needs comes with the request or from a shared store.\n- Session data goes to **Redis** or the database, or into a **signed, encrypted token/cookie** (keep it small; revoking tokens needs a deny list or short expiry).\n- Uploaded files go straight to blob storage, not the local disk.\n- Caches in process are fine as long as they are only an optimisation.\n\nWhat you gain: horizontal scaling, rolling deploys without draining users, instances that can die at any time (spot VMs, Kubernetes rescheduling), and simple round-robin balancing.\n\n**State still exists**; it has moved into tiers built for it (databases, Redis, queues) that are replicated and scaled on their own terms. Real-time connections (WebSockets) are inherently sticky; keep the connection layer thin and put the logic behind it.\n\nIn ASP.NET Core, remember the **Data Protection** key ring: share it across instances (blob + Key Vault), or cookies issued by one node fail on another.\n\n**Interview tip:** Say where each piece of state lives after the change; \"make it stateless\" without that is only half an answer.",
+    "tags": [
+      "stateless",
+      "sessions",
+      "load-balancing"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "sdf-13",
+    "kind": "Technical",
+    "question": "With cache-aside, how can the cache end up serving stale data indefinitely, and how do you prevent it?",
+    "shortAnswer": "The classic race is a reader that misses, reads the old row, stalls, then writes that old value into the cache after a writer has already updated the database and deleted the key. Without a TTL that stale value lives forever. I close it with a TTL backstop, versioned or compare-and-set writes to the cache, or invalidation driven by the database change feed.",
+    "answerMarkdown": "Cache-aside looks simple: read the cache, on a miss read the DB and fill the cache; on a write update the DB and delete the key. Two interleavings break it.\n\n**1. Stale fill after delete**\n1. Reader R misses and reads row v1 from the DB.\n2. Writer W updates the row to v2 and deletes the key.\n3. R, delayed by a GC pause or slow network, writes v1 into the cache.\n\nThe cache now holds v1 with nothing to remove it.\n\n**2. Lost invalidation**\nThe DB commit succeeds but the delete fails (timeout, the process dies in between). Two systems, no transaction.\n\n**Fixes, usually combined**\n- **Always set a TTL.** It bounds how long any mistake survives. This is the backstop, not the design.\n- **Versioned values.** Store the row version (`rowversion`, an `updated_at` sequence) with the value and only write if the new version is higher, using a Lua script or `SET ... NX` plus a compare.\n- **Lease tokens.** On a miss, the cache hands out a token; a delete invalidates outstanding tokens, so a late fill carrying an old token is rejected. It also stops a stampede.\n- **Delete twice.** Delete, then delete again a few hundred ms later. Cheap, but probabilistic.\n- **Change-feed invalidation.** Drive deletes from CDC (SQL Server CDC, Debezium, Cosmos DB change feed) through a queue with retries, so a crash between commit and delete can't lose it.\n- Never **update** the cache on write; two concurrent writers can apply in the wrong order.\n\n**Interview tip:** Draw the interleaving on a timeline. Interviewers look for whether you can reason about ordering, not for the name of the pattern.",
+    "tags": [
+      "caching",
+      "consistency",
+      "race-conditions"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "sdf-14",
+    "kind": "Concept",
+    "question": "What do you need to think about before putting a CDN in front of your application?",
+    "shortAnswer": "I decide what is cacheable and for how long, and design the cache key carefully so personalised responses never leak to other users. Static assets get content-hashed file names and long lifetimes, so I rarely need purges. I also plan for cost, the origin's load on misses, a fallback if the CDN fails, and signed URLs for private content.",
+    "answerMarkdown": "A CDN serves content from edge servers near users. It cuts latency and origin load, but only if you design for it.\n\n**What to cache**\n- Static assets (JS, CSS, images, fonts, video segments): yes, for a long time.\n- Public API responses (product catalogue, config): short TTLs or `stale-while-revalidate`.\n- Personalised responses: generally no, or only with a key that includes the user, which defeats the point.\n\n**Cache key and headers**\n- The key is usually host + path + selected query parameters. Drop tracking parameters (`utm_*`) or every campaign link becomes a miss.\n- `Vary` multiplies variants; `Vary: Cookie` effectively disables caching.\n- **Never cache a response with `Set-Cookie`** or a user's data. A misconfigured rule that caches `/account` is a data breach.\n- Control behaviour from the origin with `Cache-Control` (`public`, `max-age`, `s-maxage`, `no-store`).\n\n**Invalidation:** purges are slow and rate-limited. Prefer **versioned file names** (`app.3f9c2a.js`) with a one-year TTL and a short-lived `index.html` that references them.\n\n**Origin protection:** an **origin shield** (a mid-tier cache) collapses misses from many edges into one request. Lock the origin so it only accepts CDN traffic.\n\n**Operations**\n- Cost: you pay per GB out and per request; check the hit ratio.\n- Failure: a CDN outage or bad config is global; keep a way to fail over to another CDN or straight to origin.\n- Security: TLS at the edge, a WAF, signed URLs or tokens for paid content.\n\nOn Azure, Front Door combines CDN, WAF and global routing.\n\n**Interview tip:** Mention the hit ratio as the metric that tells you whether the CDN is working.",
+    "tags": [
+      "cdn",
+      "caching",
+      "http"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "sdf-15",
+    "kind": "Concept",
+    "question": "When would you use multi-primary (multi-leader) replication, and how do you deal with write conflicts?",
+    "shortAnswer": "I use it when users in several regions must write with low latency or when a region must keep accepting writes while cut off. The price is conflicts: two regions can change the same record concurrently. I first try to avoid them by giving each record a home region, and otherwise resolve them with last-write-wins, mergeable data types or an application-level merge.",
+    "answerMarkdown": "**Why multi-primary**\n- Writes stay local in every region (no cross-ocean round trip).\n- A region keeps working during a network split.\n- Offline clients (mobile apps, collaborative editors) are a special case of the same thing.\n\n**The cost: conflicts.** Each primary accepts writes and replicates asynchronously, so two regions can update the same row before either sees the other's change.\n\n**Avoid first**\n- **Home region per record**: a tenant or user writes only in its home region; others read replicas or forward. Most conflicts disappear, and you only handle failover.\n- Make data append-only where possible (events instead of overwriting a status).\n\n**Resolve when you must**\n- **Last-write-wins** by timestamp: simple and convergent, but silently drops one write and depends on clocks.\n- **Mergeable data types (CRDTs)**: counters, sets and maps that merge deterministically. Good for likes, carts, presence.\n- **Application merge**: keep both versions and let code or the user decide (calendar double booking, document conflicts).\n\n**Things that break quietly**\n- **Uniqueness**: two regions both accept username \"kim\". Needs a global check, a reservation in a single region, or region-prefixed keys.\n- **Auto-increment ids** collide: use UUIDs or region-partitioned ranges.\n- **Invariants across rows** (stock never below zero) can't be guaranteed without coordination; reserve stock per region or route those writes to one leader.\n- Replication topology: circular or star topologies can reorder or loop changes.\n\nCosmos DB multi-region writes offer LWW by a chosen property or a custom merge procedure.\n\n**Interview tip:** Say which data really needs multi-region writes; often it is a small part, and the rest can keep a single leader.",
+    "tags": [
+      "replication",
+      "multi-region",
+      "conflict-resolution"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "sdf-16",
+    "kind": "Technical",
+    "question": "On a consistent-hashing ring with replication, what exactly happens when you add or remove a node, and how do virtual nodes change that?",
+    "shortAnswer": "A new node takes over only the key ranges just before each of its positions on the ring, and with replication factor three each range also shifts which three nodes hold copies. Data streams from the old owners while they keep serving, and ownership switches when the copy is done. Virtual nodes spread those small transfers over many peers, so no single neighbour carries the whole move.",
+    "answerMarkdown": "**Adding a node (no virtual nodes)**\n- The node gets one position on the ring. It now owns the range between its predecessor and itself, which used to belong to its successor.\n- With replication factor **3**, keys are stored on the owner plus the next two distinct nodes. Inserting a node shifts the replica set for the ranges around it: one old replica per range drops out, and the new node joins.\n- Only those ranges move, about 1/N of the data, instead of nearly everything as with `hash % N`.\n\n**How the move happens safely**\n1. The node joins in a **joining** state; membership spreads by gossip or a coordinator.\n2. It **streams** the SSTables or key ranges it will own from the current replicas.\n3. Writes during the stream go to both old and new owners (or are replayed), so nothing is missed.\n4. Ownership flips; old replicas run cleanup to drop data they no longer own.\n\n**Removing a node**\n- **Planned** (decommission): it streams its ranges to the new owners first, then leaves.\n- **Crash**: replicas still hold copies; the cluster re-replicates from them so the replication factor is restored. Until then, those ranges have one copy fewer.\n\n**What virtual nodes change**\n- With one position per node, a new node relieves only one neighbour, and a failed node's load lands on one or two successors.\n- With, say, 128 tokens per node, the new node takes many small slices from **almost every** peer, so streaming runs in parallel and load stays even.\n- Trade-offs: more ranges mean more repair work and a larger membership table.\n\n**Interview tip:** Mention throttling the stream; a rebalance that saturates disks and network causes the outage it was meant to prevent.",
+    "tags": [
+      "consistent-hashing",
+      "rebalancing",
+      "virtual-nodes"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "sdf-17",
+    "kind": "Concept",
+    "question": "How do you tune N, W and R in a quorum system, and why does W + R > N still not give you linearizability?",
+    "shortAnswer": "N sets durability and cost, W and R trade write latency against read latency, and W plus R greater than N makes every read overlap the last successful write. That overlap is not linearizability: sloppy quorums, failed writes that left a copy, concurrent writes and clock-based conflict resolution can make reads go backwards. Strong consistency needs consensus or blocking read repair.",
+    "answerMarkdown": "**The knobs**\n- **N**: replicas per key. Higher means more durability and more cost.\n- **W**: acknowledgements before a write succeeds. **R**: replicas consulted on a read.\n- Read-heavy, latency-sensitive: R=1, W=N (reads are cheap, a write fails if any replica is down).\n- Write-heavy: W=1, R=N.\n- Balanced default: N=3, W=2, R=2, so one replica can be down for both reads and writes.\n- Per request: let callers ask for `ONE` for a feed and `QUORUM` for a balance.\n\n**Why the overlap isn't enough**\n1. **Sloppy quorum.** If home replicas are unreachable, writes land on stand-in nodes (hinted handoff). The read quorum may contain none of them.\n2. **Failed writes leave traces.** W=2 is requested, one replica stores the value, the second times out, and the client sees an error. One reader may see the new value, a later reader at another pair the old one: a read that goes backwards.\n3. **Concurrent writes.** Two writers both reach a quorum; replicas disagree on the winner unless versions are compared consistently.\n4. **Last-write-wins by wall clock.** Clock skew can let an older write overwrite a newer one.\n5. **Membership changes** during rebalancing alter which nodes count.\n\n**What gets you closer**\n- **Read repair that blocks**: the coordinator writes the newest value back to a quorum before replying, so later reads can't go backwards.\n- Strict (not sloppy) quorums, with failed writes reported as unknown.\n- For true linearizability, a **consensus protocol** (Raft/Paxos) per partition, or a conditional write (lightweight transactions in Cassandra), at the cost of extra round trips.\n\n**Interview tip:** Say what guarantee the feature needs before choosing numbers; quorum maths is a means, not a guarantee.",
+    "tags": [
+      "quorum",
+      "consistency",
+      "distributed-systems"
+    ],
+    "level": "olympian"
+  },
+  {
+    "id": "sdf-18",
+    "kind": "Concept",
+    "question": "Compare vector clocks and last-write-wins for resolving conflicting writes in a replicated store.",
+    "shortAnswer": "Last-write-wins keeps the write with the highest timestamp: simple and convergent, but it silently drops concurrent updates and trusts drifting clocks. Vector clocks keep a counter per writer, so the store can tell whether one version descends from another or they are truly concurrent, and hands both siblings to the application to merge. The cost is metadata growth and merge logic in clients.",
+    "answerMarkdown": "**Last-write-wins (LWW)**\n- Each write carries a timestamp; replicas keep the highest.\n- Convergent and cheap: one timestamp per value, no client logic.\n- **Loses data**: two people add items to the same cart in different regions and one addition vanishes. No error, no trace.\n- **Clock skew**: a node whose clock is 300 ms fast wins against genuinely later writes. Hybrid logical clocks reduce, but don't remove, this.\n- Fine for data where overwriting is the intent (a profile photo, a last-seen time) or for immutable keys.\n\n**Vector clocks**\n- A version is a map `{node or client: counter}`. Each write increments its own entry.\n- Compare two versions: if every entry of A is ≤ B, then **B descends from A** and A can be dropped. If neither dominates, they are **concurrent**.\n- The store keeps concurrent versions as **siblings** and returns them on read; the client merges and writes back with a clock that dominates both.\n\n**Costs of vector clocks**\n- Clocks grow with the number of writers. Using coordinator node ids instead of client ids keeps them small but can create false conflicts; **dotted version vectors** fix that.\n- Pruning old entries (by size or age) can cause false concurrency, which is safe but noisy.\n- Every client must know how to merge: union for a cart, but how do you merge two edits of a deleted item? Deletes need tombstones with clocks.\n- Sibling explosion if clients write without reading first.\n\n**Middle ground:** CRDTs (counters, OR-sets, maps) give merge rules for free, with no siblings exposed to the application.\n\n**Interview tip:** Match the choice to the data: LWW for overwrite semantics, causality tracking or CRDTs where every user action must survive.",
+    "tags": [
+      "vector-clocks",
+      "conflict-resolution",
+      "clocks"
+    ],
+    "level": "olympian"
+  },
+  {
+    "id": "sdf-19",
+    "kind": "Concept",
+    "question": "How does gossip-based failure detection work in a large cluster, and what are its trade-offs?",
+    "shortAnswer": "Each node bumps a heartbeat counter and regularly swaps its membership list with a few random peers, so news reaches the whole cluster in a logarithmic number of rounds. A node whose counter stops rising is suspected, then declared dead. There is no central monitor, but detection is probabilistic, so I tune timeouts against false positives and use indirect probes or phi accrual.",
+    "answerMarkdown": "**Why not a central monitor?** One server pinging every node is a single point of failure, and all-to-all heartbeats cost O(n²) messages.\n\n**Gossip membership**\n- Every node keeps a table: node → (heartbeat counter, last time the counter rose locally, status).\n- Every second or so, a node increments its own counter and sends its table to a few randomly chosen peers.\n- Receivers merge: for each node, keep the higher counter.\n- Information spreads like an epidemic: all nodes learn of a change in about **O(log n)** rounds. A cluster of 1,000 nodes converges in roughly ten rounds.\n\n**Detecting failure**\n- If a node's counter has not increased for a timeout, mark it **suspect**, then **dead** after a longer grace period. Dead entries are kept a while so stale gossip doesn't resurrect them.\n- **Phi accrual detector** (Cassandra): instead of a fixed timeout, compute a suspicion level from the observed distribution of heartbeat gaps, which adapts to slow networks and GC pauses.\n- **SWIM-style indirect probes**: before suspecting B, A asks a few other nodes to ping B. This separates \"B is down\" from \"the link A→B is bad\".\n\n**Trade-offs**\n- Detection is **eventually consistent**: for a few seconds nodes disagree on who is alive. Anything that needs agreement (who is leader, who owns a lock) still needs consensus.\n- Short timeouts mean fast detection and more false positives, which trigger needless rebalancing and hinted handoff. Long timeouts mean requests keep going to a dead node.\n- Message size grows with cluster size; large systems gossip deltas or digests.\n- Network partitions look like mass failure from each side.\n\n**Interview tip:** Separate failure detection (gossip, cheap, fuzzy) from decisions that must be agreed (consensus), and say which one your design depends on.",
+    "tags": [
+      "gossip",
+      "failure-detection",
+      "membership"
+    ],
+    "level": "olympian"
+  },
+  {
+    "id": "sdf-20",
+    "kind": "Concept",
+    "question": "Explain hinted handoff and Merkle-tree anti-entropy. Which failures does each one cover?",
+    "shortAnswer": "Hinted handoff covers short outages: when a replica is down, another node stores the write with a note saying who it belongs to and replays it when the owner returns. Merkle trees cover everything hints miss, like expired hints, lost disks or long outages, by letting two replicas compare hashes of key ranges and copy only the branches that differ.",
+    "answerMarkdown": "**Hinted handoff: temporary failures**\n- Replica C is down when a write arrives. The coordinator stores the write on another node (or keeps it itself) with a **hint**: \"this belongs to C\".\n- When gossip reports C is back, the hints are replayed to C.\n- Combined with a **sloppy quorum**, writes keep succeeding during short outages.\n- Limits: hints are kept only for a window (hours). They take disk space on the holder, and if the holder itself dies the hints are lost. After a long outage, C is simply out of date.\n\n**Read repair: hot keys**\n- On a read, the coordinator notices a stale replica and writes the newer value to it. This fixes data that is read, not data nobody touches.\n\n**Merkle-tree anti-entropy: everything else**\n- Each replica builds a hash tree per key range: leaves hash small groups of keys, each parent hashes its children, the root summarises the whole range.\n- Two replicas compare roots. Equal: done, with almost no data exchanged. Different: descend only into differing children, down to the leaves, and stream just those keys.\n- Cost is proportional to the **difference**, not the data size.\n- Downsides: building trees means reading all the data (heavy I/O, so it is scheduled and throttled); trees go stale as writes continue; and when ranges change (node added) they must be rebuilt.\n\n**How they fit together**\n1. Hints repair short outages quickly.\n2. Read repair fixes what is being read.\n3. A periodic anti-entropy repair (for example weekly, and always after a long outage) guarantees convergence and must run more often than the tombstone expiry, or deleted data can come back.\n\n**Interview tip:** Mention the tombstone point; it shows you've seen what goes wrong when repair is skipped.",
+    "tags": [
+      "hinted-handoff",
+      "merkle-tree",
+      "anti-entropy"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "sdf-21",
+    "kind": "Technical",
+    "question": "You must choose order ids for a multi-region system: ticket server, UUID or Snowflake. How do you decide?",
+    "shortAnswer": "I ask what the id must do: fit in 64 bits, sort by time, stay unguessable, and be generated in every region without coordination. A ticket server is simple but needs a cross-region round trip and is a single point of failure. Snowflake gives sortable 64-bit ids if I manage worker ids and clocks, and UUID version 7 gives sortable ids with no setup if 128 bits are acceptable.",
+    "answerMarkdown": "**Questions to ask first**\n- Numeric 64-bit required (legacy columns, partner APIs)?\n- Must ids sort by creation time (index locality, pagination)?\n- Must they be unguessable (exposed in URLs)?\n- Generated in several regions, during partitions?\n\n**Ticket server**\n- A database row or sequence hands out numbers; two servers can split odds and evens for availability.\n- Pros: short, dense, strictly increasing within one server.\n- Cons: every id costs a network call; across regions that is a cross-region round trip and a single dependency. Fetching blocks of ids helps, but ordering becomes per server. Dense numbers leak order volume.\n\n**UUID v4**\n- Random 128 bits, created anywhere, unguessable enough for most uses.\n- Random inserts scatter across a B-tree index: page splits, poor cache use, bigger indexes.\n\n**UUID v7**\n- Time-ordered prefix plus randomness: inserts append to the end of the index, no coordination at all. The default choice when 128 bits is fine (`Guid.CreateVersion7()` in .NET). Watch SQL Server, which sorts `uniqueidentifier` by its last bytes; store it as `binary(16)` or use a sequential scheme it understands.\n\n**Snowflake-style**\n- 64-bit, time-sortable, generated locally. Needs unique worker ids per region and node (lease them) and protection against clocks moving backwards.\n- JavaScript numbers are exact only up to 2^53, so send these ids to browsers as **strings**.\n\n**A reasonable answer for orders:** UUID v7 internally; if a short human-friendly order number is needed, generate it separately per region with a region prefix.\n\n**Interview tip:** Mention the JavaScript precision trap; it is a common production bug with 64-bit ids.",
+    "tags": [
+      "unique-id",
+      "snowflake",
+      "uuid"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "sdf-22",
+    "kind": "Technical",
+    "question": "How do you choose between WebSockets, long polling and Server-Sent Events for real-time updates?",
+    "shortAnswer": "If the server mostly pushes and the client rarely talks back, Server-Sent Events are the simplest: plain HTTP, automatic reconnect and resume. WebSockets fit when both sides send often with low latency, like chat or games, but need sticky connection handling and their own heartbeats. Long polling is the fallback that works everywhere, at the cost of more requests and latency.",
+    "answerMarkdown": "**Short polling:** the client asks every few seconds. Simple, wasteful, and latency equals the interval.\n\n**Long polling**\n- The client sends a request; the server holds it until there is news or a timeout (say 25 s), then the client immediately asks again.\n- Works through any proxy and firewall, plain HTTP, easy to load balance.\n- Costs: a new request per message batch, headers each time, and a gap between responses where events must be buffered. Ordering across reconnects needs a cursor.\n\n**Server-Sent Events (SSE)**\n- One long-lived HTTP response streaming `text/event-stream`; **server → client only**.\n- The browser reconnects automatically and sends `Last-Event-ID`, so the server can resume.\n- Works over HTTP/2 with many streams on one connection. Some proxies buffer responses; disable buffering.\n- Great for notifications, live dashboards, progress and LLM token streaming.\n\n**WebSockets**\n- Full duplex over one TCP connection after an HTTP upgrade; tiny frames, lowest latency.\n- Best for chat, collaborative editing, games, anything with frequent client → server messages.\n- Costs: stateful connections (scale with a backplane or a managed service), your own heartbeats, reconnect and resume logic, and some corporate proxies interfere.\n\n**Operational points for all of them**\n- Each open connection holds memory; plan connections per server.\n- Deploys drop connections, so clients must reconnect with jitter and resume from a cursor.\n- Authenticate at connect time and re-check when tokens expire.\n\n**In .NET**, SignalR negotiates WebSockets, then SSE, then long polling, and Azure SignalR Service holds the connections for you.\n\n**Interview tip:** Pick based on direction and frequency of messages, then mention reconnect-and-resume; that is where real systems fail.",
+    "tags": [
+      "websockets",
+      "sse",
+      "real-time"
+    ],
+    "level": "mid"
   }
 ]

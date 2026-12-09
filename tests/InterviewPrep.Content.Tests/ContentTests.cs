@@ -310,15 +310,22 @@ public class ContentTests
     }
 
     [Test]
-    public void SystemDesignCases_AtLeast11()
+    public void SystemDesignCases_AtLeast26()
     {
-        Assert.That(Catalog.Value.Cards.Count(c => c.TopicId == "system-design-cases"), Is.GreaterThanOrEqualTo(11));
+        Assert.That(Catalog.Value.Cards.Count(c => c.TopicId == "system-design-cases"), Is.GreaterThanOrEqualTo(26));
     }
 
     [Test]
-    public void SystemDesignFundamentals_AtLeast8()
+    public void SystemDesignFundamentals_AtLeast22()
     {
-        Assert.That(Catalog.Value.Cards.Count(c => c.TopicId == "system-design-fundamentals"), Is.GreaterThanOrEqualTo(8));
+        Assert.That(Catalog.Value.Cards.Count(c => c.TopicId == "system-design-fundamentals"), Is.GreaterThanOrEqualTo(22));
+    }
+
+    [Test]
+    public void CardIds_AreUnique()
+    {
+        var duplicates = Catalog.Value.Cards.GroupBy(c => c.Id).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+        Assert.That(duplicates, Is.Empty, "duplicate card ids");
     }
 
     private static readonly string[] CaseOutline =
@@ -326,9 +333,31 @@ public class ContentTests
         "### Requirements", "### Estimates", "### API & data model", "### High-level design", "### Deep dive", "### Wrap-up",
     ];
 
+    // Full design prompts ("Design a ...") follow the outline; the other case cards are focused deep dives.
+    private static bool IsFullDesign(QuestionCard c) => c.Question.StartsWith("Design ", StringComparison.Ordinal);
+
     public static IEnumerable<TestCaseData> CaseCards() =>
-        Catalog.Value.Cards.Where(c => c.TopicId == "system-design-cases")
+        Catalog.Value.Cards.Where(c => c.TopicId == "system-design-cases" && IsFullDesign(c))
             .Select(c => new TestCaseData(c).SetArgDisplayNames(c.Id));
+
+    public static IEnumerable<TestCaseData> FocusedSystemDesignCards() =>
+        Catalog.Value.Cards
+            .Where(c => c.TopicId == "system-design-fundamentals" || (c.TopicId == "system-design-cases" && !IsFullDesign(c)))
+            .Select(c => new TestCaseData(c).SetArgDisplayNames(c.Id));
+
+    [TestCaseSource(nameof(FocusedSystemDesignCards))]
+    public void FocusedSystemDesignCards_Are120To300Words(QuestionCard card)
+    {
+        Assert.That(card.Id, Does.Match(@"^sd[fc]-\d{2}$"), "system design card id");
+        var words = card.AnswerMarkdown.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
+        Assert.That(words, Is.InRange(120, 300), "focused answer word count");
+    }
+
+    [Test]
+    public void SystemDesignCases_HaveAtLeast12DeepDives()
+    {
+        Assert.That(Catalog.Value.Cards.Count(c => c.TopicId == "system-design-cases" && !IsFullDesign(c)), Is.GreaterThanOrEqualTo(12));
+    }
 
     [TestCaseSource(nameof(CaseCards))]
     public void CaseCards_FollowOutline(QuestionCard card)
