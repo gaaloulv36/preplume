@@ -79,7 +79,12 @@
   </div>
 } @else if (level() && cards().length === 0) {
   <app-empty-state icon="inbox" [title]="levelEmptyTitle()" message="Try another level, or study every level.">
-    <button class="btn all-levels" (click)="setLevel('')">Show all levels</button>
+    <div class="empty-actions">
+      <button class="btn all-levels" (click)="setLevel('')">Show all levels</button>
+      @if (mode() === 'due') {
+        <button class="btn btn-secondary show-all" (click)="setMode('all')">Browse all cards</button>
+      }
+    </div>
   </app-empty-state>
 } @else if (mode() === 'due') {
   <app-empty-state icon="circle-check" title="Nothing due" message="You are caught up here. Browse every card, or practise out loud in a mock interview.">

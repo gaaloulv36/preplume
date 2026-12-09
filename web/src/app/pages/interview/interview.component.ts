@@ -44,6 +44,14 @@ function pad(n: number): string {
           <span>Not enough {{ levelLabels[lv] }} questions for these topics, so some come from the nearest levels.</span>
         </p>
       }
+      @if (askedCount(); as asked) {
+        @if (questions().length < asked) {
+          <p class="level-note short-note" role="status">
+            <app-icon name="info" [size]="16" />
+            <span>Only {{ questions().length }} questions were available for these topics, fewer than the {{ asked }} you asked for.</span>
+          </p>
+        }
+      }
       @if (current(); as q) {
         <p class="meta">Question {{ position() }} / {{ questions().length }}</p>
         <app-progress-bar label="Interview progress" [percent]="(100 * (position() - 1)) / questions().length" />
@@ -151,6 +159,8 @@ export class InterviewComponent {
   protected readonly levelLabels = LEVEL_LABELS;
   /** Set (from ?filled=) when the setup page asked for a level and adjacent levels filled the session. */
   protected readonly filledLevel = signal<CardLevel | null>(null);
+  /** Set (from ?asked=) to the question count requested for a level session that came out shorter. */
+  protected readonly askedCount = signal<number | null>(null);
   protected readonly session = signal<SessionDetailDto | null>(null);
   protected readonly loading = signal(true);
   protected readonly loadFailed = signal(false);
@@ -229,7 +239,11 @@ export class InterviewComponent {
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(p => this.load(p.get('id') ?? ''));
     this.route.queryParamMap
       .pipe(takeUntilDestroyed())
-      .subscribe(q => this.filledLevel.set(CARD_LEVELS.find(l => l === q.get('filled')) ?? null));
+      .subscribe(q => {
+        this.filledLevel.set(CARD_LEVELS.find(l => l === q.get('filled')) ?? null);
+        const asked = Number(q.get('asked'));
+        this.askedCount.set(Number.isInteger(asked) && asked > 0 ? asked : null);
+      });
   }
 
   protected topicName(id: string): string {

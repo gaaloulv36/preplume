@@ -153,6 +153,24 @@ describe('InterviewComponent', () => {
     expect(note.getAttribute('role')).toBe('status');
   });
 
+  it('says so when the level session is shorter than asked for', async () => {
+    const f = setup({ getSession: () => of(session()) }, { asked: '10' });
+    await settle(f);
+    const note = q(f, '.short-note');
+    expect(note.textContent).toContain('Only 2 questions were available for these topics, fewer than the 10 you asked for.');
+    expect(note.getAttribute('role')).toBe('status');
+  });
+
+  it('shows no short notice when the session has what was asked, or ?asked= is not a number', async () => {
+    let f = setup({ getSession: () => of(session()) }, { asked: '2' });
+    await settle(f);
+    expect(q(f, '.short-note')).toBeNull();
+    TestBed.resetTestingModule();
+    f = setup({ getSession: () => of(session()) }, { asked: 'lots' });
+    await settle(f);
+    expect(q(f, '.short-note')).toBeNull();
+  });
+
   it('shows no level notice normally, or for an unknown level', async () => {
     let f = setup({ getSession: () => of(session()) });
     await settle(f);

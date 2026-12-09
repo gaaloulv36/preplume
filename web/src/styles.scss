@@ -55,6 +55,8 @@
   --accent-2: #6ea8ff;
   --good: #3dd68c;
   --warn: #f5b84c;
+  // Olympian level gold. Same value as --warn today, but a separate token so the two can diverge.
+  --mythic: #f5b84c;
   --bad: #f87171;
 
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35), 0 1px 1px rgb(0 0 0 / 0.2);
@@ -78,6 +80,7 @@
   --accent-2: #2f6fe4;
   --good: #047857;
   --warn: #b45309;
+  --mythic: #b45309;
   --bad: #dc2626;
 
   --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.05);

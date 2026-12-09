@@ -36,11 +36,11 @@ export const LEVEL_LABELS: Record<CardLevel, string> = {
     .mid { --tone: var(--accent-2); }
     .senior { --tone: var(--accent); }
     .olympian {
-      color: var(--warn);
+      color: var(--mythic);
       background:
-        linear-gradient(135deg, color-mix(in srgb, var(--warn) 20%, transparent), color-mix(in srgb, var(--accent) 16%, transparent));
-      border-color: color-mix(in srgb, var(--warn) 55%, transparent);
-      box-shadow: 0 0 10px -2px color-mix(in srgb, var(--warn) 45%, transparent);
+        linear-gradient(135deg, color-mix(in srgb, var(--mythic) 20%, transparent), color-mix(in srgb, var(--accent) 16%, transparent));
+      border-color: color-mix(in srgb, var(--mythic) 55%, transparent);
+      box-shadow: 0 0 10px -2px color-mix(in srgb, var(--mythic) 45%, transparent);
       letter-spacing: 0.02em;
     }
     @media (forced-colors: active) {

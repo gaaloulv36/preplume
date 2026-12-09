@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { ApiService } from '../../core/api.service';
-import { JobMatch } from '../../core/api.models';
+import { JobMatch, SessionCreatedDto } from '../../core/api.models';
 import { JobMatchComponent } from './job-match.component';
 
 const match: JobMatch = {
@@ -11,6 +11,15 @@ const match: JobMatch = {
   studyTopicIds: ['k8s', 'csharp'],
   coveragePercent: 50,
 };
+
+/** A created session with `count` questions (the setup page asks for 10 by default). */
+const created = (levelFilled: boolean, count = 10): SessionCreatedDto => ({
+  id: 's1',
+  startedUtc: '',
+  endsUtc: '',
+  questions: Array.from({ length: count }, (_, i) => ({ cardId: `c${i}`, question: `Q${i}?`, topicId: 'csharp' })),
+  levelFilled,
+});
 
 function setup(api: Record<string, unknown>) {
   TestBed.configureTestingModule({
@@ -133,7 +142,7 @@ describe('JobMatchComponent', () => {
     });
 
     it('sends the chosen level', async () => {
-      const createSession = vi.fn(() => of({ id: 's1', startedUtc: '', endsUtc: '', questions: [], levelFilled: false }));
+      const createSession = vi.fn(() => of(created(false)));
       const { f, navigate } = await analyzed(createSession);
       choose(f, 'olympian');
       await settle(f);
@@ -144,7 +153,7 @@ describe('JobMatchComponent', () => {
     });
 
     it('tells the interview page when levels were filled', async () => {
-      const createSession = vi.fn(() => of({ id: 's1', startedUtc: '', endsUtc: '', questions: [], levelFilled: true }));
+      const createSession = vi.fn(() => of(created(true)));
       const { f, navigate } = await analyzed(createSession);
       choose(f, 'senior');
       await settle(f);
@@ -153,8 +162,28 @@ describe('JobMatchComponent', () => {
       expect(navigate).toHaveBeenCalledWith(['/interview', 's1'], { queryParams: { filled: 'senior' } });
     });
 
+    it('tells the interview page when the level session is shorter than asked', async () => {
+      const createSession = vi.fn(() => of(created(true, 4)));
+      const { f, navigate } = await analyzed(createSession);
+      choose(f, 'olympian');
+      await settle(f);
+      q(f, 'button.start').click();
+      await settle(f);
+      expect(navigate).toHaveBeenCalledWith(['/interview', 's1'], { queryParams: { filled: 'olympian', asked: 10 } });
+    });
+
+    it('a short session without filling only passes ?asked=', async () => {
+      const createSession = vi.fn(() => of(created(false, 3)));
+      const { f, navigate } = await analyzed(createSession);
+      choose(f, 'junior');
+      await settle(f);
+      q(f, 'button.start').click();
+      await settle(f);
+      expect(navigate).toHaveBeenCalledWith(['/interview', 's1'], { queryParams: { asked: 10 } });
+    });
+
     it('Mixed sends no level', async () => {
-      const createSession = vi.fn(() => of({ id: 's1', startedUtc: '', endsUtc: '', questions: [], levelFilled: false }));
+      const createSession = vi.fn(() => of(created(false)));
       const { f } = await analyzed(createSession);
       choose(f, 'mid');
       choose(f, '');

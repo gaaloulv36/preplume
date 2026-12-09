@@ -164,7 +164,12 @@ export class JobMatchComponent {
       .subscribe({
         next: s => {
           this.starting.set(false);
-          if (level && s.levelFilled) void this.router.navigate(['/interview', s.id], { queryParams: { filled: level } });
+          const asked = this.questionCount();
+          const queryParams: Record<string, string | number> = {};
+          if (level && s.levelFilled) queryParams['filled'] = level;
+          // Nothing else could fill the level session: let the interview page say it is short.
+          if (level && s.questions.length < asked) queryParams['asked'] = asked;
+          if (Object.keys(queryParams).length) void this.router.navigate(['/interview', s.id], { queryParams });
           else void this.router.navigate(['/interview', s.id]);
         },
         error: err => {

@@ -308,6 +308,24 @@ describe('StudyComponent', () => {
       expect(TestBed.inject(Router).url).toBe('/questions/study?section=sec&topic=a');
     });
 
+    it('the due-mode level empty state also offers Browse all cards', async () => {
+      const getCards = vi.fn(() => of([card('c9', 'Browse Q')]));
+      const { harness, el } = await setup({ getDueCards: () => of([]), getCards }, '/questions/study?section=sec&topic=a&level=olympian');
+      click(el, 'button.show-all');
+      await settle(harness);
+      expect(TestBed.inject(Router).url).toBe('/questions/study?section=sec&topic=a&level=olympian&mode=all');
+      expect(getCards).toHaveBeenLastCalledWith({ sectionId: 'sec', topicId: 'a', level: 'olympian' });
+    });
+
+    it('the browse-mode level empty state has no Browse all cards button', async () => {
+      const { el } = await setup(
+        { getDueCards: () => of([]), getCards: () => of([]) },
+        '/questions/study?section=sec&mode=all&level=junior',
+      );
+      expect(el.querySelector('button.all-levels')).not.toBeNull();
+      expect(el.querySelector('button.show-all')).toBeNull();
+    });
+
     it('the browse empty state names the level and the section', async () => {
       const { el } = await setup(
         { getDueCards: () => of([]), getCards: () => of([]) },
