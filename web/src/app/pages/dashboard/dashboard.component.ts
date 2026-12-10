@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Observable, catchError, map, of } from 'rxjs';
 import { ApiService } from '../../core/api.service';
-import { SessionSummaryDto } from '../../core/api.models';
+import { ProgressDto, SessionSummaryDto } from '../../core/api.models';
+import { CODE_JUDGE, FieldService } from '../../core/field.service';
 import { BadgeComponent, BadgeTone } from '../../shared/ui/badge.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { IconComponent } from '../../shared/ui/icon.component';
@@ -13,6 +14,7 @@ import { ProgressBarComponent } from '../../shared/ui/progress-bar.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 import { StatTileComponent } from '../../shared/ui/stat-tile.component';
 import { NextRowComponent } from './next-row.component';
+import { FieldTagComponent } from './field-tag.component';
 import { RankHeroComponent } from './rank-hero.component';
 import { SectionCardComponent } from './section-card.component';
 
@@ -42,7 +44,7 @@ export function greetingFor(hour: number): string {
   imports: [
     RouterLink, DatePipe, DecimalPipe, PageHeaderComponent, StatTileComponent, ProgressBarComponent,
     BadgeComponent, EmptyStateComponent, SkeletonComponent, IconComponent, NextRowComponent, SectionCardComponent,
-    RankHeroComponent,
+    RankHeroComponent, FieldTagComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard.component.html',
@@ -52,13 +54,46 @@ export class DashboardComponent {
   // Error-state pattern for pages: map each request into a state, turn failures into { error: true }.
   // The four sources load in parallel and degrade independently.
   private readonly api = inject(ApiService);
+  protected readonly field = inject(FieldService);
 
-  private readonly progressState = this.load(this.api.getProgress());
+  /** Field-scoped stats; reloaded when the field changes. XP, rank and streak stay global. */
+  private readonly progressState = signal<Loaded<ProgressDto> | undefined>(undefined);
+  private progressTrack: string | undefined;
+  private requestSeq = 0;
   private readonly sessionsState = this.load(this.api.getSessions());
   private readonly problemsState = this.load(this.api.getProblems());
   private readonly lessonsState = this.load(this.api.getLessons());
 
   protected readonly greeting = greetingFor(new Date().getHours());
+  protected readonly hasCodeJudge = computed(() => {
+    this.field.current(); // re-evaluate when the field changes
+    return this.field.has(CODE_JUDGE);
+  });
+
+  constructor() {
+    this.loadProgress();
+    effect(() => {
+      const track = this.field.trackId();
+      untracked(() => {
+        if (track !== this.progressTrack) this.loadProgress();
+      });
+    });
+  }
+
+  private loadProgress(): void {
+    const seq = ++this.requestSeq;
+    const track = this.field.trackId();
+    this.progressTrack = track;
+    this.progressState.set(undefined);
+    this.api.getProgress(track).subscribe({
+      next: data => {
+        if (seq === this.requestSeq) this.progressState.set({ data, error: false });
+      },
+      error: () => {
+        if (seq === this.requestSeq) this.progressState.set({ data: undefined, error: true });
+      },
+    });
+  }
 
   private readonly progress = computed(() => this.progressState()?.data);
   protected readonly progressLoading = computed(() => this.progressState() === undefined);
@@ -90,6 +125,7 @@ export class DashboardComponent {
   );
   /** First unsolved problem, algorithms before the other sections, API order otherwise. */
   protected readonly nextProblem = computed(() => {
+    if (!this.hasCodeJudge()) return undefined;
     const unsolved = (this.problemsState()?.data ?? []).filter(p => !p.solved);
     return unsolved.find(p => p.section === 'algorithms') ?? unsolved[0];
   });

@@ -58,6 +58,12 @@
   // Olympian level gold. Same value as --warn today, but a separate token so the two can diverge.
   --mythic: #f5b84c;
   --bad: #f87171;
+  // Field (track) accents: tracks.json `accent` maps to --field-<accent>. Used on the switcher,
+  // the picker cards and the dashboard hero only; the theme accent stays the same in every field.
+  --field-violet: #9d8cff;
+  --field-orange: #fb923c;
+  --field-yellow: #facc15;
+  --field-pink: #f472b6;
 
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35), 0 1px 1px rgb(0 0 0 / 0.2);
   --shadow-md: 0 10px 28px -8px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.3);
@@ -82,6 +88,10 @@
   --warn: #b45309;
   --mythic: #b45309;
   --bad: #dc2626;
+  --field-violet: #5b47e0;
+  --field-orange: #c2410c;
+  --field-yellow: #a16207;
+  --field-pink: #be185d;
 
   --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.05);
   --shadow-md: 0 12px 28px -10px rgb(16 24 40 / 0.18), 0 2px 6px rgb(16 24 40 / 0.06);
@@ -96,6 +106,10 @@
   --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
   --accent-gradient: linear-gradient(135deg, var(--accent), var(--accent-2));
   --focus-ring: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
+  --field-violet-soft: color-mix(in srgb, var(--field-violet) 14%, transparent);
+  --field-orange-soft: color-mix(in srgb, var(--field-orange) 14%, transparent);
+  --field-yellow-soft: color-mix(in srgb, var(--field-yellow) 16%, transparent);
+  --field-pink-soft: color-mix(in srgb, var(--field-pink) 14%, transparent);
 }
 
 // ---------- Base ----------

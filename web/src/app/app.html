@@ -1,3 +1,11 @@
+@if (bare()) {
+  <main class="bare">
+    @if (demoMode) {
+      <app-demo-banner />
+    }
+    <router-outlet />
+  </main>
+} @else {
 <div class="shell">
   <!-- Phone only (hidden by CSS on wider screens): brand + menu button that opens the sidebar as a drawer. -->
   <header class="topbar">
@@ -31,9 +39,10 @@
       <img class="logo" src="favicon.svg" alt="" width="32" height="32" />
       <span class="brand-name">Prep<span class="brand-accent">lume</span></span>
     </a>
+    <app-field-switcher />
 
     <nav aria-label="Main">
-      @for (group of groups; track group.heading) {
+      @for (group of groups(); track group.heading) {
         <div class="group">
           <div class="group-heading">{{ group.heading }}</div>
           @for (item of group.items; track item.label) {
@@ -87,6 +96,7 @@
     <router-outlet />
   </main>
 </div>
+}
 
 <app-xp-toast />
 <app-level-up-dialog />

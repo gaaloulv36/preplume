@@ -1,7 +1,8 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { CARD_LEVELS, CardLevel, CreateSessionRequest, JobMatch } from '../../core/api.models';
+import { FieldService } from '../../core/field.service';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { LEVEL_LABELS } from '../../shared/ui/level-badge.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
@@ -100,6 +101,7 @@ function clamp(value: string, min: number, max: number, fallback: number): numbe
 export class JobMatchComponent {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
+  private readonly field = inject(FieldService);
 
   protected readonly text = signal('');
   protected readonly questionCount = signal(10);
@@ -115,6 +117,17 @@ export class JobMatchComponent {
   protected readonly startError = signal('');
 
   private requestSeq = 0;
+  /** The field of the shown result; a field switch re-runs the match within the new field. */
+  private matchedTrack: string | undefined;
+
+  constructor() {
+    effect(() => {
+      const track = this.field.trackId();
+      untracked(() => {
+        if (track !== this.matchedTrack && (this.result() || this.analyzing())) this.analyze();
+      });
+    });
+  }
 
   protected toInt = clamp;
 
@@ -134,7 +147,9 @@ export class JobMatchComponent {
     this.analyzing.set(true);
     this.analyzeError.set(false);
     this.startError.set('');
-    this.api.match(text).subscribe({
+    const track = (this.matchedTrack = this.field.trackId());
+    // Only scope by field when one is chosen (no track means every field, as before).
+    (track ? this.api.match(text, track) : this.api.match(text)).subscribe({
       next: r => {
         if (seq !== this.requestSeq) return;
         this.result.set(r);
@@ -159,8 +174,8 @@ export class JobMatchComponent {
       minutes: this.minutes(),
     };
     if (level) request.level = level;
-    this.api
-      .createSession(request)
+    const track = this.field.trackId();
+    (track ? this.api.createSession(request, track) : this.api.createSession(request))
       .subscribe({
         next: s => {
           this.starting.set(false);

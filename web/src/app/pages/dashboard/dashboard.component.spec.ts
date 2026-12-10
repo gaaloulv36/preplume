@@ -1,3 +1,6 @@
+import { signal } from '@angular/core';
+import { FieldService } from '../../core/field.service';
+import { track } from '../../core/field.fixtures';
 import { rewardsState } from '../../core/rewards.fixtures';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -290,5 +293,55 @@ describe('DashboardComponent', () => {
     expect(el.querySelectorAll('app-stat-tile').length).toBe(4);
     expect(el.querySelector('.error')).toBeNull();
     expect(text(el.querySelector('.streak'))).toContain('6-day streak');
+  });
+});
+
+describe('DashboardComponent (fields)', () => {
+  function setupField(features: string[] = ['codeJudge', 'ilExplorer']) {
+    const trackId = signal<string | undefined>('software');
+    const current = signal(track('software', { name: 'Software Engineering', features }));
+    const getProgress = vi.fn(() => of(progress()));
+    const getRewards = vi.fn(() => of(rewardsState()));
+    TestBed.configureTestingModule({
+      imports: [DashboardComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: ApiService,
+          useValue: { getProgress, getRewards, getSessions: () => of(sessions), getProblems: () => of(problems), getLessons: () => of(lessons) },
+        },
+        { provide: FieldService, useValue: { trackId, current, has: (f: string) => current().features.includes(f) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(DashboardComponent);
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement, trackId, current, getProgress, getRewards };
+  }
+
+  it('names the field in the hero', () => {
+    const { el } = setupField();
+    expect(text(el.querySelector('.field-tag'))).toBe('Software Engineering prep');
+  });
+
+  it('scopes the stats to the field while XP and rank stay global', async () => {
+    const { fixture, trackId, current, getProgress, getRewards } = setupField();
+    expect(getProgress).toHaveBeenLastCalledWith('software');
+    expect(getRewards).toHaveBeenCalledWith();
+    trackId.set('data');
+    current.set(track('data', { name: 'Data Science' }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(getProgress).toHaveBeenLastCalledWith('data');
+    expect(getProgress).toHaveBeenCalledTimes(2);
+    expect(getRewards.mock.calls.every(c => c.length === 0)).toBe(true);
+    expect(text(fixture.nativeElement.querySelector('.field-tag'))).toBe('Data Science prep');
+  });
+
+  it('hides the problems tile, panel and next problem in a field without the code judge', () => {
+    const { el } = setupField([]);
+    expect(text(el.querySelector('.tiles'))).not.toContain('Problems solved');
+    expect(el.querySelector('.problems-panel')).toBeNull();
+    expect(text(el.querySelector('.up-next'))).not.toContain('Next problem');
   });
 });

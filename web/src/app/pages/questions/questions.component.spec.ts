@@ -1,3 +1,5 @@
+import { signal } from '@angular/core';
+import { FieldService } from '../../core/field.service';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -63,5 +65,29 @@ describe('QuestionsComponent (section grid)', () => {
     const el = setup(() => throwError(() => new Error('down')));
     expect(el.querySelector('[role=alert]')).toBeTruthy();
     expect(el.querySelectorAll('a.section-tile').length).toBe(0);
+  });
+});
+
+describe('QuestionsComponent (fields)', () => {
+  it('asks for the current field and refetches when it changes', async () => {
+    const trackId = signal<string | undefined>('software');
+    const getSections = vi.fn(() => of([section('dotnet')]));
+    TestBed.configureTestingModule({
+      imports: [QuestionsComponent],
+      providers: [
+        provideRouter([]),
+        { provide: ApiService, useValue: { getSections } },
+        { provide: FieldService, useValue: { trackId } },
+      ],
+    });
+    const f = TestBed.createComponent(QuestionsComponent);
+    f.detectChanges();
+    await f.whenStable();
+    expect(getSections).toHaveBeenLastCalledWith('software');
+    trackId.set('data');
+    f.detectChanges();
+    await f.whenStable();
+    expect(getSections).toHaveBeenLastCalledWith('data');
+    expect(getSections).toHaveBeenCalledTimes(2);
   });
 });

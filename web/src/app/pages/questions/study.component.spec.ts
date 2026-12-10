@@ -1,3 +1,5 @@
+import { signal } from '@angular/core';
+import { FieldService } from '../../core/field.service';
 import { RewardsService } from '../../core/rewards.service';
 import { reward, rewardsState } from '../../core/rewards.fixtures';
 import { TestBed } from '@angular/core/testing';
@@ -333,5 +335,30 @@ describe('StudyComponent', () => {
       );
       expect(el.textContent).toContain('No Junior cards in this section');
     });
+  });
+});
+
+describe('StudyComponent (fields)', () => {
+  it('sends the field on sections and cards, and reloads when it changes', async () => {
+    const trackId = signal<string | undefined>('software');
+    const getSections = vi.fn(() => of(sections));
+    const getDueCards = vi.fn(() => of([card('c1', 'Q?')]));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'questions/study', component: StudyComponent }]),
+        { provide: ApiService, useValue: { getSections, getDueCards, getCards: () => of([]) } },
+        { provide: FieldService, useValue: { trackId } },
+      ],
+    });
+    const harness = await RouterTestingHarness.create('/questions/study');
+    await settle(harness);
+    expect(getSections).toHaveBeenLastCalledWith('software');
+    expect(getDueCards).toHaveBeenLastCalledWith(expect.objectContaining({ track: 'software' }));
+    const calls = getDueCards.mock.calls.length;
+    trackId.set('data');
+    await settle(harness);
+    expect(getSections).toHaveBeenLastCalledWith('data');
+    expect(getDueCards).toHaveBeenLastCalledWith(expect.objectContaining({ track: 'data' }));
+    expect(getDueCards.mock.calls.length).toBe(calls + 1);
   });
 });

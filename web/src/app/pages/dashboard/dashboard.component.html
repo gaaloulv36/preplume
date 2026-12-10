@@ -1,4 +1,7 @@
 <section class="hero">
+  @if (field.current(); as f) {
+    <app-field-tag [track]="f" />
+  }
   <app-page-header [title]="greeting" subtitle="Here is how ready you are, and what to do next.">
     @if (!progressLoading() && !failed()) {
       <app-badge class="streak" [tone]="streak() > 0 ? 'warn' : 'default'">
@@ -34,8 +37,10 @@
       [hint]="dueToday() > 0 ? softHasCards() ? 'cards waiting for review, behavioral included' : 'cards waiting for review' : 'nothing due, nice'" />
     <app-stat-tile label="Cards mastered" [value]="mastered() + ' / ' + technicalCards()" icon="brain-circuit" tone="accent"
       hint="technical sections" />
-    <app-stat-tile label="Problems solved" [value]="problemsSolved() + ' / ' + problemsTotal()" icon="code-xml" tone="good"
-      hint="algorithms and .NET internals" />
+    @if (hasCodeJudge()) {
+      <app-stat-tile label="Problems solved" [value]="problemsSolved() + ' / ' + problemsTotal()" icon="code-xml" tone="good"
+        hint="algorithms and .NET internals" />
+    }
     <app-stat-tile label="Lessons completed" [value]="lessons().completed + ' / ' + lessons().total" icon="graduation-cap"
       hint="soft skills" />
   </div>
@@ -129,6 +134,7 @@
     }
   </section>
 
+  @if (hasCodeJudge()) {
   <section class="panel problems-panel" aria-labelledby="problems-title">
     <div class="panel-head">
       <h2 id="problems-title"><app-icon name="code-xml" [size]="18" /> Problems</h2>
@@ -154,4 +160,5 @@
       </ul>
     }
   </section>
+  }
 </div>

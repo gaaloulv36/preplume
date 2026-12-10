@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, HostListener, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, HostListener, computed, effect, inject, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { catchError, of } from 'rxjs';
 import { ApiService } from '../../core/api.service';
+import { FieldService } from '../../core/field.service';
 import { RewardsService } from '../../core/rewards.service';
 import { CARD_LEVELS, CardDto, CardLevel, ReviewGrade, SectionDto } from '../../core/api.models';
 import { MarkdownPipe } from '../../shared/markdown.pipe';
@@ -41,13 +41,15 @@ export class StudyComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly rewards = inject(RewardsService);
+  private readonly field = inject(FieldService);
 
   protected readonly grades = GRADES;
   protected readonly levelChoices = LEVEL_CHOICES;
-  private readonly sectionList = toSignal(
-    this.api.getSections().pipe(catchError(() => of([] as SectionDto[]))),
-    { initialValue: [] as SectionDto[] },
-  );
+  /** The field's sections (for the topic filter); reloaded with the cards when the field changes. */
+  private readonly sectionList = signal<SectionDto[]>([]);
+  private sectionsSeq = 0;
+  /** The field the cards were last loaded for. */
+  private loadedTrack: string | undefined;
 
   protected readonly mode = signal<Mode>('due');
   protected readonly sectionId = signal('');
@@ -80,6 +82,15 @@ export class StudyComponent {
   private requestSeq = 0;
 
   constructor() {
+    this.loadSections();
+    effect(() => {
+      const track = this.field.trackId();
+      untracked(() => {
+        if (track === this.loadedTrack) return;
+        this.loadSections();
+        this.load();
+      });
+    });
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {
       const mode: Mode = params.get('mode') === 'all' ? 'all' : 'due';
       const section = params.get('section') ?? '';
@@ -155,8 +166,21 @@ export class StudyComponent {
     }
   }
 
+  private loadSections(): void {
+    const seq = ++this.sectionsSeq;
+    this.api.getSections(this.field.trackId()).subscribe({
+      next: sections => {
+        if (seq === this.sectionsSeq) this.sectionList.set(sections);
+      },
+      error: () => {
+        if (seq === this.sectionsSeq) this.sectionList.set([]);
+      },
+    });
+  }
+
   private load(): void {
     const seq = ++this.requestSeq;
+    this.loadedTrack = this.field.trackId();
     this.loading.set(true);
     this.loadFailed.set(false);
     this.sectionMissing.set(false);
@@ -165,6 +189,7 @@ export class StudyComponent {
       sectionId: this.sectionId() || undefined,
       topicId: this.topicId() || undefined,
       level: this.level() ?? undefined,
+      track: this.loadedTrack,
     };
     const source = this.mode() === 'due' ? this.api.getDueCards(opts) : this.api.getCards(opts);
     source.subscribe({

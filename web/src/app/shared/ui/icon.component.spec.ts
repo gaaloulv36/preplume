@@ -20,6 +20,10 @@ describe('IconComponent', () => {
     expect(render('code-2').getAttribute('data-icon')).toBe('code-2');
   });
 
+  it.each(['code-2', 'cog', 'zap', 'megaphone'])('resolves the field icon %s from tracks.json', name => {
+    expect(render(name).getAttribute('data-icon')).toBe(name);
+  });
+
   it('falls back to a generic icon for unknown names', () => {
     const el = render('does-not-exist');
     expect(el.querySelector('svg')).toBeTruthy();

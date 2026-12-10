@@ -1,3 +1,5 @@
+import { signal } from '@angular/core';
+import { FieldService } from '../../core/field.service';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -192,5 +194,36 @@ describe('JobMatchComponent', () => {
       await settle(f);
       expect(createSession).toHaveBeenCalledWith({ jobDescription: 'We need C#', questionCount: 10, minutes: 45 });
     });
+  });
+});
+
+describe('JobMatchComponent (fields)', () => {
+  it('matches and starts sessions within the current field, re-matching when it changes', async () => {
+    const trackId = signal<string | undefined>('software');
+    const matchFn = vi.fn(() => of(match));
+    const createSession = vi.fn(() => of({ id: 's1', startedUtc: '', endsUtc: '', questions: [] }));
+    TestBed.configureTestingModule({
+      imports: [JobMatchComponent],
+      providers: [
+        provideRouter([]),
+        { provide: ApiService, useValue: { match: matchFn, createSession } },
+        { provide: FieldService, useValue: { trackId } },
+      ],
+    });
+    const f = TestBed.createComponent(JobMatchComponent);
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    await settle(f);
+    expect(matchFn).not.toHaveBeenCalled();
+    type(f, 'textarea', 'We need C#');
+    await settle(f);
+    q(f, 'button.analyze').click();
+    await settle(f);
+    expect(matchFn).toHaveBeenLastCalledWith('We need C#', 'software');
+    trackId.set('data');
+    await settle(f);
+    expect(matchFn).toHaveBeenLastCalledWith('We need C#', 'data');
+    q(f, 'button.start').click();
+    await settle(f);
+    expect(createSession).toHaveBeenCalledWith({ jobDescription: 'We need C#', questionCount: 10, minutes: 45 }, 'data');
   });
 });

@@ -1,9 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { catchError, map, of } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { SectionDto } from '../../core/api.models';
+import { FieldService } from '../../core/field.service';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { IconComponent } from '../../shared/ui/icon.component';
@@ -91,11 +90,34 @@ type GridState = { status: 'ok'; sections: SectionDto[] } | { status: 'error' };
 })
 export class QuestionsComponent {
   private readonly api = inject(ApiService);
+  private readonly field = inject(FieldService);
 
-  protected readonly state = toSignal(
-    this.api.getSections().pipe(
-      map((sections): GridState => ({ status: 'ok', sections: sections.filter(s => s.id !== 'soft') })),
-      catchError(() => of<GridState>({ status: 'error' })),
-    ),
-  );
+  /** undefined while loading. The field's sections; reloaded when the field changes. */
+  protected readonly state = signal<GridState | undefined>(undefined);
+  private loadedTrack: string | undefined;
+  private requestSeq = 0;
+
+  constructor() {
+    this.load();
+    effect(() => {
+      const track = this.field.trackId();
+      untracked(() => {
+        if (track !== this.loadedTrack) this.load();
+      });
+    });
+  }
+
+  private load(): void {
+    const seq = ++this.requestSeq;
+    this.loadedTrack = this.field.trackId();
+    this.state.set(undefined);
+    this.api.getSections(this.loadedTrack).subscribe({
+      next: sections => {
+        if (seq === this.requestSeq) this.state.set({ status: 'ok', sections: sections.filter(s => s.id !== 'soft') });
+      },
+      error: () => {
+        if (seq === this.requestSeq) this.state.set({ status: 'error' });
+      },
+    });
+  }
 }

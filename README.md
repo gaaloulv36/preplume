@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<p align="center"><b>Your personal interview prep studio — study smart, practise for real, walk in ready.</b></p>
+<p align="center"><b>Interview prep for every field — study smart, practise for real, walk in ready.</b></p>
 
 <p align="center">
   .NET 10 · ASP.NET Core · EF Core SQLite · Roslyn · Angular 21 · runs 100% locally
@@ -14,6 +14,10 @@
 ---
 
 Preplume is a local, single-user web app for preparing technical and behavioral interviews. It is built around one engineer's profile (.NET, architecture, AI engineering) but its content is plain files you can extend. No accounts, no LLM calls, no network access at runtime — your data stays on your machine.
+
+### Fields
+
+Preplume is organised by **field** (Software Engineering, Mechanical Engineering, Electrical & Electronics, Marketing, …). You pick yours on first launch and can switch any time from the sidebar; questions, study, mock interviews, Job Match and the dashboard follow it, while XP, the daily goal and ranks stay shared across fields. **Software Engineering is the first complete field**; the others are listed as coming soon. Fields are defined in `content/tracks.json`.
 
 ## Features
 

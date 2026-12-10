@@ -6,12 +6,14 @@ import { App } from './app';
 import { routes } from './app.routes';
 import { ApiService } from './core/api.service';
 import { rewardsState } from './core/rewards.fixtures';
+import { TRACKS, track } from './core/field.fixtures';
+import { CODE_JUDGE, FIELD_STORAGE_KEY } from './core/field.service';
 
 @Component({ template: '' })
 class Stub {}
 
 /** The shell loads the rewards once at start for the sidebar rank chip. */
-const rewardsApi = { provide: ApiService, useValue: { getRewards: () => of(rewardsState()) } };
+const rewardsApi = { provide: ApiService, useValue: { getRewards: () => of(rewardsState()), getTracks: () => of(TRACKS) } };
 
 const q = (root: unknown, sel: string) => Array.from((root as HTMLElement).querySelectorAll(sel)) as HTMLElement[];
 
@@ -19,6 +21,7 @@ describe('App shell', () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: [rewardsApi] }));
   beforeEach(() => {
     localStorage.clear();
+    localStorage.setItem(FIELD_STORAGE_KEY, 'software');
     delete document.documentElement.dataset['theme'];
   });
 
@@ -83,7 +86,7 @@ describe('App shell', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([]), { provide: ApiService, useValue: { getRewards: () => of(rewardsState({ totalXp: 12345 })) } }],
+      providers: [provideRouter([]), { provide: ApiService, useValue: { getRewards: () => of(rewardsState({ totalXp: 12345 })), getTracks: () => of(TRACKS) } }],
     });
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
@@ -107,7 +110,65 @@ describe('App shell', () => {
   });
 });
 
+describe('App shell — fields', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem(FIELD_STORAGE_KEY, 'plain');
+  });
+
+  async function create(tracks = [track('plain', { name: 'Plain Field' })], url = '/') {
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [
+        provideRouter([{ path: '', component: Stub }, { path: 'welcome', component: Stub }]),
+        { provide: ApiService, useValue: { getRewards: () => of(rewardsState()), getTracks: () => of(tracks) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl(url);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('puts the field switcher under the brand', async () => {
+    const el = await create();
+    const switcher = el.querySelector('aside app-field-switcher');
+    expect(switcher).not.toBeNull();
+    expect(switcher!.previousElementSibling!.classList).toContain('brand');
+    expect(switcher!.textContent).toContain('Plain Field');
+  });
+
+  it('hides Algorithms, .NET Internals and IL Explorer when the field lacks the features', async () => {
+    const el = await create();
+    const titles = q(el, 'aside nav a').map(a => a.getAttribute('title'));
+    expect(titles).toEqual(['Dashboard', 'Questions', 'Soft Skills', 'Ranks', 'Job Match', 'Mock Interviews']);
+    expect(q(el, 'aside .group-heading').map(h => h.textContent!.trim())).not.toContain('Practice');
+  });
+
+  it('shows only the problem links when the field has the code judge but not the IL explorer', async () => {
+    const el = await create([track('plain', { features: [CODE_JUDGE] })]);
+    const titles = q(el, 'aside nav a').map(a => a.getAttribute('title'));
+    expect(titles).toContain('Algorithms');
+    expect(titles).toContain('.NET Internals');
+    expect(titles).not.toContain('IL Explorer');
+  });
+
+  it('renders the picker full screen, without the sidebar, on /welcome', async () => {
+    const el = await create(undefined, '/welcome');
+    expect(el.querySelector('aside.sidebar')).toBeNull();
+    expect(el.querySelector('.topbar')).toBeNull();
+    expect(el.querySelector('router-outlet')).not.toBeNull();
+  });
+});
+
 describe('App routes', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem(FIELD_STORAGE_KEY, 'software');
+  });
+
   it('redirects /cards to /questions, preserving query params', async () => {
     TestBed.configureTestingModule({
       providers: [
@@ -129,7 +190,7 @@ describe('App routes', () => {
   });
 
   it('registers the new destinations', () => {
-    const paths = routes.map(r => r.path);
+    const paths = routes.flatMap(r => [r.path, ...(r.children ?? []).map(c => c.path)]);
     for (const p of ['questions', 'questions/:sectionId', 'soft-skills', 'soft-skills/:lessonId', 'interviews', 'ranks']) {
       expect(paths).toContain(p);
     }
@@ -138,6 +199,7 @@ describe('App routes', () => {
 
 describe('App shell — phone navigation drawer', () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: [rewardsApi] }));
+  beforeEach(() => localStorage.setItem(FIELD_STORAGE_KEY, 'software'));
 
   async function create() {
     TestBed.configureTestingModule({

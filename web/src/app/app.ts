@@ -1,12 +1,14 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { IsActiveMatchOptions, NavigationEnd, Params, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { RewardsService, formatXp } from './core/rewards.service';
+import { CODE_JUDGE, FieldService, IL_EXPLORER } from './core/field.service';
 import { ThemeService } from './core/theme.service';
 import { DEMO_MODE } from './demo/demo-mode';
 import { DemoBannerComponent } from './demo/demo-banner.component';
+import { FieldSwitcherComponent } from './shared/ui/field-switcher.component';
 import { IconComponent } from './shared/ui/icon.component';
 import { LevelUpDialogComponent } from './shared/ui/level-up-dialog.component';
 import { RankEmblemComponent } from './shared/ui/rank-emblem.component';
@@ -20,6 +22,8 @@ interface NavItem {
   exact?: boolean;
   /** Extra path prefixes under which this item is also the current location. */
   alsoActive?: string[];
+  /** Track feature the item needs; hidden in fields without it. */
+  feature?: string;
 }
 
 interface NavGroup {
@@ -35,7 +39,7 @@ const PREFIX_MATCH: IsActiveMatchOptions = { paths: 'subset', queryParams: 'igno
 @Component({
   selector: 'app-root',
   imports: [
-    RouterOutlet, RouterLink, IconComponent, DemoBannerComponent, RankEmblemComponent, XpToastComponent, LevelUpDialogComponent,
+    RouterOutlet, RouterLink, IconComponent, FieldSwitcherComponent, DemoBannerComponent, RankEmblemComponent, XpToastComponent, LevelUpDialogComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
@@ -46,6 +50,7 @@ export class App {
   protected readonly theme = inject(ThemeService);
   protected readonly demoMode = inject(DEMO_MODE);
   protected readonly rewards = inject(RewardsService);
+  private readonly field = inject(FieldService);
   protected readonly fmt = formatXp;
   private readonly router = inject(Router);
   private readonly url = toSignal(
@@ -53,7 +58,7 @@ export class App {
     { initialValue: this.router.url },
   );
 
-  protected readonly groups: NavGroup[] = [
+  private readonly allGroups: NavGroup[] = [
     {
       heading: 'Study',
       items: [
@@ -66,9 +71,9 @@ export class App {
     {
       heading: 'Practice',
       items: [
-        { label: 'Algorithms', icon: 'binary', link: '/problems', queryParams: { section: 'algorithms' } },
-        { label: '.NET Internals', icon: 'cpu', link: '/problems', queryParams: { section: 'dotnet-internals' } },
-        { label: 'IL Explorer', icon: 'file-code', link: '/il' },
+        { label: 'Algorithms', icon: 'binary', link: '/problems', queryParams: { section: 'algorithms' }, feature: CODE_JUDGE },
+        { label: '.NET Internals', icon: 'cpu', link: '/problems', queryParams: { section: 'dotnet-internals' }, feature: CODE_JUDGE },
+        { label: 'IL Explorer', icon: 'file-code', link: '/il', feature: IL_EXPLORER },
       ],
     },
     {
@@ -80,12 +85,25 @@ export class App {
     },
   ];
 
+  /** The navigation for the current field: code tools only where the field has them; empty groups drop out. */
+  protected readonly groups = computed(() => {
+    this.field.current(); // re-evaluate when the field (or its tracks) change
+    return this.allGroups
+      .map(g => ({ ...g, items: g.items.filter(i => !i.feature || this.field.has(i.feature)) }))
+      .filter(g => g.items.length > 0);
+  });
+
+  /** The first-run picker takes the whole screen, without the sidebar. */
+  protected readonly bare = computed(() => this.url().split(/[?#]/)[0] === '/welcome');
+
   /** Phone layout: whether the sidebar drawer is open (ignored on wider screens). */
   protected readonly navOpen = signal(false);
 
   constructor() {
     // Load the rank once for the sidebar chip; failures are quiet (the chip just stays hidden).
     this.rewards.refresh();
+    // The field switcher and the adaptive navigation need the tracks.
+    this.field.load().subscribe();
     // Picking a destination in the drawer closes it.
     this.router.events
       .pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed())

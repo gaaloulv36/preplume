@@ -72,9 +72,19 @@ A card counts as **mastered** when its review interval reaches 6 days or more; s
 
 The four write endpoints above (card review, problem submit, lesson complete, session answer) return an optional `reward` (`{ xpGained, totalXp, leveledUp, rank }`, or `null` when nothing was earned). Awarding is best effort: if recording XP fails, the action itself still succeeds and `reward` is `null`. XP rules live in `XpRules` (Core); a review pays only for a card that was due before the review, and mock-interview XP needs a real answer (20+ characters) and, for the finish bonus, 3+ questions all answered.
 
+## Fields (tracks)
+
+A **field** (internally a *track*) sits above sections. `content/tracks.json` lists them with an icon, an accent token, a description, feature flags (`codeJudge`, `ilExplorer`) and a status (`ready` or `coming-soon`); each section in `sections.json` names its track, and the reserved track `core` (Soft Skills) is shown in every field.
+
+- **API.** `GET /api/tracks` returns the tracks with card and due counts. An optional `?track=` filters `/api/sections`, `/api/cards`, `/api/cards/due`, `/api/progress`, `POST /api/sessions` and `POST /api/match` to that field plus core; no `track` means every field (the old behaviour), and an unknown or coming-soon track is a 400. Rewards and ranks are never filtered. The demo interceptor mirrors this.
+- **Selection.** `FieldService` (web) stores the chosen id in `localStorage` (`preplume:field`, try/catch like the theme) and falls back to the only ready field when the stored one is unknown or not ready. No DB setting.
+- **First run.** Until a field is stored, a `canMatch` guard sends every route to `/welcome`, a full-screen picker (coming-soon fields shown but disabled).
+- **Switcher.** A menu under the sidebar brand (icon-only on the tablet rail). Switching keeps the page and pages re-fetch with the new `track`; a code tool the new field lacks, or a section outside it, goes to the dashboard.
+- **Adaptive UI.** Algorithms and .NET Internals need `codeJudge`, IL Explorer needs `ilExplorer`: the nav hides them otherwise, and `/problems*` and `/il` render `<app-not-in-field>` through a feature `canMatch` guard. The dashboard hero names the field and its stats are field-scoped; XP, rank, streak and daily goal stay global. Field accents (`--field-violet|orange|yellow|pink`) appear only on the switcher, picker cards and the dashboard hero.
+
 ## Frontend
 
-- **Shell**: sidebar grouped into Study, Practice and Career, which collapses to an icon rail below 900 px; dark/light theme via `data-theme` on `<html>` (`ThemeService`, applied before first paint).
+- **Shell**: sidebar with the field switcher under the brand, grouped into Study, Practice and Career, which collapses to an icon rail below 900 px; dark/light theme via `data-theme` on `<html>` (`ThemeService`, applied before first paint).
 - **Design system**: tokens in `web/src/styles.scss` (colours, spacing, radii, shadows, typography with Inter Variable); shared components in `web/src/app/shared/ui/` (page header, stat tile, progress ring/bar, badge, empty state, skeleton, icon via lucide-angular).
 - **Pages**: dashboard, questions (section grid → section → study), soft skills (hub → lesson), problems and problem detail (CodeMirror 6 editor, follows the theme), IL explorer, job match, mock interviews (history + session).
 - **Patterns**: each page loads with a `{ data, error }` + `catchError` state and guards against stale responses; heavy pages (editor, study, lessons) are lazy-loaded routes.
