@@ -27,11 +27,16 @@ function count(p: RegExp, text: string): number {
   return Array.from(text.matchAll(p)).length;
 }
 
-/** Port of the backend JobMatcher. */
-export function matchJob(topics: Topic[], jobDescription: string | null): JobMatch {
+/**
+ * Port of the backend JobMatcher. `scope` (optional, a field plus core) holds topic ids, any case: topics outside it
+ * are neither scored nor suggested.
+ */
+export function matchJob(topics: Topic[], jobDescription: string | null, scope?: ReadonlySet<string>): JobMatch {
   const text = jobDescription ?? '';
+  const inScope = scope ? new Set([...scope].map((id) => id.toLowerCase())) : null;
   const hits: TopicHit[] = [];
   for (const topic of topics) {
+    if (inScope && !inScope.has(topic.id.toLowerCase())) continue;
     const mentions = patternsFor(topic).reduce((sum, p) => sum + count(p, text), 0);
     if (mentions > 0) hits.push({ topicId: topic.id, name: topic.name, mentions, profileWeight: topic.profileWeight });
   }
@@ -43,7 +48,7 @@ export function matchJob(topics: Topic[], jobDescription: string | null): JobMat
   const studyTopicIds = [...hits]
     .sort((a, b) => b.mentions - a.mentions || a.profileWeight - b.profileWeight)
     .map((h) => h.topicId);
-  if (!studyTopicIds.includes(BEHAVIORAL_ID)) studyTopicIds.push(BEHAVIORAL_ID);
+  if (!studyTopicIds.includes(BEHAVIORAL_ID) && (!inScope || inScope.has(BEHAVIORAL_ID))) studyTopicIds.push(BEHAVIORAL_ID);
 
   const total = strengths.length + gaps.length;
   const coveragePercent = total === 0 ? 0 : Math.round((100 * strengths.length) / total);

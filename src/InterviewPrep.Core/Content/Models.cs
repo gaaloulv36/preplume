@@ -39,7 +39,35 @@ public static class CardLevels
 
 public enum CardKind { Technical, Concept, Behavioral }
 
-public record Section(string Id, string Name, string Icon, string Description);
+/// <summary>Whether a field (track) can be chosen yet. Serialised as "ready" or "coming-soon".</summary>
+public enum TrackStatus
+{
+    [JsonStringEnumMemberName("ready")] Ready,
+    [JsonStringEnumMemberName("coming-soon")] ComingSoon,
+}
+
+/// <summary>A field (career track) above sections, e.g. Software Engineering. Lucide icon; accent is a UI token name.</summary>
+public record Track(
+    string Id, string Name, string Icon, string Accent, string Description, string[] Features, TrackStatus Status);
+
+public static class Tracks
+{
+    /// <summary>Reserved section track: shown in every field. Never listed in tracks.json.</summary>
+    public const string Core = "core";
+
+    public const string CodeJudge = "codeJudge";
+    public const string IlExplorer = "ilExplorer";
+
+    /// <summary>The features a track may switch on.</summary>
+    public static readonly string[] KnownFeatures = [CodeJudge, IlExplorer];
+
+    public static readonly string[] StatusNames = ["ready", "coming-soon"];
+
+    public static string StatusName(TrackStatus status) => StatusNames[(int)status];
+}
+
+/// <summary><see cref="Track"/> is a track id from tracks.json, or <see cref="Tracks.Core"/>.</summary>
+public record Section(string Id, string Name, string Icon, string Description, string Track);
 
 public record Topic(string Id, string Name, string SectionId, string[] Synonyms, int ProfileWeight);
 

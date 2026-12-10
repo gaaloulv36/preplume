@@ -35,4 +35,13 @@ describe('matchJob', () => {
     const m = matchJob(topics, 'docker docker docker, c#, c# and k8s');
     expect(m.studyTopicIds).toEqual(['docker-cicd', 'csharp-language', 'kubernetes', 'behavioral']);
   });
+
+  it('with a topic scope, ignores topics outside it and adds behavioral only when in scope', () => {
+    const m = matchJob(topics, 'C# with Docker and K8s', new Set(['csharp-language', 'behavioral']));
+    expect(m.strengths.map((s) => s.topicId)).toEqual(['csharp-language']);
+    expect(m.gaps).toEqual([]);
+    expect(m.studyTopicIds).toEqual(['csharp-language', 'behavioral']);
+    expect(m.coveragePercent).toBe(100);
+    expect(matchJob(topics, 'K8s', new Set(['kubernetes'])).studyTopicIds).toEqual(['kubernetes']);
+  });
 });

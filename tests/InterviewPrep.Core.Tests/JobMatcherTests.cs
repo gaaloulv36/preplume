@@ -55,4 +55,25 @@ public class JobMatcherTests
 
         Assert.That(m.StudyTopicIds, Is.EqualTo(new[] { "docker-cicd", "csharp-language", "kubernetes", "behavioral" }));
     }
+
+    [Test]
+    public void Match_WithTopicScope_IgnoresTopicsOutsideIt()
+    {
+        var scope = new HashSet<string>(["csharp-language", "behavioral"], StringComparer.OrdinalIgnoreCase);
+
+        var m = Matcher().Match("C# with Docker and K8s", scope);
+
+        Assert.That(m.Strengths.Select(s => s.TopicId), Is.EqualTo(new[] { "csharp-language" }));
+        Assert.That(m.Gaps, Is.Empty);
+        Assert.That(m.StudyTopicIds, Is.EqualTo(new[] { "csharp-language", "behavioral" }));
+        Assert.That(m.CoveragePercent, Is.EqualTo(100));
+    }
+
+    [Test]
+    public void Match_WithScopeWithoutBehavioral_DoesNotAddIt()
+    {
+        var m = Matcher().Match("K8s", new HashSet<string>(["kubernetes"]));
+
+        Assert.That(m.StudyTopicIds, Is.EqualTo(new[] { "kubernetes" }));
+    }
 }

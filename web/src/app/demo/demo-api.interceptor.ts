@@ -24,7 +24,10 @@ import {
   RecentXpDto,
   RewardDto,
   RewardsDto,
+  Track,
+  TrackStatus,
   VisibleTest,
+  CORE_TRACK,
 } from '../core/api.models';
 import { DemoStore, StoredSession, StoredXp } from './demo-store';
 import { computeStats, localToday } from './logic/card-stats';
@@ -39,6 +42,19 @@ export interface CatalogSection {
   name: string;
   icon: string;
   description: string;
+  /** A track id from `tracks`, or 'core' (shown in every field). */
+  track: string;
+}
+
+/** A field as exported from content/tracks.json (no counts). */
+export interface CatalogTrack {
+  id: string;
+  name: string;
+  icon: string;
+  accent: string;
+  description: string;
+  features: string[];
+  status: TrackStatus;
 }
 
 export interface CatalogLesson {
@@ -59,6 +75,8 @@ export interface CatalogProblem extends ProblemSummary {
 }
 
 export interface DemoCatalog {
+  /** The fields in file order (content/tracks.json). */
+  tracks: CatalogTrack[];
   sections: CatalogSection[];
   topics: Topic[];
   cards: CardDto[];
@@ -116,6 +134,15 @@ interface Reply {
   status: number;
   body?: unknown;
 }
+
+/** What a ?track= filter keeps (mirrors the API's TrackScope): the track's sections plus core, and their topics. */
+interface TrackScope {
+  track: CatalogTrack;
+  sectionIds: Set<string>;
+  topicIds: Set<string>;
+}
+
+const CODE_JUDGE = 'codeJudge';
 const ok = (body: unknown): Reply => ({ status: 200, body });
 const noContent = (): Reply => ({ status: 204, body: null });
 const notFound = (): Reply => ({ status: 404 });
@@ -149,16 +176,17 @@ class DemoApi {
     this.backfill();
 
     if (method === 'GET') {
-      if (a === 'progress' && !b) return this.progress();
+      if (a === 'tracks' && !b) return ok(this.tracks());
+      if (a === 'progress' && !b) return this.progress(q('track'));
       if (a === 'rewards' && !b) return ok(this.rewards());
       if (a === 'ranks' && !b) return ok(this.cat.ranks);
-      if (a === 'sections' && !b) return ok(this.cat.sections.map((s) => this.sectionDto(s)));
+      if (a === 'sections' && !b) return this.sections(q('track'));
       if (a === 'sections' && b && !c) {
         const s = this.findSection(b);
         return s ? ok(this.sectionDto(s)) : notFound();
       }
-      if (a === 'cards' && !b) return this.cards(q('topicId'), q('sectionId'), q('kind'), q('level'));
-      if (a === 'cards' && b === 'due' && !c) return this.dueCards(q('topicId'), q('sectionId'), q('limit'), q('level'));
+      if (a === 'cards' && !b) return this.cards(q('topicId'), q('sectionId'), q('kind'), q('level'), q('track'));
+      if (a === 'cards' && b === 'due' && !c) return this.dueCards(q('topicId'), q('sectionId'), q('limit'), q('level'), q('track'));
       if (a === 'soft-skills' && b === 'lessons' && !c) return this.lessons();
       if (a === 'soft-skills' && b === 'lessons' && c && !d) return this.lesson(c);
       if (a === 'problems' && !b) return this.problems(q('section'));
@@ -173,8 +201,8 @@ class DemoApi {
       if (a === 'il' && !b) {
         return ok({ diagnostics: [{ line: 0, column: 0, message: NOTICE_IL }], methods: [] });
       }
-      if (a === 'match' && !b) return this.match();
-      if (a === 'sessions' && !b) return this.createSession();
+      if (a === 'match' && !b) return this.match(q('track'));
+      if (a === 'sessions' && !b) return this.createSession(q('track'));
       if (a === 'sessions' && b && c === 'answers') return this.answerSession(b);
     } else if (method === 'DELETE') {
       if (a === 'soft-skills' && b === 'lessons' && c && d === 'complete') return this.setLesson(c, false);
@@ -204,7 +232,58 @@ class DemoApi {
     return this.cat.topics.filter((t) => eq(t.section, sectionId));
   }
 
+  // ---- fields (tracks) ----
+  private catalogTracks(): CatalogTrack[] {
+    return this.cat.tracks ?? [];
+  }
+
+  private scopeOf(track: CatalogTrack): TrackScope {
+    const sectionIds = new Set(
+      this.cat.sections
+        .filter((s) => typeof s.track === 'string' && (eq(s.track, track.id) || eq(s.track, CORE_TRACK)))
+        .map((s) => s.id.toLowerCase()),
+    );
+    const topicIds = new Set(this.cat.topics.filter((t) => sectionIds.has(t.section.toLowerCase())).map((t) => t.id.toLowerCase()));
+    return { track, sectionIds, topicIds };
+  }
+
+  /** Mirrors TrackFilter.Resolve: no track is no filter; unknown, empty or coming-soon is a 400. */
+  private resolveTrack(value: string | undefined): { ok: true; scope: TrackScope | null } | { ok: false; reply: Reply } {
+    if (value === undefined) return { ok: true, scope: null };
+    const found = value.trim() ? this.catalogTracks().find((t) => eq(t.id, value)) : undefined;
+    if (!found) {
+      const ready = this.catalogTracks().filter((t) => t.status === 'ready').map((t) => t.id);
+      return { ok: false, reply: bad(`track must be one of: ${ready.join(', ')}.`) };
+    }
+    if (found.status !== 'ready') return { ok: false, reply: bad(`track '${found.id}' is coming soon.`) };
+    return { ok: true, scope: this.scopeOf(found) };
+  }
+
+  private inScope(scope: TrackScope | null, c: CardDto): boolean {
+    return scope === null || scope.topicIds.has(c.topicId.toLowerCase());
+  }
+
+  private tracks(): Track[] {
+    const states = this.store.getReviews();
+    return this.catalogTracks().map((t) => {
+      const stats = t.status === 'ready'
+        ? computeStats(this.cat.cards.filter((c) => this.inScope(this.scopeOf(t), c)), states, this.today)
+        : null;
+      return {
+        id: t.id, name: t.name, icon: t.icon, accent: t.accent, description: t.description, features: t.features,
+        status: t.status, cardCount: stats?.cards ?? 0, dueCount: stats?.dueToday ?? 0,
+      };
+    });
+  }
+
   // ---- sections / progress ----
+  private sections(track?: string): Reply {
+    const tr = this.resolveTrack(track);
+    if (!tr.ok) return tr.reply;
+    const scope = tr.scope;
+    return ok(this.cat.sections.filter((s) => scope === null || scope.sectionIds.has(s.id.toLowerCase())).map((s) => this.sectionDto(s)));
+  }
+
   private sectionStats(sectionId: string): SectionStatsDto {
     const topicIds = this.topicsIn(sectionId).map((t) => t.id.toLowerCase());
     const cards = this.cat.cards.filter((c) => topicIds.includes(c.topicId.toLowerCase()));
@@ -225,10 +304,15 @@ class DemoApi {
         stats: computeStats(this.cardsOfTopic(t.id), states, this.today),
       })),
       stats: this.sectionStats(s.id),
+      track: s.track,
     };
   }
 
-  private progress(): Reply {
+  /** With a track, topics, sections and problems cover the field plus core; lessons (core) and the streak stay global. */
+  private progress(track?: string): Reply {
+    const tr = this.resolveTrack(track);
+    if (!tr.ok) return tr.reply;
+    const scope = tr.scope;
     const states = this.store.getReviews();
     const sessions = this.store.getSessions();
     const lessonDone = this.store.getLessons();
@@ -243,7 +327,7 @@ class DemoApi {
       }
     }
 
-    const topics = this.cat.topics.map((t) => {
+    const topics = this.cat.topics.filter((t) => scope === null || scope.topicIds.has(t.id.toLowerCase())).map((t) => {
       const stats = computeStats(this.cardsOfTopic(t.id), states, this.today);
       const sc = scores.get(t.id.toLowerCase());
       return {
@@ -258,7 +342,8 @@ class DemoApi {
     });
 
     const bySection = new Map<string, number>();
-    for (const p of this.cat.problems) bySection.set(p.section, (bySection.get(p.section) ?? 0) + 1);
+    const judged = scope === null || scope.track.features.includes(CODE_JUDGE);
+    for (const p of judged ? this.cat.problems : []) bySection.set(p.section, (bySection.get(p.section) ?? 0) + 1);
     const problems = [...bySection.entries()]
       .sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0))
       .map(([section, total]) => ({ section, solved: 0, total }));
@@ -285,7 +370,7 @@ class DemoApi {
       topics,
       problems,
       streakDays: streak,
-      sections: this.cat.sections.map((s) => ({ id: s.id, name: s.name, icon: s.icon, stats: this.sectionStats(s.id) })),
+      sections: this.cat.sections.filter((s) => scope === null || scope.sectionIds.has(s.id.toLowerCase())).map((s) => ({ id: s.id, name: s.name, icon: s.icon, stats: this.sectionStats(s.id) })),
       lessons: { completed, total: this.cat.lessons.length },
     };
     return ok(progress);
@@ -317,24 +402,29 @@ class DemoApi {
     return (c) => ids.includes(c.topicId.toLowerCase());
   }
 
-  private cards(topicId?: string, sectionId?: string, kind?: string, level?: string): Reply {
+  private cards(topicId?: string, sectionId?: string, kind?: string, level?: string, track?: string): Reply {
     const lv = parseLevel(level);
     if (!lv.ok) return bad(LEVEL_ERROR);
     if (kind !== undefined && !KINDS.some((k) => eq(k, kind))) return bad(KIND_ERROR);
+    const tr = this.resolveTrack(track);
+    if (!tr.ok) return tr.reply;
     const inSection = this.sectionFilter(sectionId);
     if (!inSection) return notFound();
     const out = this.cat.cards
       .filter((c) => topicId === undefined || eq(c.topicId, topicId))
       .filter(inSection)
+      .filter((c) => this.inScope(tr.scope, c))
       .filter((c) => kind === undefined || eq(c.kind, kind))
       .filter((c) => lv.level === null || c.level === lv.level)
       .map((c) => this.toCardDto(c));
     return ok(out);
   }
 
-  private dueCards(topicId?: string, sectionId?: string, limit?: string, level?: string): Reply {
+  private dueCards(topicId?: string, sectionId?: string, limit?: string, level?: string, track?: string): Reply {
     const lv = parseLevel(level);
     if (!lv.ok) return bad(LEVEL_ERROR);
+    const tr = this.resolveTrack(track);
+    if (!tr.ok) return tr.reply;
     const inSection = this.sectionFilter(sectionId);
     if (!inSection) return notFound();
     const parsed = limit === undefined ? 20 : Number.parseInt(limit, 10);
@@ -342,6 +432,7 @@ class DemoApi {
     const due = this.cat.cards
       .filter((c) => topicId === undefined || eq(c.topicId, topicId))
       .filter(inSection)
+      .filter((c) => this.inScope(tr.scope, c))
       .filter((c) => lv.level === null || c.level === lv.level)
       .map((c) => this.toCardDto(c))
       .filter((d) => d.dueDate === null || d.dueDate <= this.today)
@@ -606,16 +697,19 @@ class DemoApi {
   }
 
   // ---- match / sessions ----
-  private match(): Reply {
+  private match(track?: string): Reply {
+    const tr = this.resolveTrack(track);
+    if (!tr.ok) return tr.reply;
     const jd = this.body['jobDescription'];
-    return ok(matchJob(this.cat.topics, typeof jd === 'string' ? jd : null));
+    return ok(matchJob(this.cat.topics, typeof jd === 'string' ? jd : null, tr.scope?.topicIds));
   }
 
   private toQuestion(c: CardDto): SessionQuestionDto {
     return { cardId: c.id, question: c.question, topicId: c.topicId };
   }
 
-  private createSession(): Reply {
+  /** ?track= limits the topic pool when the session is created; reading or answering never needs it. */
+  private createSession(track?: string): Reply {
     const b = this.body;
     const count = typeof b['questionCount'] === 'number' ? (b['questionCount'] as number) : 10;
     const minutes = typeof b['minutes'] === 'number' ? (b['minutes'] as number) : 45;
@@ -623,12 +717,18 @@ class DemoApi {
     if (minutes < 5 || minutes > 120) return bad('minutes must be between 5 and 120.');
     const lv = parseLevel(b['level']);
     if (!lv.ok) return bad(LEVEL_ERROR);
+    const tr = this.resolveTrack(track);
+    if (!tr.ok) return tr.reply;
+    const scope = tr.scope;
 
     const jd = typeof b['jobDescription'] === 'string' && b['jobDescription'].trim() ? (b['jobDescription'] as string) : null;
     let topicIds: string[];
     const ids = b['topicIds'];
-    if (jd !== null) topicIds = matchJob(this.cat.topics, jd).studyTopicIds;
-    else if (Array.isArray(ids) && ids.length > 0) topicIds = ids.filter((x): x is string => typeof x === 'string');
+    if (jd !== null) topicIds = matchJob(this.cat.topics, jd, scope?.topicIds).studyTopicIds;
+    else if (Array.isArray(ids) && ids.length > 0)
+      topicIds = ids
+        .filter((x): x is string => typeof x === 'string')
+        .filter((x) => scope === null || scope.topicIds.has(x.toLowerCase()));
     else return bad('Provide topicIds or jobDescription.');
 
     const { cards: picked, levelFilled } = pickCardsAtLevel(this.cat.cards, topicIds, count, lv.level, Math.random);

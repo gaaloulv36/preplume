@@ -22,12 +22,15 @@ public sealed class JobMatcher
             .ToArray();
     }
 
-    public JobMatch Match(string? jobDescription)
+    /// <param name="jobDescription">The job ad text; null scores nothing.</param>
+    /// <param name="topicIds">Optional scope (a field plus core): topics outside it are neither scored nor suggested.</param>
+    public JobMatch Match(string? jobDescription, IReadOnlySet<string>? topicIds = null)
     {
         var text = jobDescription ?? "";
         var hits = new List<TopicHit>();
         foreach (var (topic, patterns) in _compiled)
         {
+            if (topicIds is not null && !topicIds.Contains(topic.Id)) continue;
             var mentions = patterns.Sum(p => p.Count(text));
             if (mentions > 0)
                 hits.Add(new TopicHit(topic.Id, topic.Name, mentions, topic.ProfileWeight));
@@ -38,7 +41,7 @@ public sealed class JobMatcher
 
         var study = hits.OrderByDescending(h => h.Mentions).ThenBy(h => h.ProfileWeight)
             .Select(h => h.TopicId).ToList();
-        if (!study.Contains(BehavioralId)) study.Add(BehavioralId);
+        if (!study.Contains(BehavioralId) && (topicIds is null || topicIds.Contains(BehavioralId))) study.Add(BehavioralId);
 
         var total = strengths.Count + gaps.Count;
         var coverage = total == 0 ? 0 : (int)Math.Round(100.0 * strengths.Count / total, MidpointRounding.AwayFromZero);

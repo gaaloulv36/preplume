@@ -10,7 +10,8 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace InterviewPrep.Api.Tests;
 
-public class ApiFactory : WebApplicationFactory<Program>
+/// <summary>Hosts the API over a test content root (TestContent unless given) and a private in-memory database.</summary>
+public class ApiFactory(string? contentRoot = null) : WebApplicationFactory<Program>
 {
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
 
@@ -20,9 +21,12 @@ public class ApiFactory : WebApplicationFactory<Program>
 
     public static string TestContentRoot => Path.Combine(AppContext.BaseDirectory, "TestContent");
 
+    /// <summary>A software section, a core section and a coming-soon (mechanical) section, each with cards.</summary>
+    public static string TracksContentRoot => Path.Combine(AppContext.BaseDirectory, "TracksContent");
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseSetting("Content:Root", TestContentRoot);
+        builder.UseSetting("Content:Root", contentRoot ?? TestContentRoot);
         builder.UseSetting("ConnectionStrings:Default", "Data Source=:memory:");
         _connection.Open();
         builder.ConfigureServices(services =>

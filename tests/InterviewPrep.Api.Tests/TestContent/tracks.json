@@ -1,0 +1,4 @@
+[
+  { "id": "software", "name": "Software Engineering", "icon": "code-2", "accent": "violet", "description": "Code and systems.", "features": ["codeJudge", "ilExplorer"], "status": "ready" },
+  { "id": "mechanical", "name": "Mechanical Engineering", "icon": "cog", "accent": "orange", "description": "Machines.", "features": [], "status": "coming-soon" }
+]

@@ -428,4 +428,40 @@ public class ContentTests
             Assert.That(match.Gaps.Select(s => s.TopicId), Is.Empty, "false gaps");
         });
     }
+
+    [Test]
+    public void Tracks_AreExactlyTheSpecFields()
+    {
+        (string Id, string Name, string Icon, string Accent, TrackStatus Status, string[] Features)[] spec =
+        [
+            ("software", "Software Engineering", "code-2", "violet", TrackStatus.Ready, ["codeJudge", "ilExplorer"]),
+            ("mechanical", "Mechanical Engineering", "cog", "orange", TrackStatus.ComingSoon, []),
+            ("electrical", "Electrical & Electronics", "zap", "yellow", TrackStatus.ComingSoon, []),
+            ("marketing", "Marketing", "megaphone", "pink", TrackStatus.ComingSoon, []),
+        ];
+        var tracks = Catalog.Value.Tracks;
+        Assert.That(tracks.Select(t => t.Id), Is.EqualTo(spec.Select(s => s.Id)));
+        for (var i = 0; i < spec.Length; i++)
+        {
+            Assert.That(tracks[i].Name, Is.EqualTo(spec[i].Name));
+            Assert.That(tracks[i].Icon, Is.EqualTo(spec[i].Icon));
+            Assert.That(tracks[i].Accent, Is.EqualTo(spec[i].Accent));
+            Assert.That(tracks[i].Status, Is.EqualTo(spec[i].Status), tracks[i].Id);
+            Assert.That(tracks[i].Features, Is.EqualTo(spec[i].Features), tracks[i].Id);
+            Assert.That(tracks[i].Description, Is.Not.Empty);
+        }
+    }
+
+    [Test]
+    public void EverySection_HasAValidTrack_AndSoftIsCore()
+    {
+        var catalog = Catalog.Value;
+        var valid = catalog.Tracks.Select(t => t.Id).Append(Tracks.Core).ToHashSet();
+        foreach (var section in catalog.Sections)
+            Assert.That(valid, Does.Contain(section.Track), section.Id);
+
+        Assert.That(catalog.FindSection("soft")!.Track, Is.EqualTo(Tracks.Core));
+        Assert.That(catalog.Sections.Where(s => s.Id != "soft").Select(s => s.Track), Is.All.EqualTo("software"));
+        Assert.That(catalog.SectionIdsFor("software"), Is.EquivalentTo(SectionMapping.Keys));
+    }
 }

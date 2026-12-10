@@ -91,4 +91,51 @@ describe('ApiService', () => {
     api.getRanks().subscribe();
     expect(http.expectOne('/api/ranks').request.method).toBe('GET');
   });
+
+  describe('fields (tracks)', () => {
+    it('getTracks reads /api/tracks', () => {
+      api.getTracks().subscribe();
+      const req = http.expectOne('/api/tracks');
+      expect(req.request.method).toBe('GET');
+      req.flush([]);
+    });
+
+    it('sends ?track= on the filtered GETs when given', () => {
+      api.getSections('software').subscribe();
+      api.getProgress('software').subscribe();
+      api.getCards({ track: 'software', level: 'mid' }).subscribe();
+      api.getDueCards({ track: 'software', limit: 5 }).subscribe();
+      for (const url of ['/api/sections', '/api/progress', '/api/cards', '/api/cards/due']) {
+        const req = http.expectOne((r) => r.url === url);
+        expect(req.request.params.get('track')).toBe('software');
+        req.flush(url === '/api/progress' ? {} : []);
+      }
+    });
+
+    it('sends ?track= on match and session creation, keeping the body unchanged', () => {
+      api.match('C# dev', 'software').subscribe();
+      const match = http.expectOne((r) => r.url === '/api/match');
+      expect(match.request.params.get('track')).toBe('software');
+      expect(match.request.body).toEqual({ jobDescription: 'C# dev' });
+      match.flush({});
+      api.createSession({ topicIds: ['csharp'] }, 'software').subscribe();
+      const session = http.expectOne((r) => r.url === '/api/sessions');
+      expect(session.request.method).toBe('POST');
+      expect(session.request.params.get('track')).toBe('software');
+      expect(session.request.body).toEqual({ topicIds: ['csharp'] });
+      session.flush({});
+    });
+
+    it('sends no track param when none is given', () => {
+      api.getSections().subscribe();
+      api.getProgress().subscribe();
+      api.match('x').subscribe();
+      api.createSession({ topicIds: ['a'] }).subscribe();
+      for (const url of ['/api/sections', '/api/progress', '/api/match', '/api/sessions']) {
+        const req = http.expectOne(url);
+        expect(req.request.params.keys()).toEqual([]);
+        req.flush({});
+      }
+    });
+  });
 });

@@ -1,0 +1,5 @@
+[
+  { "id": "dotnet", "name": ".NET & C#", "icon": "code-2", "description": "C# and the .NET runtime.", "track": "software" },
+  { "id": "soft", "name": "Soft Skills", "icon": "users", "description": "Behavioral interviews.", "track": "core" },
+  { "id": "statics", "name": "Statics", "icon": "cog", "description": "Forces and beams.", "track": "mechanical" }
+]

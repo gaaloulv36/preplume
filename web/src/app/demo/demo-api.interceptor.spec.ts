@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../core/api.service';
 import { demoInterceptors, demoProviders } from './demo.providers';
@@ -15,9 +15,13 @@ const rank = (id: string, minXp: number) => ({ id, name: id.toUpperCase(), title
 
 const CATALOG: DemoCatalog = {
   ranks: [rank('mortal', 0), rank('hero', 5), rank('zeus', 400)],
+  tracks: [
+    { id: 'software', name: 'Software Engineering', icon: 'code-2', accent: 'violet', description: 'sw', features: ['codeJudge', 'ilExplorer'], status: 'ready' },
+    { id: 'mechanical', name: 'Mechanical Engineering', icon: 'cog', accent: 'orange', description: 'me', features: [], status: 'coming-soon' },
+  ],
   sections: [
-    { id: 'dotnet', name: '.NET', icon: 'code-2', description: 'd' },
-    { id: 'soft', name: 'Soft', icon: 'heart', description: 'd2' },
+    { id: 'dotnet', name: '.NET', icon: 'code-2', description: 'd', track: 'software' },
+    { id: 'soft', name: 'Soft', icon: 'heart', description: 'd2', track: 'core' },
   ],
   topics: [
     { id: 'csharp', name: 'C#', section: 'dotnet', synonyms: ['c#', 'linq'], profileWeight: 3 },
@@ -585,6 +589,122 @@ describe('demoApiInterceptor', () => {
     it('reports the level mix in section stats', async () => {
       const dotnet = await firstValueFrom(api.getSection('dotnet'));
       expect(dotnet.stats.levels).toEqual({ junior: 1, mid: 1, senior: 3, olympian: 1 });
+    });
+  });
+
+  describe('fields (tracks)', () => {
+    // Adds a coming-soon mechanical section with its own cards, like the API's TracksContent fixture.
+    const FIELDS = {
+      ...CATALOG,
+      sections: [...CATALOG.sections, { id: 'statics', name: 'Statics', icon: 'cog', description: 'd3', track: 'mechanical' }],
+      topics: [...CATALOG.topics, { id: 'beams', name: 'Beam Bending', section: 'statics', synonyms: ['beams'], profileWeight: 0 }],
+      cards: [...CATALOG.cards, card('m1', 'beams'), card('m2', 'beams', { level: 'senior' })],
+    } as unknown as DemoCatalog;
+
+    let http: HttpClient;
+    beforeEach(() => {
+      api = setup(FIELDS);
+      http = TestBed.inject(HttpClient);
+    });
+
+    const ENDPOINTS: [string, string][] = [
+      ['GET', '/api/sections'],
+      ['GET', '/api/cards'],
+      ['GET', '/api/cards/due'],
+      ['GET', '/api/progress'],
+      ['POST', '/api/sessions'],
+      ['POST', '/api/match'],
+    ];
+    const send = (method: string, url: string, track: string) =>
+      firstValueFrom(
+        method === 'GET'
+          ? http.get(url, { params: { track } })
+          : http.post(url, url.endsWith('match') ? { jobDescription: 'C#' } : { topicIds: ['csharp'] }, { params: { track } }),
+      );
+    async function error(p: Promise<unknown>): Promise<[number | undefined, string | undefined]> {
+      try {
+        await p;
+        return [undefined, undefined];
+      } catch (e) {
+        const err = e as HttpErrorResponse;
+        return [err.status, (err.error as { error?: string } | null)?.error];
+      }
+    }
+
+    it.each(ENDPOINTS)('%s %s rejects coming-soon, unknown and empty tracks with 400 like the API', async (method, url) => {
+      expect(await error(send(method, url, 'mechanical'))).toEqual([400, "track 'mechanical' is coming soon."]);
+      expect(await error(send(method, url, 'chemistry'))).toEqual([400, 'track must be one of: software.']);
+      expect(await error(send(method, url, ''))).toEqual([400, 'track must be one of: software.']);
+    });
+
+    it('lists every track with card and due counts over the field plus core', async () => {
+      await firstValueFrom(api.reviewCard('c1', 'Good'));
+      const tracks = await firstValueFrom(api.getTracks());
+      expect(tracks).toEqual([
+        {
+          id: 'software', name: 'Software Engineering', icon: 'code-2', accent: 'violet', description: 'sw',
+          features: ['codeJudge', 'ilExplorer'], status: 'ready', cardCount: 4, dueCount: 3,
+        },
+        {
+          id: 'mechanical', name: 'Mechanical Engineering', icon: 'cog', accent: 'orange', description: 'me',
+          features: [], status: 'coming-soon', cardCount: 0, dueCount: 0,
+        },
+      ]);
+    });
+
+    it('filters sections, cards and the due queue to the field plus core; no track is unchanged', async () => {
+      expect((await firstValueFrom(api.getSections())).map((s) => s.id)).toEqual(['dotnet', 'soft', 'statics']);
+      const sections = await firstValueFrom(api.getSections('SOFTWARE'));
+      expect(sections.map((s) => s.id)).toEqual(['dotnet', 'soft']);
+      expect(sections.map((s) => s.track)).toEqual(['software', 'core']);
+      expect((await firstValueFrom(api.getCards())).map((c) => c.id)).toEqual(['c1', 'c2', 'k1', 'b1', 'm1', 'm2']);
+      expect((await firstValueFrom(api.getCards({ track: 'software' }))).map((c) => c.id)).toEqual(['c1', 'c2', 'k1', 'b1']);
+      expect(await firstValueFrom(api.getCards({ track: 'software', sectionId: 'statics' }))).toEqual([]);
+      expect((await firstValueFrom(api.getDueCards({ track: 'software' }))).map((c) => c.id)).toEqual(['b1', 'c1', 'c2', 'k1']);
+      expect((await firstValueFrom(api.getDueCards())).map((c) => c.id)).toContain('m1');
+    });
+
+    it('filters progress topics and sections but keeps problems (code judge), lessons and the streak', async () => {
+      const all = await firstValueFrom(api.getProgress());
+      const sw = await firstValueFrom(api.getProgress('software'));
+      expect(all.topics.map((t) => t.topicId)).toEqual(['csharp', 'kafka', 'behavioral', 'beams']);
+      expect(sw.topics.map((t) => t.topicId)).toEqual(['csharp', 'kafka', 'behavioral']);
+      expect(sw.sections.map((s) => s.id)).toEqual(['dotnet', 'soft']);
+      expect(sw.problems).toEqual(all.problems);
+      expect(sw.lessons).toEqual(all.lessons);
+      expect(sw.streakDays).toBe(all.streakDays);
+    });
+
+    it('limits a new session to the field plus core; the session still opens without a track', async () => {
+      const s = await firstValueFrom(api.createSession({ topicIds: ['csharp', 'beams'], questionCount: 10 }, 'software'));
+      expect(new Set(s.questions.map((q) => q.topicId))).toEqual(new Set(['csharp']));
+      expect((await firstValueFrom(api.getSession(s.id))).topicIds).toEqual(['csharp']);
+      expect(await status(firstValueFrom(api.createSession({ topicIds: ['beams'] }, 'software')))).toBe(400);
+      const jd = await firstValueFrom(api.createSession({ jobDescription: 'C# and beams', questionCount: 10 }, 'software'));
+      expect(new Set(jd.questions.map((q) => q.topicId))).toEqual(new Set(['csharp', 'behavioral']));
+
+      const old = await firstValueFrom(api.createSession({ topicIds: ['beams'], questionCount: 5 }));
+      expect((await firstValueFrom(api.getSession(old.id))).questions).toHaveLength(2);
+      expect((await firstValueFrom(api.answer(old.id, 'm1', 'x', 2))).shortAnswer).toBe('S m1');
+    });
+
+    it('scores only field and core topics in Job Match', async () => {
+      const all = await firstValueFrom(api.match('C# and beams'));
+      expect(all.gaps.map((g) => g.topicId)).toEqual(['beams']);
+      const sw = await firstValueFrom(api.match('C# and beams', 'software'));
+      expect(sw.gaps).toEqual([]);
+      expect(sw.studyTopicIds).not.toContain('beams');
+      expect(sw.coveragePercent).toBe(100);
+    });
+
+    it('never filters rewards or ranks', async () => {
+      await firstValueFrom(api.reviewCard('m1', 'Good'));
+      const plain = await firstValueFrom(http.get('/api/rewards'));
+      expect((plain as { totalXp: number }).totalXp).toBeGreaterThan(0);
+      for (const track of ['software', 'mechanical', 'chemistry']) {
+        expect(await firstValueFrom(http.get('/api/rewards', { params: { track } }))).toEqual(plain);
+        expect(await status(firstValueFrom(http.get('/api/ranks', { params: { track } })))).toBeUndefined();
+      }
     });
   });
 });

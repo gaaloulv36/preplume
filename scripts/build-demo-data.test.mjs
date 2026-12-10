@@ -16,7 +16,14 @@ function fixture() {
     writeFileSync(f, typeof c === 'string' ? c : JSON.stringify(c));
   };
   w('ranks.json', JSON.parse(readFileSync(fileURLToPath(new URL('../content/ranks.json', import.meta.url)), 'utf8')));
-  w('sections.json', [{ id: 'dotnet', name: '.NET', icon: 'code', description: 'd' }]);
+  w('tracks.json', [
+    { id: 'software', name: 'Software', icon: 'code-2', accent: 'violet', description: 'sd', features: ['codeJudge'], status: 'ready', extra: 'x' },
+    { id: 'mechanical', name: 'Mechanical', icon: 'cog', accent: 'orange', description: 'md', features: [], status: 'coming-soon' },
+  ]);
+  w('sections.json', [
+    { id: 'dotnet', name: '.NET', icon: 'code', description: 'd', track: 'software' },
+    { id: 'soft', name: 'Soft', icon: 'users', description: 's', track: 'core' },
+  ]);
   w('topics.json', [
     { id: 'csharp', name: 'C#', section: 'dotnet', profileWeight: 3, synonyms: ['c#'] },
     { id: 'behavioral', name: 'Behavioral', section: 'dotnet', profileWeight: 2, synonyms: [] },
@@ -49,7 +56,7 @@ test('exports catalog without hidden tests, solutions or behavioral cards', () =
   const raw = readFileSync(out, 'utf8');
   const c = JSON.parse(raw);
 
-  assert.equal(c.sections.length, 1);
+  assert.equal(c.sections.length, 2);
   assert.equal(c.topics.length, 2);
   assert.deepEqual(c.topics[0], { id: 'csharp', name: 'C#', section: 'dotnet', synonyms: ['c#'], profileWeight: 3 });
   assert.deepEqual(c.cards.map((x) => x.id), ['c1', 'c2']);
@@ -119,4 +126,24 @@ test('sorts ranks by minXp even if the content file is unordered', () => {
   writeFileSync(f, JSON.stringify([...JSON.parse(readFileSync(f, 'utf8'))].reverse()));
   execFileSync('node', [script, root, out]);
   assert.equal(JSON.parse(readFileSync(out, 'utf8')).ranks[0].id, 'mortal');
+});
+
+test('exports the tracks and each section track', () => {
+  const { root, out } = fixture();
+  execFileSync('node', [script, root, out]);
+  const c = JSON.parse(readFileSync(out, 'utf8'));
+  assert.deepEqual(c.tracks, [
+    { id: 'software', name: 'Software', icon: 'code-2', accent: 'violet', description: 'sd', features: ['codeJudge'], status: 'ready' },
+    { id: 'mechanical', name: 'Mechanical', icon: 'cog', accent: 'orange', description: 'md', features: [], status: 'coming-soon' },
+  ]);
+  assert.deepEqual(c.sections.map((s) => [s.id, s.track]), [['dotnet', 'software'], ['soft', 'core']]);
+});
+
+test('fails closed when a section has a missing or unknown track', () => {
+  for (const track of [undefined, 'chemistry']) {
+    const { root, out } = fixture();
+    writeFileSync(join(root, 'sections.json'), JSON.stringify([{ id: 'dotnet', name: '.NET', icon: 'code', description: 'd', track }]));
+    assert.throws(() => execFileSync('node', [script, root, out], { stdio: 'pipe' }), /dotnet/);
+    assert.ok(!existsSync(out));
+  }
 });

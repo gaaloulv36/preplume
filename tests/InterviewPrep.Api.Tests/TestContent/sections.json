@@ -1,4 +1,4 @@
 [
-  { "id": "dotnet", "name": ".NET & C#", "icon": "code-2", "description": "C# and the .NET runtime." },
-  { "id": "cloud-devops", "name": "Cloud & DevOps", "icon": "cloud", "description": "Containers, CI/CD and clouds." }
+  { "id": "dotnet", "name": ".NET & C#", "icon": "code-2", "description": "C# and the .NET runtime.", "track": "software" },
+  { "id": "cloud-devops", "name": "Cloud & DevOps", "icon": "cloud", "description": "Containers, CI/CD and clouds.", "track": "software" }
 ]

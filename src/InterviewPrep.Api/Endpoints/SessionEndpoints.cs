@@ -4,6 +4,7 @@ using InterviewPrep.Core.Rewards;
 using InterviewPrep.Core.Matching;
 using InterviewPrep.Core.Sessions;
 using InterviewPrep.Infrastructure.Data;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace InterviewPrep.Api.Endpoints;
@@ -38,19 +39,23 @@ public static class SessionEndpoints
 
     public static IEndpointRouteBuilder MapSessionEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/api/sessions", async (CreateSessionRequest? request, ContentCatalog catalog, JobMatcher matcher,
-            AppDbContext db, TimeProvider time, CancellationToken ct) =>
+        // ?track= limits the topic pool to the field plus core when the session is created; reading or answering a
+        // session never needs the track, so older sessions keep working.
+        app.MapPost("/api/sessions", async (CreateSessionRequest? request, [FromQuery] string? track, ContentCatalog catalog,
+            JobMatcher matcher, AppDbContext db, TimeProvider time, CancellationToken ct) =>
         {
             var count = request?.QuestionCount ?? 10;
             var minutes = request?.Minutes ?? 45;
             if (count is < 1 or > 30) return Results.BadRequest(new { error = "questionCount must be between 1 and 30." });
             if (minutes is < 5 or > 120) return Results.BadRequest(new { error = "minutes must be between 5 and 120." });
             if (!CardEndpoints.TryParseLevel(request?.Level, out var level)) return CardEndpoints.InvalidLevel();
+            if (TrackFilter.Resolve(catalog, track, out var scope) is { } invalid) return invalid;
 
             var jd = string.IsNullOrWhiteSpace(request?.JobDescription) ? null : request!.JobDescription;
             IReadOnlyList<string> topicIds;
-            if (jd is not null) topicIds = matcher.Match(jd).StudyTopicIds;
-            else if (request?.TopicIds is { Length: > 0 } ids) topicIds = ids;
+            if (jd is not null) topicIds = matcher.Match(jd, scope?.TopicIds).StudyTopicIds;
+            else if (request?.TopicIds is { Length: > 0 } ids)
+                topicIds = scope is null ? ids : ids.Where(id => scope.TopicIds.Contains(id)).ToArray();
             else return Results.BadRequest(new { error = "Provide topicIds or jobDescription." });
 
             var (picked, levelFilled) = SessionPlanner.PickAtLevel(catalog.Cards, topicIds, count, level, Random.Shared);

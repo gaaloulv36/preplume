@@ -1,0 +1,5 @@
+[
+  { "id": "csharp-language", "name": "C# Language", "section": "dotnet", "synonyms": ["c#", "csharp"], "profileWeight": 3 },
+  { "id": "behavioral", "name": "Behavioral", "section": "soft", "synonyms": ["teamwork"], "profileWeight": 2 },
+  { "id": "beam-bending", "name": "Beam Bending", "section": "statics", "synonyms": ["beams", "bending moment"], "profileWeight": 0 }
+]

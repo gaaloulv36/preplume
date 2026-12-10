@@ -22,7 +22,10 @@ public static class ContentLoader
     // DTOs use nullable members so a missing field is detected explicitly (no silent defaults).
     private sealed record TopicDto(string? Id, string? Name, string? Section, string[]? Synonyms, int? ProfileWeight);
 
-    private sealed record SectionDto(string? Id, string? Name, string? Icon, string? Description);
+    private sealed record SectionDto(string? Id, string? Name, string? Icon, string? Description, string? Track);
+
+    private sealed record TrackDto(
+        string? Id, string? Name, string? Icon, string? Accent, string? Description, string[]? Features, string? Status);
 
     private sealed record CardDto(
         string? Id, CardKind? Kind, string? Question, string? ShortAnswer, string? AnswerMarkdown, string[]? Tags, string? Level);
@@ -44,17 +47,52 @@ public static class ContentLoader
         if (!Directory.Exists(contentRoot))
             throw new ContentValidationException(contentRoot, "content directory not found");
 
-        var sections = LoadSections(Path.Combine(contentRoot, "sections.json"));
+        var tracks = LoadTracks(Path.Combine(contentRoot, "tracks.json"));
+        var sections = LoadSections(Path.Combine(contentRoot, "sections.json"), tracks);
         var topics = LoadTopics(Path.Combine(contentRoot, "topics.json"), sections);
         var cards = LoadCards(Path.Combine(contentRoot, "cards"), topics);
         var problems = LoadProblems(Path.Combine(contentRoot, "problems"));
         var lessons = LoadLessons(Path.Combine(contentRoot, "soft-skills"), topics);
         var ranks = LoadRanks(Path.Combine(contentRoot, "ranks.json"));
-        return new ContentCatalog(sections, topics, cards, problems, lessons, ranks);
+        return new ContentCatalog(sections, topics, cards, problems, lessons, ranks, tracks);
     }
 
-    private static List<Section> LoadSections(string path)
+    private static List<Track> LoadTracks(string path)
     {
+        var raw = ReadJson<TrackDto[]>(path);
+        var tracks = new List<Track>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var t in raw)
+        {
+            if (string.IsNullOrWhiteSpace(t?.Id)) throw new ContentValidationException(path, "track missing id");
+            if (string.Equals(t.Id, Tracks.Core, StringComparison.OrdinalIgnoreCase))
+                throw new ContentValidationException(path, $"track id '{t.Id}' is reserved");
+            if (string.IsNullOrWhiteSpace(t.Name)) throw new ContentValidationException(path, $"track '{t.Id}' missing name");
+            if (string.IsNullOrWhiteSpace(t.Icon)) throw new ContentValidationException(path, $"track '{t.Id}' missing icon");
+            if (string.IsNullOrWhiteSpace(t.Accent)) throw new ContentValidationException(path, $"track '{t.Id}' missing accent");
+            if (string.IsNullOrWhiteSpace(t.Description)) throw new ContentValidationException(path, $"track '{t.Id}' missing description");
+            if (string.IsNullOrEmpty(t.Status)) throw new ContentValidationException(path, $"track '{t.Id}' missing status");
+            var statusIndex = Array.IndexOf(Tracks.StatusNames, t.Status);
+            if (statusIndex < 0)
+                throw new ContentValidationException(path,
+                    $"track '{t.Id}' has unknown status '{t.Status}' (expected one of: {string.Join(", ", Tracks.StatusNames)})");
+            var features = t.Features ?? [];
+            foreach (var feature in features)
+                if (!Tracks.KnownFeatures.Contains(feature))
+                    throw new ContentValidationException(path,
+                        $"track '{t.Id}' has unknown feature '{feature}' (expected one of: {string.Join(", ", Tracks.KnownFeatures)})");
+            if (!seen.Add(t.Id)) throw new ContentValidationException(path, $"duplicate id '{t.Id}'");
+            tracks.Add(new Track(t.Id, t.Name, t.Icon, t.Accent, t.Description, features.Distinct().ToArray(), (TrackStatus)statusIndex));
+        }
+        var ready = tracks.Count(t => t.Status == TrackStatus.Ready);
+        if (ready != 1)
+            throw new ContentValidationException(path, $"exactly one track must be ready (found {ready})");
+        return tracks;
+    }
+
+    private static List<Section> LoadSections(string path, List<Track> tracks)
+    {
+        var trackIds = new HashSet<string>(tracks.Select(t => t.Id).Append(Tracks.Core), StringComparer.OrdinalIgnoreCase);
         var raw = ReadJson<SectionDto[]>(path);
         var sections = new List<Section>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -64,8 +102,13 @@ public static class ContentLoader
             if (string.IsNullOrWhiteSpace(s.Name)) throw new ContentValidationException(path, $"section '{s.Id}' missing name");
             if (string.IsNullOrWhiteSpace(s.Icon)) throw new ContentValidationException(path, $"section '{s.Id}' missing icon");
             if (string.IsNullOrWhiteSpace(s.Description)) throw new ContentValidationException(path, $"section '{s.Id}' missing description");
+            if (string.IsNullOrWhiteSpace(s.Track)) throw new ContentValidationException(path, $"section '{s.Id}' missing track");
+            if (!trackIds.Contains(s.Track))
+                throw new ContentValidationException(path, $"section '{s.Id}' has unknown track '{s.Track}'");
             if (!seen.Add(s.Id)) throw new ContentValidationException(path, $"duplicate id '{s.Id}'");
-            sections.Add(new Section(s.Id, s.Name, s.Icon, s.Description));
+            // Store the canonical id (tracks.json spelling, or "core") so comparisons stay simple.
+            var track = tracks.FirstOrDefault(t => string.Equals(t.Id, s.Track, StringComparison.OrdinalIgnoreCase))?.Id ?? Tracks.Core;
+            sections.Add(new Section(s.Id, s.Name, s.Icon, s.Description, track));
         }
         return sections;
     }

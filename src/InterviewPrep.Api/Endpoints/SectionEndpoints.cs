@@ -6,18 +6,22 @@ namespace InterviewPrep.Api.Endpoints;
 
 public record SectionTopicDto(string Id, string Name, int ProfileWeight, SectionStatsDto Stats);
 
+/// <summary><see cref="Track"/> is the section's field id, or "core" for sections shown in every field.</summary>
 public record SectionDto(
-    string Id, string Name, string Icon, string Description, SectionTopicDto[] Topics, SectionStatsDto Stats);
+    string Id, string Name, string Icon, string Description, SectionTopicDto[] Topics, SectionStatsDto Stats, string Track);
 
 public static class SectionEndpoints
 {
     public static IEndpointRouteBuilder MapSectionEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/sections", async (ContentCatalog catalog, AppDbContext db, TimeProvider time, CancellationToken ct) =>
+        app.MapGet("/api/sections", async (string? track, ContentCatalog catalog, AppDbContext db, TimeProvider time, CancellationToken ct) =>
         {
+            if (TrackFilter.Resolve(catalog, track, out var scope) is { } invalid) return invalid;
             var states = await CardStats.LoadStates(db, ct);
             var today = CardStats.Today(time);
-            return Results.Ok(catalog.Sections.Select(s => ToDto(s, catalog, states, today)).ToArray());
+            return Results.Ok(catalog.Sections
+                .Where(s => scope is null || scope.SectionIds.Contains(s.Id))
+                .Select(s => ToDto(s, catalog, states, today)).ToArray());
         });
 
         app.MapGet("/api/sections/{id}", async (string id, ContentCatalog catalog, AppDbContext db, TimeProvider time, CancellationToken ct) =>
@@ -39,7 +43,7 @@ public static class SectionEndpoints
             CardStats.Compute(CardsOf(catalog, t.Id), states, today))).ToArray();
         var sectionCards = topics.SelectMany(t => CardsOf(catalog, t.Id));
         return new SectionDto(section.Id, section.Name, section.Icon, section.Description, topicDtos,
-            CardStats.Compute(sectionCards, states, today));
+            CardStats.Compute(sectionCards, states, today), section.Track);
     }
 
     private static IEnumerable<QuestionCard> CardsOf(ContentCatalog catalog, string topicId) =>

@@ -74,6 +74,7 @@ app.MapMatchEndpoints();
 app.MapProblemEndpoints();
 app.MapCardEndpoints();
 app.MapSectionEndpoints();
+app.MapTrackEndpoints();
 app.MapLessonEndpoints();
 app.MapSessionEndpoints();
 app.MapProgressEndpoints();

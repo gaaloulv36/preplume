@@ -4,7 +4,8 @@ All study material lives in `content/` as plain files. It is validated when the 
 
 ```
 content/
-  sections.json                 ordered sections shown in Questions
+  tracks.json                   fields (tracks), e.g. Software Engineering
+  sections.json                 ordered sections shown in Questions, each in a field or core
   topics.json                   topics, each in one section
   cards/<topic-id>.json         flashcards for a topic
   soft-skills/lessons.json      lesson index
@@ -18,9 +19,13 @@ After any change, run:
 dotnet test tests/InterviewPrep.Content.Tests
 ```
 
+## Fields — `content/tracks.json`
+
+Ordered array of `{ id, name, icon, accent, description, features, status }`. `icon` is a lucide name; `accent` is a UI accent token (for example `violet`). `features` may contain `codeJudge` (coding problems) and `ilExplorer`. `status` is `ready` or `coming-soon`, and exactly one field must be `ready` for now. The id `core` is reserved.
+
 ## Sections — `content/sections.json`
 
-Ordered array of `{ id, name, icon, description }`. `icon` is a lucide icon name in kebab-case (for example `database`, `cloud`). The `soft` section holds behavioral and product topics and appears under Soft Skills rather than Questions.
+Ordered array of `{ id, name, icon, description, track }`. `track` is a field id from `tracks.json`, or `core` for sections shown in every field (today only `soft`). `icon` is a lucide icon name in kebab-case (for example `database`, `cloud`). The `soft` section holds behavioral and product topics and appears under Soft Skills rather than Questions.
 
 ## Topics — `content/topics.json`
 

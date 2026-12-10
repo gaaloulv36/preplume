@@ -1,13 +1,13 @@
 [
-  { "id": "dotnet", "name": ".NET & C#", "icon": "code-2", "description": "C# language features, the .NET runtime and garbage collector, and async and concurrency." },
-  { "id": "backend", "name": "Backend", "icon": "server", "description": "Server-side frameworks, real-time communication and testing practices beyond core .NET." },
-  { "id": "api", "name": "APIs", "icon": "plug", "description": "Designing and building Web APIs with REST, OData, GraphQL and gRPC." },
-  { "id": "database", "name": "Databases", "icon": "database", "description": "Relational and NoSQL data stores, EF Core, caching and query tuning." },
-  { "id": "architecture", "name": "Design Patterns & Architecture", "icon": "layers", "description": "SOLID, design patterns, clean architecture, DDD, microservices and messaging systems." },
-  { "id": "system-design", "name": "System Design", "icon": "network", "description": "Designing scalable distributed systems: fundamentals, estimation and classic interview design problems." },
-  { "id": "web", "name": "Web & Frontend", "icon": "globe", "description": "Building browser UIs with Angular, TypeScript, Blazor and React." },
-  { "id": "ai", "name": "AI & LLM", "icon": "sparkles", "description": "Working with large language models, RAG and AI-powered features in production." },
-  { "id": "cloud-devops", "name": "Cloud & DevOps", "icon": "cloud", "description": "Containers, CI/CD, observability, Kubernetes, infrastructure as code and the major clouds." },
-  { "id": "domain", "name": "Domain & Optimization", "icon": "factory", "description": "ERP, WMS and APS domain knowledge plus optimization and scheduling algorithms." },
-  { "id": "soft", "name": "Soft Skills", "icon": "users", "description": "Behavioral interviews, communication and product thinking." }
+  { "id": "dotnet", "name": ".NET & C#", "icon": "code-2", "description": "C# language features, the .NET runtime and garbage collector, and async and concurrency.", "track": "software" },
+  { "id": "backend", "name": "Backend", "icon": "server", "description": "Server-side frameworks, real-time communication and testing practices beyond core .NET.", "track": "software" },
+  { "id": "api", "name": "APIs", "icon": "plug", "description": "Designing and building Web APIs with REST, OData, GraphQL and gRPC.", "track": "software" },
+  { "id": "database", "name": "Databases", "icon": "database", "description": "Relational and NoSQL data stores, EF Core, caching and query tuning.", "track": "software" },
+  { "id": "architecture", "name": "Design Patterns & Architecture", "icon": "layers", "description": "SOLID, design patterns, clean architecture, DDD, microservices and messaging systems.", "track": "software" },
+  { "id": "system-design", "name": "System Design", "icon": "network", "description": "Designing scalable distributed systems: fundamentals, estimation and classic interview design problems.", "track": "software" },
+  { "id": "web", "name": "Web & Frontend", "icon": "globe", "description": "Building browser UIs with Angular, TypeScript, Blazor and React.", "track": "software" },
+  { "id": "ai", "name": "AI & LLM", "icon": "sparkles", "description": "Working with large language models, RAG and AI-powered features in production.", "track": "software" },
+  { "id": "cloud-devops", "name": "Cloud & DevOps", "icon": "cloud", "description": "Containers, CI/CD, observability, Kubernetes, infrastructure as code and the major clouds.", "track": "software" },
+  { "id": "domain", "name": "Domain & Optimization", "icon": "factory", "description": "ERP, WMS and APS domain knowledge plus optimization and scheduling algorithms.", "track": "software" },
+  { "id": "soft", "name": "Soft Skills", "icon": "users", "description": "Behavioral interviews, communication and product thinking.", "track": "core" }
 ]

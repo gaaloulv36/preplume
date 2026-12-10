@@ -25,6 +25,7 @@ import {
   SessionSummaryDto,
   SolutionResponse,
   SubmitResponse,
+  Track,
 } from './api.models';
 
 function params(values: Record<string, string | number | undefined | null>): HttpParams {
@@ -40,6 +41,8 @@ export interface CardQuery {
   sectionId?: string;
   kind?: CardKind;
   level?: CardLevel;
+  /** Field id: only that field's cards plus core. Omit for every field. */
+  track?: string;
 }
 
 export interface DueCardQuery {
@@ -47,6 +50,8 @@ export interface DueCardQuery {
   sectionId?: string;
   limit?: number;
   level?: CardLevel;
+  /** Field id: only that field's cards plus core. Omit for every field. */
+  track?: string;
 }
 
 const enc = encodeURIComponent;
@@ -55,12 +60,18 @@ const enc = encodeURIComponent;
 export class ApiService {
   private readonly http = inject(HttpClient);
 
-  getProgress(): Observable<ProgressDto> {
-    return this.http.get<ProgressDto>('/api/progress');
+  /** Every field with its card and due counts. */
+  getTracks(): Observable<Track[]> {
+    return this.http.get<Track[]>('/api/tracks');
   }
 
-  getSections(): Observable<SectionDto[]> {
-    return this.http.get<SectionDto[]>('/api/sections');
+  /** With a track, topics, sections and problems cover that field plus core; XP and the streak stay global. */
+  getProgress(track?: string): Observable<ProgressDto> {
+    return this.http.get<ProgressDto>('/api/progress', { params: params({ track }) });
+  }
+
+  getSections(track?: string): Observable<SectionDto[]> {
+    return this.http.get<SectionDto[]>('/api/sections', { params: params({ track }) });
   }
 
   getSection(id: string): Observable<SectionDto> {
@@ -68,13 +79,13 @@ export class ApiService {
   }
 
   getCards(opts: CardQuery = {}): Observable<CardDto[]> {
-    const { topicId, sectionId, kind, level } = opts;
-    return this.http.get<CardDto[]>('/api/cards', { params: params({ topicId, sectionId, kind, level }) });
+    const { topicId, sectionId, kind, level, track } = opts;
+    return this.http.get<CardDto[]>('/api/cards', { params: params({ topicId, sectionId, kind, level, track }) });
   }
 
   getDueCards(opts: DueCardQuery = {}): Observable<CardDto[]> {
-    const { topicId, sectionId, limit, level } = opts;
-    return this.http.get<CardDto[]>('/api/cards/due', { params: params({ topicId, sectionId, limit, level }) });
+    const { topicId, sectionId, limit, level, track } = opts;
+    return this.http.get<CardDto[]>('/api/cards/due', { params: params({ topicId, sectionId, limit, level, track }) });
   }
 
   getLessons(): Observable<LessonSummaryDto[]> {
@@ -117,12 +128,14 @@ export class ApiService {
     return this.http.post<IlResult>('/api/il', { code, optimize });
   }
 
-  match(jobDescription: string): Observable<JobMatch> {
-    return this.http.post<JobMatch>('/api/match', { jobDescription });
+  /** With a track, only that field's topics plus core are scored. */
+  match(jobDescription: string, track?: string): Observable<JobMatch> {
+    return this.http.post<JobMatch>('/api/match', { jobDescription }, { params: params({ track }) });
   }
 
-  createSession(req: CreateSessionRequest): Observable<SessionCreatedDto> {
-    return this.http.post<SessionCreatedDto>('/api/sessions', req);
+  /** With a track, the topic pool is limited to that field plus core. */
+  createSession(req: CreateSessionRequest, track?: string): Observable<SessionCreatedDto> {
+    return this.http.post<SessionCreatedDto>('/api/sessions', req, { params: params({ track }) });
   }
 
   answer(sessionId: string, cardId: string, answerText: string, selfScore: number): Observable<AnswerResponse> {

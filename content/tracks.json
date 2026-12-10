@@ -1,0 +1,38 @@
+[
+  {
+    "id": "software",
+    "name": "Software Engineering",
+    "icon": "code-2",
+    "accent": "violet",
+    "description": ".NET and C#, APIs, databases, architecture, system design, cloud and AI, with a C# code judge and an IL explorer.",
+    "features": ["codeJudge", "ilExplorer"],
+    "status": "ready"
+  },
+  {
+    "id": "mechanical",
+    "name": "Mechanical Engineering",
+    "icon": "cog",
+    "accent": "orange",
+    "description": "Statics, strength of materials, thermodynamics, fluids, machine design and manufacturing.",
+    "features": [],
+    "status": "coming-soon"
+  },
+  {
+    "id": "electrical",
+    "name": "Electrical & Electronics",
+    "icon": "zap",
+    "accent": "yellow",
+    "description": "Circuits, power systems, analog and digital electronics, signals and control.",
+    "features": [],
+    "status": "coming-soon"
+  },
+  {
+    "id": "marketing",
+    "name": "Marketing",
+    "icon": "megaphone",
+    "accent": "pink",
+    "description": "Brand, growth and performance marketing, campaigns, analytics and go-to-market.",
+    "features": [],
+    "status": "coming-soon"
+  }
+]

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const PRIVATE_CARD_FILES = new Set(['behavioral.json']);
 const LEVELS = ['junior', 'mid', 'senior', 'olympian'];
+const CORE_TRACK = 'core'; // reserved: a section shown in every field
 
 const readText = (p) => readFileSync(p, 'utf8');
 const readJson = (p) => JSON.parse(readText(p).replace(/^\uFEFF/, ''));
@@ -14,9 +15,16 @@ const sorted = (xs) => [...xs].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 const dirs = (d) => sorted(readdirSync(d)).filter((n) => statSync(join(d, n)).isDirectory());
 
 export function buildCatalog(root) {
-  const sections = readJson(join(root, 'sections.json')).map((s) => ({
-    id: s.id, name: s.name, icon: s.icon, description: s.description,
+  const tracks = readJson(join(root, 'tracks.json')).map((t) => ({
+    id: t.id, name: t.name, icon: t.icon, accent: t.accent, description: t.description,
+    features: t.features ?? [], status: t.status,
   }));
+  const trackIds = new Set([...tracks.map((t) => t.id.toLowerCase()), CORE_TRACK]);
+  const sections = readJson(join(root, 'sections.json')).map((s) => {
+    if (typeof s.track !== 'string' || !trackIds.has(s.track.toLowerCase()))
+      throw new Error(`section '${s.id}' (${join(root, 'sections.json')}): missing or unknown track '${s.track}'`);
+    return { id: s.id, name: s.name, icon: s.icon, description: s.description, track: s.track };
+  });
   const ranks = readJson(join(root, 'ranks.json'))
     .map((r) => ({ id: r.id, name: r.name, title: r.title, icon: r.icon, lore: r.lore, minXp: r.minXp }))
     .sort((a, b) => a.minXp - b.minXp);
@@ -84,7 +92,7 @@ export function buildCatalog(root) {
     }
   }
 
-  return { sections, topics, cards, lessons, problems, ranks };
+  return { tracks, sections, topics, cards, lessons, problems, ranks };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
@@ -97,7 +105,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import
   mkdirSync(dirname(outFile), { recursive: true });
   writeFileSync(outFile, JSON.stringify(catalog));
   console.log(
-    `catalog: ${catalog.sections.length} sections, ${catalog.topics.length} topics, ${catalog.cards.length} cards, ` +
+    `catalog: ${catalog.tracks.length} tracks, ${catalog.sections.length} sections, ${catalog.topics.length} topics, ${catalog.cards.length} cards, ` +
       `${catalog.lessons.length} lessons, ${catalog.problems.length} problems, ${catalog.ranks.length} ranks -> ${outFile}`,
   );
 }

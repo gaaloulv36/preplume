@@ -258,6 +258,30 @@ export interface SectionDto {
   description: string;
   topics: SectionTopicDto[];
   stats: SectionStatsDto;
+  /** The section's field (track) id, or 'core' when it is shown in every field. */
+  track?: string;
+}
+
+// ---- Fields (tracks) ----
+export type TrackStatus = 'ready' | 'coming-soon';
+
+/** The reserved track of sections shown in every field. */
+export const CORE_TRACK = 'core';
+
+/** A field (internally a track), e.g. Software Engineering. Counts cover the field plus core; 0 while coming soon. */
+export interface Track {
+  id: string;
+  name: string;
+  /** Lucide icon name (kebab-case). */
+  icon: string;
+  /** Accent token name, e.g. 'violet'. */
+  accent: string;
+  description: string;
+  /** Feature flags such as 'codeJudge' and 'ilExplorer'. */
+  features: string[];
+  status: TrackStatus;
+  cardCount: number;
+  dueCount: number;
 }
 
 // ---- Soft skills ----

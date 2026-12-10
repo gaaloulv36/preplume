@@ -30,14 +30,16 @@ public static class CardEndpoints
 {
     public static IEndpointRouteBuilder MapCardEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/cards", async (string? topicId, string? sectionId, CardKind? kind, string? level, ContentCatalog catalog, AppDbContext db) =>
+        app.MapGet("/api/cards", async (string? topicId, string? sectionId, CardKind? kind, string? level, string? track, ContentCatalog catalog, AppDbContext db) =>
         {
             if (!TryParseLevel(level, out var atLevel)) return InvalidLevel();
+            if (TrackFilter.Resolve(catalog, track, out var scope) is { } invalid) return invalid;
             if (!TryInSection(catalog, sectionId, out var inSection)) return Results.NotFound();
             var states = await LoadStates(db);
             var cards = catalog.Cards
                 .Where(c => topicId is null || string.Equals(c.TopicId, topicId, StringComparison.OrdinalIgnoreCase))
                 .Where(inSection)
+                .Where(c => scope is null || scope.Includes(c))
                 .Where(c => kind is null || c.Kind == kind)
                 .Where(c => atLevel is null || c.Level == atLevel)
                 .Select(c => ToDto(c, states))
@@ -45,9 +47,10 @@ public static class CardEndpoints
             return Results.Ok(cards);
         });
 
-        app.MapGet("/api/cards/due", async (string? topicId, string? sectionId, int? limit, string? level, ContentCatalog catalog, AppDbContext db, TimeProvider time) =>
+        app.MapGet("/api/cards/due", async (string? topicId, string? sectionId, int? limit, string? level, string? track, ContentCatalog catalog, AppDbContext db, TimeProvider time) =>
         {
             if (!TryParseLevel(level, out var atLevel)) return InvalidLevel();
+            if (TrackFilter.Resolve(catalog, track, out var scope) is { } invalid) return invalid;
             if (!TryInSection(catalog, sectionId, out var inSection)) return Results.NotFound();
             var today = CardStats.Today(time);
             var max = Math.Clamp(limit ?? 20, 1, 100);
@@ -55,6 +58,7 @@ public static class CardEndpoints
             var due = catalog.Cards
                 .Where(c => topicId is null || string.Equals(c.TopicId, topicId, StringComparison.OrdinalIgnoreCase))
                 .Where(inSection)
+                .Where(c => scope is null || scope.Includes(c))
                 .Where(c => atLevel is null || c.Level == atLevel)
                 .Select(c => ToDto(c, states))
                 .Where(d => CardStats.IsDue(d.DueDate, today))

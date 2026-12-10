@@ -390,8 +390,8 @@ public class ContentLoaderTests
     {
         File.WriteAllText(Path.Combine(_temp, "sections.json"), """
             [
-              { "id": "dotnet", "name": "A", "icon": "code-2", "description": "d" },
-              { "id": "DotNet", "name": "B", "icon": "cloud", "description": "d" }
+              { "id": "dotnet", "name": "A", "icon": "code-2", "description": "d", "track": "software" },
+              { "id": "DotNet", "name": "B", "icon": "cloud", "description": "d", "track": "software" }
             ]
             """);
 
@@ -460,5 +460,144 @@ public class ContentLoaderTests
         var ex = Assert.Throws<ContentValidationException>(() => ContentLoader.Load(_temp))!;
 
         Assert.That(ex.Reason, Does.Contain("duplicate id"));
+    }
+
+    // ---- tracks (fields) ----
+
+    private const string SoftwareTrack =
+        """{ "id": "software", "name": "Software", "icon": "code-2", "accent": "violet", "description": "d", "features": ["codeJudge"], "status": "ready" }""";
+
+    private const string MechanicalTrack =
+        """{ "id": "mechanical", "name": "Mechanical", "icon": "cog", "accent": "orange", "description": "d", "features": [], "status": "coming-soon" }""";
+
+    private void WriteTracks(params string[] tracks) =>
+        File.WriteAllText(Path.Combine(_temp, "tracks.json"), "[" + string.Join(",", tracks) + "]");
+
+    private ContentValidationException LoadFails() =>
+        Assert.Throws<ContentValidationException>(() => ContentLoader.Load(_temp))!;
+
+    [Test]
+    public void Load_ValidFixture_ExposesTracksInOrder()
+    {
+        var catalog = ContentLoader.Load(Fixture);
+
+        Assert.That(catalog.Tracks.Select(t => t.Id), Is.EqualTo(new[] { "software", "mechanical" }));
+        var software = catalog.FindTrack("SOFTWARE")!;
+        Assert.That(software.Status, Is.EqualTo(TrackStatus.Ready));
+        Assert.That(software.Features, Is.EqualTo(new[] { "codeJudge", "ilExplorer" }));
+        Assert.That(software.Accent, Is.EqualTo("violet"));
+        Assert.That(catalog.FindTrack("mechanical")!.Status, Is.EqualTo(TrackStatus.ComingSoon));
+        Assert.That(catalog.FindTrack("core"), Is.Null);
+        Assert.That(catalog.FindSection("dotnet")!.Track, Is.EqualTo("software"));
+        Assert.That(catalog.FindSection("cloud-devops")!.Track, Is.EqualTo("core"));
+    }
+
+    [Test]
+    public void SectionIdsFor_IsTheTrackPlusCore()
+    {
+        var catalog = ContentLoader.Load(Fixture);
+
+        Assert.That(catalog.SectionIdsFor("software"), Is.EquivalentTo(new[] { "dotnet", "cloud-devops" }));
+        Assert.That(catalog.SectionIdsFor("Mechanical"), Is.EquivalentTo(new[] { "cloud-devops" }));
+        Assert.That(catalog.SectionIdsFor("software").Contains("DOTNET"), Is.True, "case-insensitive");
+    }
+
+    [Test]
+    public void Load_MissingTracksFile_Throws()
+    {
+        File.Delete(Path.Combine(_temp, "tracks.json"));
+
+        Assert.That(LoadFails().FilePath, Does.EndWith("tracks.json"));
+    }
+
+    [Test]
+    public void Load_SectionMissingTrack_Throws()
+    {
+        File.WriteAllText(Path.Combine(_temp, "sections.json"), """
+            [
+              { "id": "dotnet", "name": "A", "icon": "code-2", "description": "d", "track": "software" },
+              { "id": "cloud-devops", "name": "B", "icon": "cloud", "description": "d" }
+            ]
+            """);
+
+        var ex = LoadFails();
+
+        Assert.That(ex.FilePath, Does.EndWith("sections.json"));
+        Assert.That(ex.Reason, Does.Contain("cloud-devops").And.Contain("missing track"));
+    }
+
+    [Test]
+    public void Load_SectionUnknownTrack_Throws()
+    {
+        File.WriteAllText(Path.Combine(_temp, "sections.json"), """
+            [
+              { "id": "dotnet", "name": "A", "icon": "code-2", "description": "d", "track": "software" },
+              { "id": "cloud-devops", "name": "B", "icon": "cloud", "description": "d", "track": "chemistry" }
+            ]
+            """);
+
+        var ex = LoadFails();
+
+        Assert.That(ex.FilePath, Does.EndWith("sections.json"));
+        Assert.That(ex.Reason, Does.Contain("unknown track 'chemistry'"));
+    }
+
+    [Test]
+    public void Load_TrackUnknownFeature_Throws()
+    {
+        WriteTracks(SoftwareTrack.Replace("\"codeJudge\"", "\"codeJudge\", \"teleport\""), MechanicalTrack);
+
+        var ex = LoadFails();
+
+        Assert.That(ex.FilePath, Does.EndWith("tracks.json"));
+        Assert.That(ex.Reason, Does.Contain("unknown feature 'teleport'"));
+    }
+
+    [Test]
+    public void Load_NoReadyTrack_Throws()
+    {
+        WriteTracks(SoftwareTrack.Replace("\"ready\"", "\"coming-soon\""), MechanicalTrack);
+
+        Assert.That(LoadFails().Reason, Does.Contain("exactly one track must be ready"));
+    }
+
+    [Test]
+    public void Load_TwoReadyTracks_Throws()
+    {
+        WriteTracks(SoftwareTrack, MechanicalTrack.Replace("\"coming-soon\"", "\"ready\""));
+
+        Assert.That(LoadFails().Reason, Does.Contain("exactly one track must be ready"));
+    }
+
+    [Test]
+    public void Load_DuplicateTrackId_Throws()
+    {
+        WriteTracks(SoftwareTrack, MechanicalTrack.Replace("\"mechanical\"", "\"Software\""));
+
+        Assert.That(LoadFails().Reason, Does.Contain("duplicate id"));
+    }
+
+    [Test]
+    public void Load_ReservedCoreTrackId_Throws()
+    {
+        WriteTracks(SoftwareTrack, MechanicalTrack.Replace("\"mechanical\"", "\"core\""));
+
+        Assert.That(LoadFails().Reason, Does.Contain("reserved"));
+    }
+
+    [TestCase("\"status\": \"ready\"", "\"status\": \"done\"", "unknown status 'done'")]
+    [TestCase(", \"status\": \"ready\"", "", "missing status")]
+    [TestCase("\"accent\": \"violet\"", "\"accent\": \"\"", "missing accent")]
+    [TestCase("\"icon\": \"code-2\"", "\"icon\": \"\"", "missing icon")]
+    [TestCase("\"description\": \"d\"", "\"description\": \" \"", "missing description")]
+    [TestCase("\"name\": \"Software\"", "\"name\": \"\"", "missing name")]
+    public void Load_TrackMissingOrInvalidField_Throws(string from, string to, string reason)
+    {
+        WriteTracks(SoftwareTrack.Replace(from, to), MechanicalTrack);
+
+        var ex = LoadFails();
+
+        Assert.That(ex.FilePath, Does.EndWith("tracks.json"));
+        Assert.That(ex.Reason, Does.Contain(reason));
     }
 }

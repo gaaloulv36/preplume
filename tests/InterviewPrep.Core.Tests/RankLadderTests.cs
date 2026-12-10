@@ -103,7 +103,7 @@ public class RankLadderTests
     [Test]
     public void Catalog_SortsDescendingMinXp_SoEvaluateStillWorks()
     {
-        var catalog = new InterviewPrep.Core.Content.ContentCatalog([], [], [], [], [], Ranks.Reverse().ToList());
+        var catalog = new InterviewPrep.Core.Content.ContentCatalog([], [], [], [], [], Ranks.Reverse().ToList(), []);
         Assert.That(catalog.Ranks.Select(r => r.MinXp), Is.Ordered.Ascending);
         Assert.That(RankLadder.Evaluate(catalog.Ranks, 150).Rank.Id, Is.EqualTo("hero"));
         Assert.That(RankLadder.Evaluate(catalog.Ranks, 9000).Rank.Id, Is.EqualTo("zeus"));

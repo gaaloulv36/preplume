@@ -29,6 +29,8 @@
   <ItemGroup>
     <Compile Remove="TestContent/**" />
     <None Include="TestContent\**\*" CopyToOutputDirectory="PreserveNewest" LinkBase="TestContent" />
+    <Compile Remove="TracksContent/**" />
+    <None Include="TracksContent\**\*" CopyToOutputDirectory="PreserveNewest" LinkBase="TracksContent" />
   </ItemGroup>
 
 </Project>

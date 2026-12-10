@@ -23,8 +23,10 @@ public static class ProgressEndpoints
 {
     public static IEndpointRouteBuilder MapProgressEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/progress", async (ContentCatalog catalog, AppDbContext db, TimeProvider time, CancellationToken ct) =>
+        // With a track, topics, sections and problems cover the field plus core; the streak and lessons (core) stay global.
+        app.MapGet("/api/progress", async (string? track, ContentCatalog catalog, AppDbContext db, TimeProvider time, CancellationToken ct) =>
         {
+            if (TrackFilter.Resolve(catalog, track, out var scope) is { } invalid) return invalid;
             var today = CardStats.Today(time);
             DateOnly LocalDay(DateTime utc) =>
                 DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), time.LocalTimeZone));
@@ -40,7 +42,7 @@ public static class ProgressEndpoints
                 .GroupBy(x => x.Topic!, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => g.Average(x => (double)x.SelfScore), StringComparer.OrdinalIgnoreCase);
 
-            var topics = catalog.Topics.Select(t =>
+            var topics = catalog.Topics.Where(t => scope is null || scope.TopicIds.Contains(t.Id)).Select(t =>
             {
                 var cards = catalog.Cards.Where(c => string.Equals(c.TopicId, t.Id, StringComparison.OrdinalIgnoreCase)).ToList();
                 var reviewed = cards.Count(c => reviewByCard.ContainsKey(c.Id));
@@ -54,6 +56,7 @@ public static class ProgressEndpoints
             var solved = submissions.Where(s => s.Status == RunStatus.Passed)
                 .Select(s => s.ProblemId).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var problems = catalog.Problems
+                .Where(_ => scope is null || scope.HasFeature(Tracks.CodeJudge))
                 .GroupBy(p => p.Section, StringComparer.OrdinalIgnoreCase)
                 .Select(g => new SectionProgressDto(g.Key, g.Count(p => solved.Contains(p.Id)), g.Count()))
                 .OrderBy(s => s.Section, StringComparer.Ordinal)
@@ -69,7 +72,7 @@ public static class ProgressEndpoints
                 .Concat(lessonDone.Select(l => LocalDay(l.CompletedUtc)))
                 .ToHashSet();
 
-            var sections = catalog.Sections.Select(s => new SectionProgressItemDto(s.Id, s.Name, s.Icon,
+            var sections = catalog.Sections.Where(s => scope is null || scope.SectionIds.Contains(s.Id)).Select(s => new SectionProgressItemDto(s.Id, s.Name, s.Icon,
                 CardStats.Compute(
                     catalog.TopicsInSection(s.Id).SelectMany(t => catalog.Cards.Where(c =>
                         string.Equals(c.TopicId, t.Id, StringComparison.OrdinalIgnoreCase))),
