@@ -119,12 +119,14 @@ export class JobMatchComponent {
   private requestSeq = 0;
   /** The field of the shown result; a field switch re-runs the match within the new field. */
   private matchedTrack: string | undefined;
+  /** The text behind the shown result: a field switch re-scores it, not later edits. */
+  private analyzedText = '';
 
   constructor() {
     effect(() => {
       const track = this.field.trackId();
       untracked(() => {
-        if (track !== this.matchedTrack && (this.result() || this.analyzing())) this.analyze();
+        if (track !== this.matchedTrack && (this.result() || this.analyzing())) this.analyze(this.analyzedText);
       });
     });
   }
@@ -140,9 +142,10 @@ export class JobMatchComponent {
     this.level.set(CARD_LEVELS.find(l => l === value) ?? '');
   }
 
-  protected analyze(): void {
-    const text = this.text().trim();
+  protected analyze(source = this.text()): void {
+    const text = source.trim();
     if (!text) return;
+    this.analyzedText = text;
     const seq = ++this.requestSeq;
     this.analyzing.set(true);
     this.analyzeError.set(false);

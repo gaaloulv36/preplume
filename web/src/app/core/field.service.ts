@@ -9,6 +9,8 @@ export const FIELD_STORAGE_KEY = 'preplume:field';
 /** Track features that gate pages and navigation. */
 export const CODE_JUDGE = 'codeJudge';
 export const IL_EXPLORER = 'ilExplorer';
+/** The ready field used before /api/tracks answers, so a stale stored id is never sent. */
+export const DEFAULT_FIELD = 'software';
 
 function readStored(): string | null {
   try {
@@ -40,8 +42,13 @@ export class FieldService {
     const ready = this.list().filter(t => t.status === 'ready');
     return ready.find(t => t.id === this.stored()) ?? ready[0] ?? null;
   });
-  /** The id sent as `?track=`; before the tracks load, the stored id; undefined when unknown. */
-  readonly trackId = computed<string | undefined>(() => this.current()?.id ?? this.stored() ?? undefined);
+  /**
+   * The id sent as `?track=`. Before the tracks load, a stored choice maps to the default ready
+   * field (an unknown or coming-soon id would be a 400); undefined when nothing is chosen.
+   */
+  readonly trackId = computed<string | undefined>(
+    () => this.current()?.id ?? (this.stored() !== null ? DEFAULT_FIELD : undefined),
+  );
 
   /** Loads the tracks once; completes (without throwing) even when the request fails. */
   load(): Observable<void> {

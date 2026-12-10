@@ -23,18 +23,19 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
       @if (field.tracks().length === 0) {
         @if (failed()) {
           <p class="error" role="alert">Could not load the fields. Is the backend running on :5080?</p>
+          <button type="button" class="btn btn-secondary retry" (click)="retry()">Try again</button>
         } @else {
           <div class="card"><app-skeleton [lines]="3" /></div>
         }
       } @else {
-        <div class="cards" role="radiogroup" aria-label="Fields">
+        <ul class="cards" aria-label="Fields">
           @for (t of field.tracks(); track t.id) {
+            <li>
             <button
               type="button"
-              role="radio"
               class="field-card"
               [class.selected]="t.id === selected()"
-              [attr.aria-checked]="t.id === selected()"
+              [attr.aria-pressed]="t.id === selected()"
               [attr.aria-disabled]="t.status !== 'ready' ? 'true' : null"
               [style.--field]="accent(t)"
               (click)="pick(t)"
@@ -50,8 +51,9 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
                 <span class="count">{{ t.cardCount }} questions</span>
               }
             </button>
+            </li>
           }
-        </div>
+        </ul>
         <button type="button" class="btn continue" [disabled]="!selected()" (click)="continue()">
           Continue <app-icon name="arrow-right" [size]="16" />
         </button>
@@ -64,9 +66,10 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
     .logo { border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
     h1 { margin: var(--space-2) 0 0; font-size: var(--text-2xl); letter-spacing: -0.02em; line-height: 1.2; }
     .lead { margin: 0 0 var(--space-3); color: var(--text-muted); max-width: 52ch; }
-    .cards { display: grid; gap: var(--space-3); width: 100%; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+    .cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); width: 100%; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+    li { display: flex; }
     .field-card {
-      display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-1) var(--space-3);
+      width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-1) var(--space-3);
       padding: var(--space-4); border: 2px solid var(--border); border-radius: var(--radius-lg);
       background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer;
       transition: border-color var(--duration), box-shadow var(--duration);
@@ -97,6 +100,11 @@ export class FieldPickerComponent {
   protected readonly soft = (t: Track) => fieldAccentSoft(t.accent);
 
   constructor() {
+    this.retry();
+  }
+
+  protected retry(): void {
+    this.failed.set(false);
     this.field.load().subscribe(() => this.failed.set(this.field.tracks().length === 0));
   }
 

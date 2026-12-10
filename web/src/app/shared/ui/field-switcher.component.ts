@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Track } from '../../core/api.models';
 import { fieldAccent, fieldAccentSoft } from '../../core/field-accent';
@@ -8,14 +8,17 @@ import { IconComponent } from './icon.component';
 /**
  * Sidebar field switcher: a menu button showing the current field. Expanded in the sidebar and the
  * phone drawer; icon-only (with a tooltip) on the tablet rail. Coming-soon fields are disabled.
+ * Menu-button pattern: opening focuses the checked item; Up/Down/Home/End move focus (skipping
+ * disabled items); Escape or a choice closes and returns focus to the button; focus leaving closes.
  */
 @Component({
   selector: 'app-field-switcher',
   imports: [RouterLink, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '(document:keydown.escape)': 'close()',
     '(document:click)': 'onDocumentClick($event)',
+    '(window:resize)': 'close()',
+    '(focusout)': 'onFocusOut($event)',
   },
   template: `
     @let cur = field.current();
@@ -28,6 +31,7 @@ import { IconComponent } from './icon.component';
       [attr.aria-label]="'Field: ' + name() + '. Change field'"
       [title]="'Field: ' + name()"
       (click)="toggle()"
+      (keydown)="onTriggerKey($event)"
     >
       <span class="bubble" [style.color]="accent(cur)" [style.background]="soft(cur)">
         <app-icon [name]="cur?.icon ?? 'compass'" [size]="16" />
@@ -36,12 +40,14 @@ import { IconComponent } from './icon.component';
       <app-icon class="chev" name="chevron-down" [size]="16" />
     </button>
     @if (open()) {
-      <div class="menu" id="field-menu" role="menu" aria-label="Fields" [style.top.px]="pos().top" [style.left.px]="pos().left">
+      <div class="menu" id="field-menu" role="menu" aria-label="Fields" [style.top.px]="pos().top" [style.left.px]="pos().left"
+        (keydown)="onMenuKey($event)">
         @for (t of field.tracks(); track t.id) {
           <button
             type="button"
             role="menuitemradio"
             class="item"
+            tabindex="-1"
             [attr.aria-checked]="t.id === cur?.id"
             [attr.aria-disabled]="t.status !== 'ready' ? 'true' : null"
             (click)="choose(t)"
@@ -55,7 +61,7 @@ import { IconComponent } from './icon.component';
             }
           </button>
         }
-        <a class="item change" role="menuitem" routerLink="/welcome" (click)="close()">
+        <a class="item change" role="menuitem" tabindex="-1" routerLink="/welcome" (click)="close(true)">
           <span class="bubble"><app-icon name="compass" [size]="16" /></span>
           <span class="item-name">Change field</span>
         </a>
@@ -100,6 +106,7 @@ import { IconComponent } from './icon.component';
 export class FieldSwitcherComponent {
   protected readonly field = inject(FieldService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   protected readonly open = signal(false);
   protected readonly pos = signal({ top: 0, left: 0 });
@@ -108,29 +115,94 @@ export class FieldSwitcherComponent {
   protected readonly soft = (t: Track | null) => fieldAccentSoft(t?.accent);
 
   protected toggle(): void {
-    if (this.open()) {
-      this.close();
-      return;
-    }
-    // The sidebar scrolls, so the menu is fixed-positioned next to the button: below it when the
-    // sidebar is expanded, beside it on the narrow tablet rail.
-    const r = this.host.nativeElement.querySelector('.trigger')!.getBoundingClientRect();
-    const rail = r.width > 0 && r.width < 80;
-    this.pos.set(rail ? { top: r.top, left: r.right + 8 } : { top: r.bottom + 4, left: r.left });
-    this.open.set(true);
+    if (this.open()) this.close(true);
+    else this.openMenu('checked');
   }
 
-  protected close(): void {
+  /** Closes the menu; `refocus` puts focus back on the button (Escape, a choice, a second click). */
+  protected close(refocus = false): void {
+    if (!this.open()) return;
     this.open.set(false);
+    if (refocus) this.trigger().focus();
   }
 
   protected choose(t: Track): void {
     if (t.status !== 'ready') return;
     this.field.select(t.id);
-    this.close();
+    this.close(true);
+  }
+
+  protected onTriggerKey(event: KeyboardEvent): void {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      this.openMenu(event.key === 'ArrowUp' ? 'last' : 'checked');
+    } else if (event.key === 'Escape' && this.open()) {
+      event.stopPropagation(); // the phone drawer also closes on Escape; this one is ours
+      this.close(true);
+    }
+  }
+
+  protected onMenuKey(event: KeyboardEvent): void {
+    const items = this.enabledItems();
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    let next: HTMLElement | undefined;
+    switch (event.key) {
+      case 'Escape':
+        event.preventDefault();
+        event.stopPropagation(); // keep the phone drawer open
+        this.close(true);
+        return;
+      case 'ArrowDown':
+        next = items[(at + 1) % items.length];
+        break;
+      case 'ArrowUp':
+        next = items[(at - 1 + items.length) % items.length];
+        break;
+      case 'Home':
+        next = items[0];
+        break;
+      case 'End':
+        next = items[items.length - 1];
+        break;
+      case 'Tab':
+        this.close();
+        return;
+      default:
+        return;
+    }
+    event.preventDefault();
+    next?.focus();
   }
 
   protected onDocumentClick(event: Event): void {
     if (this.open() && !this.host.nativeElement.contains(event.target as Node)) this.close();
+  }
+
+  protected onFocusOut(event: FocusEvent): void {
+    const to = event.relatedTarget as Node | null;
+    if (this.open() && to && !this.host.nativeElement.contains(to)) this.close();
+  }
+
+  private openMenu(focus: 'checked' | 'last'): void {
+    // The sidebar scrolls, so the menu is fixed-positioned next to the button: below it when the
+    // sidebar is expanded, beside it on the narrow tablet rail. A resize closes it.
+    const r = this.trigger().getBoundingClientRect();
+    const rail = r.width > 0 && r.width < 80;
+    this.pos.set(rail ? { top: r.top, left: r.right + 8 } : { top: r.bottom + 4, left: r.left });
+    this.open.set(true);
+    this.cdr.detectChanges(); // render the items now so one can take focus
+    const items = this.enabledItems();
+    const checked = items.find(i => i.getAttribute('aria-checked') === 'true');
+    (focus === 'last' ? items[items.length - 1] : (checked ?? items[0]))?.focus();
+  }
+
+  private trigger(): HTMLButtonElement {
+    return this.host.nativeElement.querySelector('.trigger') as HTMLButtonElement;
+  }
+
+  private enabledItems(): HTMLElement[] {
+    return Array.from(
+      this.host.nativeElement.querySelectorAll<HTMLElement>('[role=menu] [role^=menuitem]:not([aria-disabled=true])'),
+    );
   }
 }

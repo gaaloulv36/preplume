@@ -67,6 +67,25 @@ describe('routes — fields', () => {
     expect(TestBed.inject(Router).url).toBe('/welcome');
   });
 
+  it('does not redirect / once a field is stored', async () => {
+    localStorage.setItem(FIELD_STORAGE_KEY, 'plain');
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        {
+          provide: ApiService,
+          useValue: {
+            getTracks: () => of([track('plain')]), getProgress: () => NEVER, getSessions: () => NEVER,
+            getProblems: () => NEVER, getLessons: () => NEVER, getRewards: () => NEVER,
+          },
+        },
+      ],
+    });
+    const harness = await RouterTestingHarness.create('/');
+    expect(TestBed.inject(Router).url).toBe('/');
+    expect(harness.routeNativeElement!.tagName.toLowerCase()).toBe('app-dashboard');
+  });
+
   it('renders the picker on /welcome', async () => {
     configure();
     const harness = await RouterTestingHarness.create('/welcome');

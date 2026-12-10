@@ -13,7 +13,7 @@
 
 ---
 
-Preplume is a local, single-user web app for preparing technical and behavioral interviews. It is built around one engineer's profile (.NET, architecture, AI engineering) but its content is plain files you can extend. No accounts, no LLM calls, no network access at runtime — your data stays on your machine.
+Preplume is a local, single-user web app for preparing job interviews in your field: technical questions, behavioral practice and mock interviews. Its first complete field, Software Engineering, was built around one engineer's profile (.NET, architecture, AI engineering), and all content is plain files you can extend. No accounts, no LLM calls, no network access at runtime — your data stays on your machine.
 
 ### Fields
 

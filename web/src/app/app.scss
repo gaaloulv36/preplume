@@ -15,6 +15,9 @@
   background: var(--surface);
   border-right: 1px solid var(--border);
   overflow-y: auto;
+  // Sticky makes the sidebar a stacking context; lift it above <main> so the field switcher's
+  // fixed menu (beside the tablet rail) paints over the page. Phones override this for the drawer.
+  z-index: 20;
 }
 
 .brand {

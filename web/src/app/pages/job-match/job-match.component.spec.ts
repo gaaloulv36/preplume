@@ -219,11 +219,13 @@ describe('JobMatchComponent (fields)', () => {
     q(f, 'button.analyze').click();
     await settle(f);
     expect(matchFn).toHaveBeenLastCalledWith('We need C#', 'software');
+    type(f, 'textarea', 'Edited but not analysed');
+    await settle(f);
     trackId.set('data');
     await settle(f);
     expect(matchFn).toHaveBeenLastCalledWith('We need C#', 'data');
     q(f, 'button.start').click();
     await settle(f);
-    expect(createSession).toHaveBeenCalledWith({ jobDescription: 'We need C#', questionCount: 10, minutes: 45 }, 'data');
+    expect(createSession).toHaveBeenCalledWith(expect.objectContaining({ questionCount: 10, minutes: 45 }), 'data');
   });
 });

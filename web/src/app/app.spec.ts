@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { Component } from '@angular/core';
+import { ApplicationRef, Component } from '@angular/core';
+import { QuestionsComponent } from './pages/questions/questions.component';
 import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { App } from './app';
@@ -153,6 +154,46 @@ describe('App shell — fields', () => {
     expect(titles).toContain('Algorithms');
     expect(titles).toContain('.NET Internals');
     expect(titles).not.toContain('IL Explorer');
+  });
+
+  it('Escape inside the field menu closes the menu but keeps the phone drawer open', async () => {
+    const el = await create([track('plain', { name: 'Plain Field' }), track('other')]);
+    (el.querySelector('.topbar button.menu-button') as HTMLButtonElement).click();
+    TestBed.inject(ApplicationRef).tick();
+    (el.querySelector('app-field-switcher button.trigger') as HTMLButtonElement).click();
+    TestBed.inject(ApplicationRef).tick();
+    const item = el.querySelector('[role=menu] [role=menuitemradio]') as HTMLElement;
+    item.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    TestBed.inject(ApplicationRef).tick();
+    expect(el.querySelector('[role=menu]')).toBeNull();
+    expect((el.querySelector('aside.sidebar') as HTMLElement).classList.contains('open')).toBe(true);
+  });
+
+  it('switching field from the sidebar refetches the open page with the new track', async () => {
+    const getSections = vi.fn(() => of([]));
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [
+        provideRouter([{ path: 'questions', component: QuestionsComponent }]),
+        {
+          provide: ApiService,
+          useValue: { getRewards: () => of(rewardsState()), getTracks: () => of([track('plain'), track('other', { name: 'Other' })]), getSections },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/questions');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(getSections).toHaveBeenLastCalledWith('plain');
+    (el.querySelector('app-field-switcher button.trigger') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (el.querySelectorAll('[role=menuitemradio]')[1] as HTMLElement).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(getSections).toHaveBeenLastCalledWith('other');
+    expect(TestBed.inject(Router).url).toBe('/questions');
   });
 
   it('renders the picker full screen, without the sidebar, on /welcome', async () => {

@@ -71,16 +71,97 @@ describe('FieldSwitcherComponent', () => {
     expect(button(el).textContent).toContain('Data Science');
   });
 
-  it('closes on Escape and on an outside click', async () => {
+  it('closes on an outside click', async () => {
     const { f, el } = await setup();
     button(el).click();
     f.detectChanges();
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    document.body.click();
     f.detectChanges();
     expect(el.querySelector('[role=menu]')).toBeNull();
+  });
+
+  const key = (target: Element, k: string) => {
+    const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true });
+    target.dispatchEvent(e);
+    return e;
+  };
+  const focusedName = () => (document.activeElement?.querySelector('.item-name')?.textContent ?? '').trim();
+
+  it('focuses the checked item on open', async () => {
+    const { f, el } = await setup();
     button(el).click();
     f.detectChanges();
-    document.body.click();
+    expect(focusedName()).toBe('Software Engineering');
+  });
+
+  it('moves focus with Up, Down, Home and End, skipping disabled items', async () => {
+    const { f, el } = await setup();
+    button(el).click();
+    f.detectChanges();
+    const menu = el.querySelector('[role=menu]')!;
+    key(menu, 'ArrowDown');
+    expect(focusedName()).toBe('Data Science'); // Mechanical (coming soon) is skipped
+    key(menu, 'ArrowDown');
+    expect(focusedName()).toBe('Change field');
+    key(menu, 'ArrowDown');
+    expect(focusedName()).toBe('Software Engineering'); // wraps
+    key(menu, 'ArrowUp');
+    expect(focusedName()).toBe('Change field');
+    key(menu, 'Home');
+    expect(focusedName()).toBe('Software Engineering');
+    key(menu, 'End');
+    expect(focusedName()).toBe('Change field');
+  });
+
+  it('ArrowDown on the button opens the menu', async () => {
+    const { f, el } = await setup();
+    button(el).focus();
+    key(button(el), 'ArrowDown');
+    f.detectChanges();
+    expect(el.querySelector('[role=menu]')).not.toBeNull();
+    expect(focusedName()).toBe('Software Engineering');
+  });
+
+  it('Escape closes the menu, returns focus to the button and does not reach the document', async () => {
+    const { f, el } = await setup();
+    const docEscape = vi.fn();
+    document.addEventListener('keydown', docEscape);
+    button(el).click();
+    f.detectChanges();
+    key(document.activeElement!, 'Escape');
+    f.detectChanges();
+    document.removeEventListener('keydown', docEscape);
+    expect(el.querySelector('[role=menu]')).toBeNull();
+    expect(document.activeElement).toBe(button(el));
+    expect(docEscape).not.toHaveBeenCalled();
+  });
+
+  it('choosing a field returns focus to the button', async () => {
+    const { f, el } = await setup();
+    button(el).click();
+    f.detectChanges();
+    el.querySelectorAll<HTMLElement>('[role=menuitemradio]')[2].click();
+    f.detectChanges();
+    expect(document.activeElement).toBe(button(el));
+  });
+
+  it('closes when focus leaves the menu', async () => {
+    const { f, el } = await setup();
+    const outside = document.createElement('button');
+    document.body.appendChild(outside);
+    button(el).click();
+    f.detectChanges();
+    outside.focus();
+    f.detectChanges();
+    outside.remove();
+    expect(el.querySelector('[role=menu]')).toBeNull();
+  });
+
+  it('closes on resize', async () => {
+    const { f, el } = await setup();
+    button(el).click();
+    f.detectChanges();
+    window.dispatchEvent(new Event('resize'));
     f.detectChanges();
     expect(el.querySelector('[role=menu]')).toBeNull();
   });

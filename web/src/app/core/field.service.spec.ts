@@ -4,7 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { ApiService } from './api.service';
 import { TRACKS, track } from './field.fixtures';
-import { CODE_JUDGE, FIELD_STORAGE_KEY, FieldService, IL_EXPLORER } from './field.service';
+import { CODE_JUDGE, DEFAULT_FIELD, FIELD_STORAGE_KEY, FieldService, IL_EXPLORER } from './field.service';
 
 @Component({ template: '' })
 class Stub {}
@@ -95,26 +95,36 @@ describe('FieldService', () => {
     expect(f.tracks()).toEqual([]);
   });
 
+  const two = () => of([track('software', { features: [CODE_JUDGE] }), track('data')]);
+
   it('switching on a section page outside the new field goes to the dashboard', async () => {
-    localStorage.setItem(FIELD_STORAGE_KEY, 'old');
+    localStorage.setItem(FIELD_STORAGE_KEY, 'software');
     const getSections = vi.fn(() => of([{ id: 'soft' }]));
-    const f = setup({ getSections } as unknown as Partial<ApiService>);
+    const f = setup({ getTracks: two, getSections } as unknown as Partial<ApiService>);
+    f.load().subscribe();
     const router = TestBed.inject(Router);
     await router.navigateByUrl('/questions/dotnet');
-    f.select('software');
+    f.select('data');
     await new Promise(r => setTimeout(r));
-    expect(getSections).toHaveBeenCalledWith('software');
+    expect(getSections).toHaveBeenCalledWith('data');
     expect(router.url).toBe('/');
   });
 
   it('switching on a section page that is in the new field stays put', async () => {
-    localStorage.setItem(FIELD_STORAGE_KEY, 'old');
-    const f = setup({ getSections: () => of([{ id: 'dotnet' }]) } as unknown as Partial<ApiService>);
+    localStorage.setItem(FIELD_STORAGE_KEY, 'software');
+    const f = setup({ getTracks: two, getSections: () => of([{ id: 'dotnet' }]) } as unknown as Partial<ApiService>);
+    f.load().subscribe();
     const router = TestBed.inject(Router);
     await router.navigateByUrl('/questions/dotnet');
-    f.select('software');
+    f.select('data');
     await new Promise(r => setTimeout(r));
     expect(router.url).toBe('/questions/dotnet');
+  });
+
+  it('never sends a stale stored id before the tracks load', () => {
+    localStorage.setItem(FIELD_STORAGE_KEY, 'mechanical');
+    const f = setup();
+    expect(f.trackId()).toBe(DEFAULT_FIELD);
   });
 
   it('switching to a field without the code judge leaves the problems page', async () => {
