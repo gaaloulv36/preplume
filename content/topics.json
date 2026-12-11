@@ -71,5 +71,17 @@
   { "id": "terraform", "name": "Terraform & IaC", "section": "cloud-devops", "profileWeight": 0,
     "synonyms": ["terraform", "infrastructure as code", "iac", "bicep", "arm templates", "pulumi", "ansible"] },
   { "id": "nosql-cosmos", "name": "NoSQL & Cosmos DB", "section": "database", "profileWeight": 0,
-    "synonyms": ["nosql", "no-sql", "cosmos db", "cosmosdb", "azure cosmos db", "dynamodb", "cassandra", "document database", "document databases"] }
+    "synonyms": ["nosql", "no-sql", "cosmos db", "cosmosdb", "azure cosmos db", "dynamodb", "cassandra", "document database", "document databases"] },
+  { "id": "mech-strength-of-materials", "name": "Strength of Materials", "section": "mech-mechanics", "profileWeight": 1,
+    "synonyms": ["mechanical engineer", "mechanical engineering", "mechanics of materials", "engineering mechanics", "statics", "stress analysis", "structural analysis", "structural calculations", "hand calculations", "beam theory", "buckling analysis", "fatigue analysis", "fatigue life", "fracture mechanics", "von mises"] },
+  { "id": "mech-thermo-heat", "name": "Thermodynamics & Heat Transfer", "section": "mech-thermal", "profileWeight": 1,
+    "synonyms": ["thermodynamics", "heat transfer", "thermal analysis", "thermal management", "thermal engineering", "hvac", "refrigeration", "heat exchanger", "heat exchangers", "heat pumps", "rankine cycle", "brayton cycle", "steam turbines", "gas turbines"] },
+  { "id": "mech-fluids-hydraulics", "name": "Fluids & Hydraulics", "section": "mech-fluids", "profileWeight": 1,
+    "synonyms": ["fluid mechanics", "fluid dynamics", "computational fluid dynamics", "cfd", "hydraulics", "hydraulic systems", "hydraulic circuits", "pneumatics", "pneumatic systems", "fluid power", "centrifugal pumps", "pump selection", "npsh", "piping systems", "pipe sizing"] },
+  { "id": "mech-machine-design", "name": "Machine Design & Materials", "section": "mech-design", "profileWeight": 1,
+    "synonyms": ["machine design", "mechanical design", "machine elements", "design calculations", "bearing selection", "gear design", "gearboxes", "shaft design", "bolted joints", "iso 286", "tolerances and fits", "material selection", "materials selection", "heat treatment", "metallurgy"] },
+  { "id": "mech-manufacturing-quality", "name": "Manufacturing & Quality", "section": "mech-manufacturing", "profileWeight": 1,
+    "synonyms": ["cnc", "cnc machining", "machining", "lean manufacturing", "six sigma", "5s", "kaizen", "spc", "statistical process control", "cpk", "fmea", "pfmea", "dfmea", "8d", "5 whys", "ishikawa", "dfm", "dfma", "design for manufacturing", "ppap", "apqp", "injection molding", "injection moulding", "sheet metal", "welding", "additive manufacturing", "3d printing"] },
+  { "id": "mech-cad-gdt-fea", "name": "GD&T, CAD & FEA", "section": "mech-cad", "profileWeight": 1,
+    "synonyms": ["solidworks", "catia", "creo", "siemens nx", "autocad", "autodesk inventor", "fusion 360", "gd&t", "asme y14.5", "iso 1101", "tolerance stack-up", "tolerance stack-ups", "tolerance analysis", "engineering drawings", "technical drawings", "fea", "finite element analysis", "ansys", "abaqus", "nastran"] }
 ]

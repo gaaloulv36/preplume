@@ -9,5 +9,11 @@
   { "id": "ai", "name": "AI & LLM", "icon": "sparkles", "description": "Working with large language models, RAG and AI-powered features in production.", "track": "software" },
   { "id": "cloud-devops", "name": "Cloud & DevOps", "icon": "cloud", "description": "Containers, CI/CD, observability, Kubernetes, infrastructure as code and the major clouds.", "track": "software" },
   { "id": "domain", "name": "Domain & Optimization", "icon": "factory", "description": "ERP, WMS and APS domain knowledge plus optimization and scheduling algorithms.", "track": "software" },
-  { "id": "soft", "name": "Soft Skills", "icon": "users", "description": "Behavioral interviews, communication and product thinking.", "track": "core" }
+  { "id": "soft", "name": "Soft Skills", "icon": "users", "description": "Behavioral interviews, communication and product thinking.", "track": "core" },
+  { "id": "mech-mechanics", "name": "Mechanics & Strength of Materials", "icon": "hammer", "description": "Free-body diagrams, stress and strain, beams, torsion, buckling, failure theories and fatigue.", "track": "mechanical" },
+  { "id": "mech-thermal", "name": "Thermodynamics & Heat Transfer", "icon": "flame", "description": "Laws of thermodynamics, power and refrigeration cycles, heat transfer modes, heat exchangers and insulation.", "track": "mechanical" },
+  { "id": "mech-fluids", "name": "Fluids, Hydraulics & Pneumatics", "icon": "waves", "description": "Bernoulli, Reynolds number, pressure losses, pumps and cavitation, hydraulic and pneumatic circuits.", "track": "mechanical" },
+  { "id": "mech-design", "name": "Machine Design & Materials", "icon": "cog", "description": "Shafts, bearings, gears, fasteners, springs, fits and tolerances, material selection and heat treatment.", "track": "mechanical" },
+  { "id": "mech-manufacturing", "name": "Manufacturing & Quality", "icon": "factory", "description": "Machining, casting, forming, welding, additive, DFM, lean, SPC, FMEA and root cause analysis.", "track": "mechanical" },
+  { "id": "mech-cad", "name": "Drawings, GD&T, CAD & Simulation", "icon": "compass", "description": "Drawing standards, GD&T, tolerance stack-ups, CAD practice and finite element analysis.", "track": "mechanical" }
 ]

@@ -1,0 +1,158 @@
+[
+  {
+    "id": "msm-01",
+    "kind": "Concept",
+    "question": "What is a free-body diagram, and how do you use it to find support reactions?",
+    "shortAnswer": "A free-body diagram isolates one body and shows every external force and moment acting on it, including the unknown reactions at supports. I then apply equilibrium, sum of forces and sum of moments equal zero, taking moments about a support to eliminate unknowns. For a 4 m simply supported beam with 10 kN at 1 m from the left, the reactions are 7.5 kN and 2.5 kN.",
+    "answerMarkdown": "A **free-body diagram (FBD)** is a sketch of one body cut free from its surroundings, showing every external load acting on it: applied forces, distributed loads, weight, and the **reactions** that supports and connections exert. It is the first step of almost every statics, stress or mechanism calculation, and most hand-calculation errors come from a missing or wrongly directed force.\n\n**How to build one**\n1. Choose the body (a whole frame, one member, or a pin) and draw only that.\n2. Replace each support with the reactions it can provide: a pin gives two forces, a roller one force normal to its surface, a fixed support two forces and a moment.\n3. Add the applied loads, and replace distributed loads by their resultant at the centroid when solving for reactions.\n4. Pick axes and assume directions; a negative answer just means the force points the other way.\n\n**Equilibrium** in 2D gives three equations: ΣFx = 0, ΣFy = 0, ΣM = 0. Take moments about a point where unknowns act to eliminate them.\n\n**Worked example:** a simply supported beam, 4 m span, with a 10 kN point load 1 m from support A.\n- ΣM about A: R_B × 4 = 10 × 1, so **R_B = 2.5 kN**.\n- ΣFy: R_A = 10 − 2.5 = **7.5 kN**.\n\nSanity check: the support nearer the load carries more of it.\n\n**Interview tip:** Say you check the statical determinacy first. If there are more unknown reactions than equilibrium equations, the structure is statically indeterminate and you need compatibility (deflection) conditions as well.",
+    "tags": [
+      "statics",
+      "free-body-diagram",
+      "equilibrium"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "msm-02",
+    "kind": "Technical",
+    "question": "Explain stress, strain and Hooke's law. How much does a 20 mm steel rod, 2 m long, stretch under 30 kN?",
+    "shortAnswer": "Stress is internal force per unit area, strain is change in length over original length, and in the elastic range Hooke's law says stress equals Young's modulus times strain. For the 20 mm rod the area is about 314 mm², so stress is about 95.5 MPa. With E of 200 GPa the strain is about 0.00048, giving an extension of roughly 0.95 mm over 2 m.",
+    "answerMarkdown": "**Normal stress** is the internal force per unit area: σ = F / A, in pascals (N/m²), usually quoted in MPa (N/mm²). **Normal strain** is the dimensionless change in length per unit length: ε = δ / L.\n\n**Hooke's law**: in the linear-elastic range, σ = E·ε, where **E** is Young's modulus (about 200 GPa for steel, 70 GPa for aluminium, 110 GPa for titanium). Combining them gives the extension of a uniform bar: δ = F·L / (A·E).\n\n**Poisson's ratio** ν links lateral to axial strain: ε_lateral = −ν·ε_axial, with ν ≈ 0.3 for most metals. Shear has its own version, τ = G·γ, with G = E / (2(1 + ν)) ≈ 77–80 GPa for steel.\n\n**Worked example:** steel rod, d = 20 mm, L = 2 m, F = 30 kN tension, E = 200 GPa.\n- A = π × 10² = 314.2 mm²\n- σ = 30 000 N / 314.2 mm² = **95.5 MPa**\n- ε = 95.5 / 200 000 = 4.77 × 10⁻⁴\n- δ = ε × L = 4.77 × 10⁻⁴ × 2000 mm = **0.95 mm**\n- Diameter change: −0.3 × 4.77 × 10⁻⁴ × 20 mm ≈ −0.003 mm\n\nAt 95.5 MPa a structural steel (yield around 250–355 MPa) is well within the elastic range, so the rod springs back fully when unloaded.\n\n**Interview tip:** Keep units consistent. Working in N, mm and MPa (N/mm²) avoids most power-of-ten mistakes, and quoting E in MPa (200 000 MPa) keeps the arithmetic in one system.",
+    "tags": [
+      "stress",
+      "strain",
+      "hookes-law"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "msm-03",
+    "kind": "Concept",
+    "question": "Walk me through an engineering stress–strain curve for a ductile steel.",
+    "shortAnswer": "It starts with a straight elastic line whose slope is Young's modulus, up to the yield point, often taken as the 0.2% offset proof stress. After yielding the material strain-hardens up to the ultimate tensile strength, then necks locally and fractures. Brittle materials skip most of the plastic region, which is why ductility, measured as elongation at break, matters as much as strength.",
+    "answerMarkdown": "A tensile test pulls a standard specimen and plots **engineering stress** (load ÷ original area) against **engineering strain** (extension ÷ original gauge length).\n\n**The regions, in order**\n1. **Linear elastic**: a straight line whose slope is Young's modulus E. Unload here and the specimen returns to its original length.\n2. **Yield**: the onset of permanent (plastic) deformation. Mild steels show a distinct upper and lower yield point and a short plateau (Lüders bands). Most alloys yield gradually, so we define the **0.2% offset proof stress** (Rp0.2): draw a line parallel to the elastic slope from 0.2% strain and read where it meets the curve.\n3. **Strain hardening**: stress keeps rising as dislocations multiply and tangle.\n4. **Ultimate tensile strength (UTS)**: the peak of the engineering curve. Beyond it the specimen **necks**: deformation concentrates locally and the cross-section shrinks quickly.\n5. **Fracture**: the engineering curve drops because load falls while we still divide by the original area.\n\nThe **true stress–strain** curve (using instantaneous area) keeps rising until fracture, which is why plasticity models in FEA use true, not engineering, data.\n\n**Key numbers to extract**: E, yield strength, UTS, elongation at break (ductility) and reduction of area. The area under the curve is the energy absorbed per unit volume, a rough indicator of toughness.\n\n**Ductile vs brittle**: a ductile steel may elongate 20–30% before breaking and gives visible warning. Cast iron or ceramics fracture with almost no plastic strain, so designers use different failure criteria and larger safety factors for them.\n\n**Interview tip:** Mention that design stresses usually reference yield, not UTS, because permanent deformation is already a failure for most parts.",
+    "tags": [
+      "materials",
+      "stress-strain-curve",
+      "ductility"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "msm-04",
+    "kind": "Technical",
+    "question": "A simply supported beam spans 3 m with a 12 kN central load. The section is 50 mm wide and 100 mm deep. What is the maximum bending stress?",
+    "shortAnswer": "The maximum moment for a central point load is PL over 4, so 9 kN·m. The section modulus of a rectangle is bh² over 6, which is about 83,300 mm³, giving a peak bending stress of about 108 MPa at the top and bottom fibres. If the same section were laid flat, the stress would double, because the section modulus depends on depth squared.",
+    "answerMarkdown": "**Bending stress** varies linearly through the depth: σ = M·y / I, zero at the neutral axis and largest at the outer fibres. Using the **section modulus** Z = I / y_max, the peak is simply σ_max = M / Z.\n\n**Step 1: maximum moment.** For a simply supported beam with a central point load, the reactions are P/2 and the moment peaks under the load:\nM_max = P·L / 4 = 12 kN × 3 m / 4 = **9 kN·m** = 9 × 10⁶ N·mm.\n\nShear and moment are linked: dM/dx = V, so the maximum moment sits where the shear force diagram crosses zero, here at midspan.\n\n**Step 2: section properties** (b = 50 mm, h = 100 mm, bending about the strong axis):\n- I = b·h³ / 12 = 50 × 100³ / 12 = 4.17 × 10⁶ mm⁴\n- Z = b·h² / 6 = 50 × 100² / 6 = 83 333 mm³\n\n**Step 3: stress.**\nσ_max = 9 × 10⁶ / 83 333 = **108 MPa**, compressive on top and tensile on the bottom.\n\n**Orientation matters.** Turn the same bar flat (b = 100, h = 50) and Z = 100 × 50² / 6 = 41 667 mm³, so the stress doubles to 216 MPa. That is why joists stand on edge and why I-beams put material far from the neutral axis.\n\n**Check the shear too.** The transverse shear stress peaks at the neutral axis; for a rectangle τ_max = 1.5·V / A = 1.5 × 6000 / 5000 = 1.8 MPa here, which is negligible for a slender beam but can govern short, deep or thin-webbed sections.\n\n**Interview tip:** Always state which axis you bend about and sanity-check against yield with a safety factor.",
+    "tags": [
+      "beams",
+      "bending",
+      "section-modulus"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "msm-05",
+    "kind": "Technical",
+    "question": "Estimate the tip deflection of a 1 m steel cantilever, 40 mm wide by 60 mm deep, carrying 2 kN at the free end.",
+    "shortAnswer": "Tip deflection of an end-loaded cantilever is PL³ over 3EI. The second moment of area is 40 times 60 cubed over 12, which is 720,000 mm⁴, and with E of 200 GPa the deflection comes out at about 4.6 mm. Deflection scales with length cubed, so stiffness, not strength, often drives the design of long arms and frames.",
+    "answerMarkdown": "For small elastic deflections, standard beam formulas come from integrating EI·y'' = M(x). The ones worth memorising:\n\n| Case | Maximum deflection |\n|---|---|\n| Cantilever, end load P | P·L³ / (3EI) |\n| Cantilever, uniform load w | w·L⁴ / (8EI) |\n| Simply supported, central load | P·L³ / (48EI) |\n| Simply supported, uniform load | 5·w·L⁴ / (384EI) |\n\n**Worked example:** L = 1000 mm, P = 2000 N, b = 40 mm, h = 60 mm (loaded in the deep direction), E = 200 000 MPa.\n- I = 40 × 60³ / 12 = 720 000 mm⁴\n- δ = 2000 × 1000³ / (3 × 200 000 × 720 000)\n- δ = 2 × 10¹² / 4.32 × 10¹¹ = **4.6 mm**\n\nBending stress at the root, for comparison: M = 2 kN·m, Z = 40 × 60² / 6 = 24 000 mm³, σ = 83 MPa. The arm is comfortably strong, but whether 4.6 mm is acceptable depends on the function: a machine-tool arm might need a few hundredths of a millimetre.\n\n**What the formula tells you**\n- Deflection grows with **L³**: double the length and deflection rises eightfold.\n- It falls with **h³** through I, so depth is the cheapest stiffness.\n- E is nearly the same for all steels, so a stronger grade does **not** reduce deflection. Switching to aluminium (E ≈ 70 GPa) nearly triples it.\n\nUse **superposition** to combine load cases, and remember that shear deflection and support compliance (bolted joints, welds) add real-world deflection the formula ignores.\n\n**Interview tip:** Quote a typical limit for the context, such as span/250 to span/360 for building floors, or a functional tolerance for machinery.",
+    "tags": [
+      "beams",
+      "deflection",
+      "stiffness"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "msm-06",
+    "kind": "Technical",
+    "question": "What shear stress and twist does a 40 mm solid steel shaft see when transmitting 500 N·m over 1 m?",
+    "shortAnswer": "Torsional shear stress is Tr over J, which for a solid shaft simplifies to 16T over pi d cubed, about 40 MPa here. Twist is TL over GJ; with G around 80 GPa and J about 251,000 mm⁴, that is roughly 0.025 rad, or 1.4 degrees per metre. Hollow shafts carry torque more efficiently because the material near the centre does little work.",
+    "answerMarkdown": "For a circular shaft in pure torsion, shear stress rises linearly from zero at the centre to a maximum at the surface:\n\n- τ = T·r / J\n- θ = T·L / (G·J) (angle of twist in radians)\n- Solid shaft: J = π·d⁴ / 32, so τ_max = 16·T / (π·d³)\n- Hollow shaft: J = π(D⁴ − d⁴) / 32\n\n**Worked example:** d = 40 mm, T = 500 N·m = 5 × 10⁵ N·mm, L = 1000 mm, G = 80 GPa.\n- J = π × 40⁴ / 32 = 251 300 mm⁴\n- τ_max = 5 × 10⁵ × 20 / 251 300 = **39.8 MPa**\n- θ = 5 × 10⁵ × 1000 / (80 000 × 251 300) = 0.0249 rad = **1.4°**\n\nStiffness guides for transmission shafts range from about 1° per metre down to 0.25° per metre for precision drives, so this shaft may be strong enough yet too flexible for a servo axis.\n\n**Linking to power:** P = T·ω. At 1450 rpm, ω = 151.8 rad/s, so 500 N·m corresponds to about 76 kW.\n\n**Why hollow shafts:** a tube with D = 40 mm and d = 30 mm keeps 68% of the solid shaft's J with only 44% of the material, because shear stress near the centre is small.\n\n**Real shafts** combine torsion with bending from gears or pulleys, have keyways and shoulders that concentrate stress, and fail mostly by fatigue. Combine the stresses with von Mises and apply fatigue factors in the final check.\n\n**Interview tip:** Convert units first. Torque in N·mm with dimensions in mm gives stress directly in MPa.",
+    "tags": [
+      "torsion",
+      "shafts",
+      "shear-stress"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "msm-07",
+    "kind": "Concept",
+    "question": "What is a stress concentration factor, and when does it matter for design?",
+    "shortAnswer": "Kt is the ratio of the peak local stress at a hole, fillet or groove to the nominal stress the simple formula gives, for example about 3 for a small hole in a wide plate. For ductile parts under static load, local yielding redistributes stress, so Kt matters less. Under fatigue or for brittle materials it matters a lot, and I use the fatigue factor Kf, which includes notch sensitivity.",
+    "answerMarkdown": "Geometric discontinuities such as holes, shoulders, keyways, threads and grooves disturb the stress flow, so the local peak exceeds the nominal value from σ = F/A or M/Z. The **theoretical stress concentration factor** is\n\nKt = σ_peak / σ_nominal\n\nIt depends only on geometry and load type and comes from charts (Peterson-style data) or FEA. A small circular hole in a wide plate under tension gives Kt ≈ 3; a shaft shoulder with a sharp fillet can reach 2–3, falling towards 1.3–1.5 with a generous radius. Always check whether the chart's nominal stress uses the gross or net section.\n\n**When it matters**\n- **Ductile material, static load**: the peak yields locally and load redistributes to surrounding material, so design codes usually ignore Kt for static strength.\n- **Brittle material**: no yielding to relieve the peak, so apply Kt directly.\n- **Fatigue**: almost always matters, because cracks start at the peak stress.\n\n**Fatigue notch factor**: real materials are less sensitive than Kt predicts for small radii, so\n\nKf = 1 + q(Kt − 1)\n\nwhere the notch sensitivity q (0 to 1) rises with tensile strength and notch radius. Example: Kt = 2.0 and q = 0.8 give Kf = 1.8.\n\n**Mitigation**\n- Use the largest practical fillet radius, or an undercut or relief groove.\n- Move holes and changes of section away from high-stress regions.\n- Use shot peening or rolling to add compressive residual stress.\n- Use stress-relief notches to smooth the stress flow.\n\n**Interview tip:** In FEA, a sharp re-entrant corner gives a stress that keeps rising as you refine the mesh. That is a singularity, not a real Kt; model the actual fillet radius.",
+    "tags": [
+      "stress-concentration",
+      "notches",
+      "fatigue"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "msm-08",
+    "kind": "Technical",
+    "question": "How do you design a steel part against fatigue? Use an S-N curve and a Goodman check in your answer.",
+    "shortAnswer": "I start from the S-N curve: steels show an endurance limit near 10⁶ to 10⁷ cycles, roughly half the UTS for polished specimens, which I reduce with Marin factors for surface, size, load type, temperature and reliability. Then I account for mean stress with a Goodman line. With an endurance limit of 200 MPa, UTS of 600 MPa, alternating 100 MPa and mean 150 MPa, the safety factor is about 1.33.",
+    "answerMarkdown": "Fatigue is failure under cyclic stress well below yield, through crack initiation, slow growth and final fracture. It causes most mechanical failures in service.\n\n**S-N curve**: stress amplitude against cycles to failure on log axes. Many steels show a knee and an **endurance limit** around 10⁶–10⁷ cycles; aluminium and most non-ferrous alloys do not, so you design to a stated life (e.g. 5 × 10⁸ cycles). For steels, an unnotched polished specimen gives Se′ ≈ 0.5 × UTS, capped at about 700 MPa.\n\n**Correct for the real part** (Marin factors): Se = ka·kb·kc·kd·ke·Se′ for surface finish (machined or forged surfaces are much worse than polished), size, load type (axial lower than bending), temperature and reliability. Then apply the fatigue notch factor Kf to the alternating stress, or reduce Se.\n\n**Mean stress**: a tensile mean stress shortens life. The **modified Goodman** line joins Se on the alternating axis to UTS on the mean axis:\n\n1/n = σa/Se + σm/Sut\n\n**Worked example:** Sut = 600 MPa, corrected Se = 200 MPa, σa = 100 MPa, σm = 150 MPa.\n1/n = 100/200 + 150/600 = 0.50 + 0.25 = 0.75, so **n = 1.33**.\n\nAlso check first-cycle yielding (σa + σm against Sy). Gerber is less conservative for ductile steels; Soderberg (using Sy) is more conservative.\n\n**Variable amplitude**: count cycles with rainflow counting and sum damage with **Miner's rule**, Σ(ni/Ni) = 1, knowing it is only approximate; many designers use 0.3–0.5 as the limit.\n\n**Interview tip:** Mention the practical levers: surface finish, fillet radii, shot peening, avoiding welds or fretting in high-stress zones, and testing prototypes, because scatter in fatigue life spans a factor of ten or more.",
+    "tags": [
+      "fatigue",
+      "s-n-curve",
+      "goodman"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "msm-09",
+    "kind": "Technical",
+    "question": "When does a column fail by buckling rather than yielding? Work through a pinned 20 mm steel rod, 1 m long.",
+    "shortAnswer": "Long, slender columns fail by elastic buckling at Euler's load, pi squared EI over effective length squared, while short columns yield or follow the Johnson curve. For the pinned 20 mm rod the critical load is about 15.5 kN, an average stress of only 49 MPa, because the slenderness ratio of 200 is well above the transition near 126. Real columns need margin for imperfections and eccentricity.",
+    "answerMarkdown": "**Euler buckling** is an elastic instability: above a critical load, a slightly bent column cannot straighten itself and collapses sideways, even though the stress is below yield.\n\nP_cr = π²·E·I / (K·L)²\n\n**Effective length factor K**: pinned-pinned 1.0, fixed-free 2.0, fixed-pinned about 0.7, fixed-fixed 0.5 theoretically (codes use larger practical values, such as 0.65, because real fixings are not rigid).\n\n**Worked example:** solid steel rod, d = 20 mm, L = 1000 mm, pinned both ends, E = 200 GPa, Sy = 250 MPa.\n- I = π·d⁴ / 64 = 7854 mm⁴\n- P_cr = π² × 200 000 × 7854 / 1000² = **15.5 kN**\n- A = 314.2 mm², so the average stress at buckling is only **49 MPa**.\n\n**Euler or not?** Compare the slenderness ratio L_e/r with the transition value.\n- r = √(I/A) = d/4 = 5 mm, so L_e/r = 200.\n- Transition: √(2π²E / Sy) = √(2 × 9.87 × 200 000 / 250) ≈ 126.\n\nSince 200 > 126, Euler applies. Below the transition, use the **Johnson parabola** (or a code curve) because inelastic buckling and yielding interact.\n\n**Senior points**\n- Real columns have initial crookedness, eccentric loads and residual stresses, so failure starts below P_cr. Codes (Eurocode 3, AISC) use buckling curves that account for this; machine design often applies safety factors of 2–3 or more on Euler.\n- Buckle about the **weak axis**: use the smallest I.\n- Thin-walled tubes and plates can buckle **locally** (wall crippling) before the whole member buckles.\n- Watch for buckling under thermal expansion of restrained members, and of hydraulic cylinder rods at full extension.\n\n**Interview tip:** Say how you would raise P_cr: shorten or brace the member, improve end fixity, or move material outward (a tube).",
+    "tags": [
+      "buckling",
+      "columns",
+      "euler"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "msm-10",
+    "kind": "Technical",
+    "question": "Compare the von Mises and Tresca failure criteria. A shaft sees 80 MPa bending and 50 MPa torsional shear; what is the safety factor with a 350 MPa yield steel?",
+    "shortAnswer": "Both predict yielding of ductile metals under combined stress: von Mises uses distortion energy, Tresca the maximum shear stress, and Tresca is up to about 15% more conservative. For 80 MPa bending with 50 MPa shear, von Mises gives about 118 MPa equivalent and a safety factor near 3.0. Tresca gives about 128 MPa and a factor of about 2.7.",
+    "answerMarkdown": "A tensile test gives one number, the yield strength, but real parts see multiaxial stress. A **failure theory** maps the stress state to an equivalent value to compare with that test.\n\n**Von Mises (distortion energy)**: yielding starts when the shear-distortion energy reaches the value at uniaxial yield. With principal stresses:\nσ' = √(½[(σ1−σ2)² + (σ2−σ3)² + (σ3−σ1)²])\nFor a shaft surface with one normal and one shear stress: σ' = √(σ² + 3τ²). It matches test data for ductile metals best and is what FEA plots by default.\n\n**Tresca (maximum shear stress)**: yielding starts when the maximum shear stress reaches Sy/2. Equivalent stress = σ1 − σ3, or √(σ² + 4τ²) for the shaft case. Its hexagon sits inside the von Mises ellipse, so it is conservative by up to a factor of 2/√3 ≈ 1.155 (in pure shear).\n\n**Worked example:** σ = 80 MPa, τ = 50 MPa, Sy = 350 MPa.\n- Von Mises: √(80² + 3 × 50²) = √13 900 = **117.9 MPa**, n = 350 / 117.9 = **2.97**\n- Tresca: √(80² + 4 × 50²) = √16 400 = **128.1 MPa**, n = 350 / 128.1 = **2.73**\n\n**Brittle materials** (cast iron, ceramics) behave differently: compressive strength far exceeds tensile, so use maximum normal stress, Coulomb–Mohr or modified Mohr instead.\n\n**Choosing**: von Mises for most ductile design and FEA post-processing; Tresca when you want simple hand checks with built-in conservatism, and where some pressure-vessel codes specify it.\n\n**Interview tip:** Point out that von Mises is always positive and loses the sign, so it cannot tell you whether a region is in tension or compression. That matters for fatigue and for brittle materials, so check principal stresses too.",
+    "tags": [
+      "failure-theories",
+      "von-mises",
+      "tresca"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "msm-11",
+    "kind": "Concept",
+    "question": "A crankshaft sees bending and torsion that are out of phase. Why can a von Mises fatigue check be unconservative here, and what would you do instead?",
+    "shortAnswer": "Von Mises equivalent stress assumes proportional loading, but out-of-phase bending and torsion rotate the principal axes, so damage builds on many planes and some steels harden extra. I would use a critical-plane method such as Findley or Fatemi-Socie, searching every plane for the worst mix of shear amplitude and normal stress. Then I would validate with component tests.",
+    "answerMarkdown": "**Proportional vs non-proportional loading.** When bending and torsion rise and fall together, the principal stress directions stay fixed, and an equivalent von Mises amplitude fed into an S-N or Goodman check works reasonably. When they are **out of phase** (crankshafts, wheel hubs, rotating shafts under fluctuating torque), the principal axes rotate during each cycle.\n\n**Why that breaks simple methods**\n- The von Mises amplitude is ambiguous for a rotating stress state and ignores that many planes are being cycled.\n- Many steels show **non-proportional cyclic hardening**: the stress response for the same strain path is higher than under proportional loading, and life can drop by a factor of several.\n- Von Mises loses sign, so it cannot weigh tensile vs compressive normal stress on the crack plane, which controls crack opening.\n- Mean torsional stress has little effect on life, while mean normal stress matters a lot; a lumped equivalent mean blurs this.\n\n**Better approaches**\n- **Critical-plane methods**: evaluate every candidate plane through the cycle and find the one with the worst damage parameter.\n  - Findley: shear stress amplitude plus a factor times maximum normal stress (HCF, stress based).\n  - Fatemi–Socie: shear strain amplitude amplified by maximum normal stress (LCF, shear-dominated cracking).\n  - Smith–Watson–Topper style parameters for tensile-dominated cracking.\n- **Dang Van** for infinite-life checks using mesoscopic shear and hydrostatic stress.\n- Rainflow-count the shear history **on the critical plane** for variable amplitude service.\n\n**Practice**: run FEA load cases, superimpose stress histories through the cycle, run a critical-plane post-processor (nCode, FEMFAT, fe-safe), include surface treatments such as fillet rolling, and validate with rig tests, because multiaxial material constants are sparse.\n\n**Interview tip:** Mention that the predicted crack orientation should match what you see in failed parts; that is a strong check on which model fits your material.",
+    "tags": [
+      "fatigue",
+      "multiaxial",
+      "critical-plane"
+    ],
+    "level": "olympian"
+  },
+  {
+    "id": "msm-12",
+    "kind": "Technical",
+    "question": "A plate with an edge crack carries 200 MPa. With a fracture toughness of 50 MPa√m, how big can the crack get before fast fracture, and how do you use that in a damage-tolerant design?",
+    "shortAnswer": "Using K equals Y sigma root pi a, with Y of about 1.12 for an edge crack, the critical crack length is one over pi times K_IC over Y sigma squared, about 16 mm. I then use the Paris law to integrate crack growth from the largest flaw inspection can miss up to that size. That growth life sets the inspection interval with a safety factor.",
+    "answerMarkdown": "**Linear elastic fracture mechanics (LEFM)** treats a crack tip as a stress singularity characterised by the **stress intensity factor**:\n\nK_I = Y·σ·√(π·a)\n\nwhere a is crack length and Y a geometry factor (about 1.12 for a small edge crack in a wide plate, 1.0 for a centre crack of half-length a). Fast fracture occurs when K_I reaches the material's **fracture toughness** K_IC.\n\n**Worked example:** σ = 200 MPa, Y = 1.12, K_IC = 50 MPa√m.\na_c = (1/π)·(K_IC / (Y·σ))² = (1/π)·(50 / 224)² = (1/π) × 0.0498 = 0.0159 m ≈ **16 mm**.\n\nDouble the stress and a_c drops to a quarter, about 4 mm, which is why high-strength, lower-toughness steels are less flaw-tolerant.\n\n**Damage-tolerant design**\n1. Assume an initial flaw a₀ equal to the largest crack your NDT method (dye penetrant, eddy current, ultrasound) can reliably miss.\n2. Grow it with the **Paris law**, da/dN = C·(ΔK)^m, with m often 3–4 for steels, integrating from a₀ to a_c.\n3. Set the inspection interval at a fraction (often half or less) of that growth life, so a crack is found at least twice before it becomes critical.\n\n**Validity limits**\n- LEFM needs small-scale yielding. For plane-strain K_IC, thickness should be at least about 2.5(K_IC/σ_y)²; thinner sections show higher apparent toughness.\n- Tough, ductile materials need elastic-plastic methods (J-integral, CTOD) or failure assessment diagrams (BS 7910, API 579).\n- Toughness drops sharply below the ductile-to-brittle transition temperature in ferritic steels, so check the minimum service temperature (Charpy requirements).\n\n**Interview tip:** Mention leak-before-break for pressure equipment: a through-wall crack should leak detectably before it reaches critical length.",
+    "tags": [
+      "fracture-mechanics",
+      "toughness",
+      "damage-tolerance"
+    ],
+    "level": "olympian"
+  }
+]

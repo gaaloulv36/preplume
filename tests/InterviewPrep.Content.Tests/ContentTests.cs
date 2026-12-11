@@ -84,7 +84,16 @@ public class ContentTests
         ["cloud-devops"] = ["docker-cicd", "observability", "azure-cloud", "aws", "kubernetes", "terraform"],
         ["domain"] = ["erp-wms-aps-domain", "optimization-algorithms"],
         ["soft"] = ["behavioral", "product-management"],
+        ["mech-mechanics"] = ["mech-strength-of-materials"],
+        ["mech-thermal"] = ["mech-thermo-heat"],
+        ["mech-fluids"] = ["mech-fluids-hydraulics"],
+        ["mech-design"] = ["mech-machine-design"],
+        ["mech-manufacturing"] = ["mech-manufacturing-quality"],
+        ["mech-cad"] = ["mech-cad-gdt-fea"],
     };
+
+    private static readonly string[] MechanicalSections =
+        ["mech-mechanics", "mech-thermal", "mech-fluids", "mech-design", "mech-manufacturing", "mech-cad"];
 
     [Test]
     public void Sections_MatchSpecMapping()
@@ -106,6 +115,17 @@ public class ContentTests
             Assert.That(Catalog.Value.TopicsInSection(section.Id), Is.Not.Empty, section.Id);
     }
 
+    /// <summary>
+    /// A field that is still coming soon may add its topics before their cards (content lands in parts).
+    /// Such a topic is exempt from card minimums only while it has no cards at all; ready fields never are.
+    /// </summary>
+    private static bool IsUnwrittenComingSoonTopic(ContentCatalog catalog, Topic topic)
+    {
+        var track = catalog.FindSection(topic.SectionId)!.Track;
+        return catalog.Tracks.Any(t => t.Id == track && t.Status == TrackStatus.ComingSoon)
+            && !catalog.Cards.Any(c => c.TopicId == topic.Id);
+    }
+
     private static bool BehavioralFileExists() =>
         File.Exists(Path.Combine(Root.Value, "cards", "behavioral.json"));
 
@@ -115,8 +135,19 @@ public class ContentTests
         // behavioral.json is private and optional: exempt that topic when the file is absent.
         if (topic.Id == "behavioral" && !BehavioralFileExists())
             Assert.Ignore("content/cards/behavioral.json is not present (private, local-only).");
+        if (IsUnwrittenComingSoonTopic(Catalog.Value, topic))
+            Assert.Ignore($"topic '{topic.Id}' is in a coming-soon field and has no cards yet.");
         var count = Catalog.Value.Cards.Count(c => c.TopicId == topic.Id);
         Assert.That(count, Is.GreaterThanOrEqualTo(6), $"topic '{topic.Id}' has {count} cards");
+    }
+
+    [TestCase("mech-strength-of-materials")]
+    [TestCase("mech-thermo-heat")]
+    [TestCase("mech-fluids-hydraulics")]
+    public void MechanicalPart1_HasAtLeast10CardsPerTopic(string topicId)
+    {
+        var count = Catalog.Value.Cards.Count(c => c.TopicId == topicId);
+        Assert.That(count, Is.GreaterThanOrEqualTo(10), $"topic '{topicId}' has {count} cards");
     }
 
     [Test]
@@ -217,7 +248,8 @@ public class ContentTests
             {
                 Assert.That(catalog.Cards.Count(c => c.Kind == CardKind.Behavioral), Is.Zero);
                 Assert.That(catalog.Cards, Has.Count.GreaterThanOrEqualTo(130));
-                foreach (var topic in catalog.Topics.Where(t => t.ProfileWeight >= 1 && t.Id != "behavioral"))
+                foreach (var topic in catalog.Topics.Where(t => t.ProfileWeight >= 1 && t.Id != "behavioral"
+                             && !IsUnwrittenComingSoonTopic(catalog, t)))
                 {
                     var count = catalog.Cards.Count(c => c.TopicId == topic.Id);
                     Assert.That(count, Is.GreaterThanOrEqualTo(6), $"topic '{topic.Id}' has {count} cards");
@@ -469,7 +501,11 @@ public class ContentTests
             Assert.That(valid, Does.Contain(section.Track), section.Id);
 
         Assert.That(catalog.FindSection("soft")!.Track, Is.EqualTo(Tracks.Core));
-        Assert.That(catalog.Sections.Where(s => s.Id != "soft").Select(s => s.Track), Is.All.EqualTo("software"));
-        Assert.That(catalog.SectionIdsFor("software"), Is.EquivalentTo(SectionMapping.Keys));
+        Assert.That(catalog.Sections.Where(s => MechanicalSections.Contains(s.Id)).Select(s => s.Track),
+            Is.All.EqualTo("mechanical"));
+        Assert.That(catalog.Sections.Where(s => s.Id != "soft" && !MechanicalSections.Contains(s.Id)).Select(s => s.Track),
+            Is.All.EqualTo("software"));
+        Assert.That(catalog.SectionIdsFor("software"), Is.EquivalentTo(SectionMapping.Keys.Except(MechanicalSections)));
+        Assert.That(catalog.SectionIdsFor("mechanical"), Is.EquivalentTo(MechanicalSections.Append("soft")));
     }
 }

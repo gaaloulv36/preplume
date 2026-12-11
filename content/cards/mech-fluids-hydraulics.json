@@ -1,0 +1,160 @@
+[
+  {
+    "id": "mfl-01",
+    "kind": "Concept",
+    "question": "State Bernoulli's equation, its assumptions, and give a simple application.",
+    "shortAnswer": "Along a streamline in steady, incompressible, frictionless flow, pressure plus half rho v squared plus rho g z stays constant, so pressure energy, kinetic energy and height trade off. A tank draining through an orifice 5 m below the surface gives an ideal jet speed of about 9.9 m/s. Real pipes need friction loss and pump head terms added, which is the extended energy equation.",
+    "answerMarkdown": "**Bernoulli's equation** expresses conservation of mechanical energy for a fluid particle:\n\np + ½ρv² + ρgz = constant along a streamline\n\nor in head form (metres of fluid): p/(ρg) + v²/(2g) + z = constant.\n\n**Assumptions**\n- Steady flow\n- Incompressible fluid (fine for liquids, and for gases below about Mach 0.3)\n- Negligible viscous losses (inviscid)\n- Along a single streamline (or across streamlines in irrotational flow)\n- No pumps, turbines or heat transfer between the two points\n\n**Applications**\n- **Draining tank (Torricelli)**: from the free surface to the jet, v = √(2gh). For h = 5 m, v = √(2 × 9.81 × 5) = **9.9 m/s**. The real flow is lower: a discharge coefficient of about 0.6 for a sharp-edged orifice accounts for contraction and losses.\n- **Venturi meter**: flow speeds up in the throat and pressure falls. If velocity doubles from 2 to 4 m/s in water, the pressure drop is ½ × 1000 × (4² − 2²) = **6 kPa**. Measuring that drop gives the flow rate.\n- **Pitot tube**: the stagnation pressure minus static pressure equals ½ρv², giving local velocity (airspeed indicators).\n\n**Extended energy equation** for real pipe systems:\np₁/(ρg) + v₁²/(2g) + z₁ + h_pump = p₂/(ρg) + v₂²/(2g) + z₂ + h_loss + h_turbine\n\nThis is the working equation for pump sizing and hydraulic line design.\n\n**Common pitfalls**\n- Applying it across a pump or a region with large losses.\n- Forgetting that low pressure in fast-moving regions can drop below vapour pressure, causing cavitation.\n- Using gauge pressure on one side and absolute on the other.\n\n**Interview tip:** Explain lift or the Coandă effect with care. Bernoulli describes the pressure–velocity relationship, but it does not explain by itself why the flow speeds up.",
+    "tags": [
+      "bernoulli",
+      "fluid-mechanics",
+      "energy"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "mfl-02",
+    "kind": "Concept",
+    "question": "What is the Reynolds number, and why does it matter in pipe flow?",
+    "shortAnswer": "Reynolds number is the ratio of inertial to viscous forces, rho times velocity times diameter over dynamic viscosity. In pipes, flow is laminar below about 2300 and turbulent above about 4000, which changes friction, heat transfer and mixing. Water at 1.5 m/s in a 50 mm pipe gives a Reynolds number of about 75,000, fully turbulent.",
+    "answerMarkdown": "**Definition**\nRe = ρ·v·D / μ = v·D / ν\n\nwhere ρ is density, v mean velocity, D pipe diameter (or hydraulic diameter 4A/P for non-circular ducts), μ dynamic viscosity and ν = μ/ρ kinematic viscosity. It compares inertial forces with viscous forces.\n\n**Flow regimes in pipes**\n- **Laminar**, Re < about 2300: smooth layers, parabolic velocity profile, friction factor f = 64/Re independent of roughness.\n- **Transitional**, about 2300–4000: unpredictable, so avoid designing here.\n- **Turbulent**, Re > about 4000: chaotic eddies, flatter profile, friction depends on Re and relative roughness (Moody chart, Colebrook equation).\n\n**Worked examples**\n- Water at 20 °C (ν ≈ 1.0 × 10⁻⁶ m²/s), 1.5 m/s in a 50 mm pipe: Re = 1.5 × 0.05 / 10⁻⁶ = **75 000**, fully turbulent.\n- Hydraulic oil at 46 cSt (4.6 × 10⁻⁵ m²/s), 3 m/s in a 12 mm line: Re = 3 × 0.012 / 4.6 × 10⁻⁵ ≈ **780**, laminar.\n\n**Why it matters**\n- **Pressure drop**: laminar loss scales with velocity, turbulent loss roughly with velocity squared.\n- **Heat transfer**: turbulent flow mixes far better, so heat exchangers aim for turbulence.\n- **Scaling**: Reynolds similarity lets you test models (wind tunnels, scale pumps) and transfer results to full size, provided Re matches.\n- **Hydraulic systems**: oil viscosity changes strongly with temperature, so a cold start can move lines into a different regime and change losses.\n\nOther dimensionless groups appear alongside it: Prandtl and Nusselt in heat transfer, Mach for compressibility, Froude for free-surface flows.\n\n**Interview tip:** If asked for the critical value, say \"about 2300 for pipe flow\" and mention that it depends on inlet disturbance; carefully controlled lab flows have stayed laminar to far higher Re.",
+    "tags": [
+      "reynolds-number",
+      "laminar",
+      "turbulent"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "mfl-03",
+    "kind": "Technical",
+    "question": "Estimate the pressure drop for water at 1.5 m/s through 100 m of 50 mm commercial steel pipe.",
+    "shortAnswer": "I use Darcy-Weisbach: pressure drop equals friction factor times length over diameter times half rho v squared. Re is about 75,000 and relative roughness about 0.0009, so the Colebrook friction factor is about 0.0225, giving roughly 51 kPa, or about 5.2 m of head. Fittings add minor losses as K times the velocity head, and at fixed diameter the drop scales roughly with flow squared.",
+    "answerMarkdown": "**Darcy–Weisbach**\nΔp = f·(L/D)·(ρv²/2), or as head h_f = f·(L/D)·v²/(2g)\n\n**Data:** water at 20 °C, v = 1.5 m/s, D = 50 mm, L = 100 m, commercial steel roughness ε ≈ 0.045 mm.\n- Re = 1.5 × 0.05 / 1.0 × 10⁻⁶ = 75 000 (turbulent)\n- ε/D = 0.045 / 50 = 0.0009\n- Colebrook (or Moody chart): **f ≈ 0.0225**\n\n**Calculation**\n- Velocity pressure: ρv²/2 = 1000 × 1.5² / 2 = 1125 Pa\n- L/D = 100 / 0.05 = 2000\n- Δp = 0.0225 × 2000 × 1125 ≈ **50.6 kPa**, or 50 600 / (1000 × 9.81) ≈ **5.2 m** of head\n- Flow: Q = v·A = 1.5 × π × 0.025² ≈ 2.95 L/s (10.6 m³/h); hydraulic power to overcome friction ≈ Δp·Q ≈ 150 W\n\n**Minor losses** from fittings: Δp = K·ρv²/2. Typical K values are about 0.3–0.9 for a 90° elbow, 0.2 for an open gate valve, 2–10 for globe valves and around 1.0 for a pipe exit. Ten elbows at K = 0.5 add 5 × 1125 ≈ 5.6 kPa. In short runs with many fittings, minor losses can exceed pipe friction.\n\n**Sensitivities**\n- Flow up 2×: loss rises nearly 4× (slightly less, because f falls with Re).\n- At constant flow, diameter down 2×: velocity rises 4× and loss rises by roughly 2⁵ = 32×. Undersized pipe is expensive to pump through for decades.\n- Laminar flow: f = 64/Re, and loss is proportional to velocity.\n\n**Design practice**: water velocities of about 1–3 m/s balance pipe cost against pumping energy; higher velocities also raise noise, erosion and water hammer risk.\n\n**Interview tip:** Use the Swamee–Jain explicit formula for a quick, accurate f without iterating Colebrook.",
+    "tags": [
+      "pressure-loss",
+      "darcy-weisbach",
+      "piping"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mfl-04",
+    "kind": "Technical",
+    "question": "How do you find a centrifugal pump’s operating point, and what happens if you slow it from 1450 to 1160 rpm?",
+    "shortAnswer": "The operating point is where the pump head-flow curve crosses the system curve, which is static head plus friction rising roughly with flow squared. By the affinity laws, running at 80% speed gives 80% of the flow, 64% of the head and about 51% of the power at similar points. With high static head, the actual flow falls by more than 20%, so I always re-intersect with the system curve.",
+    "answerMarkdown": "**Pump curve**: a centrifugal pump delivers head that falls as flow rises, with efficiency peaking at the **best efficiency point (BEP)**. The manufacturer also gives power and NPSH required against flow.\n\n**System curve**: the head the piping needs at each flow:\nH_sys = H_static + k·Q²\nwhere static head is elevation plus any pressure difference between the source and destination, and the k·Q² term is friction plus minor losses.\n\n**Operating point**: the intersection. Select the pump so this point lies near BEP, typically within about 80–110% of BEP flow.\n\n**Changing flow**\n- **Throttling** a discharge valve steepens the system curve. It is cheap but wastes energy across the valve.\n- **Variable speed drive** moves the pump curve, often saving large amounts of energy in friction-dominated systems.\n- **Impeller trimming** permanently reduces diameter for a pump that is oversized.\n\n**Affinity laws** (same pump, speed change):\n- Q₂/Q₁ = N₂/N₁\n- H₂/H₁ = (N₂/N₁)²\n- P₂/P₁ = (N₂/N₁)³\n\n**Example:** 1450 to 1160 rpm is 80% speed, so 80% flow, 64% head and 0.8³ = **51%** power along the corresponding affinity points.\n\n**Caution with static head**: the affinity laws move points along parabolas through the origin, while a system with large static head has a curve that does not pass through the origin. Slowing down then cuts flow by more than the speed ratio, and below some speed the pump cannot overcome static head at all. Always re-intersect the scaled pump curve with the real system curve.\n\n**Multiple pumps**\n- **Parallel**: add flows at equal head. Useful for variable demand, but gains are small on steep system curves.\n- **Series**: add heads at equal flow, for high-head duties.\n\n**Interview tip:** Mention checking the operating point at both minimum and maximum system conditions (clean vs fouled filters, tank levels), not only the design case.",
+    "tags": [
+      "pumps",
+      "pump-curves",
+      "affinity-laws"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mfl-05",
+    "kind": "Technical",
+    "question": "What is NPSH available versus NPSH required? Calculate NPSHa for a pump lifting 20 °C water 2 m from an open tank with 0.8 m of suction loss.",
+    "shortAnswer": "NPSH available is the absolute suction head above vapour pressure that the system provides, and NPSH required is what the pump needs, usually defined at 3% head drop. Here NPSHa is about 10.1 m of atmospheric head above vapour pressure, minus 2 m lift and 0.8 m loss, so roughly 7.3 m. At 80 °C the vapour pressure rises so much that NPSHa falls to under 3 m.",
+    "answerMarkdown": "**Net positive suction head (NPSH)** is the margin of absolute pressure above vapour pressure at the pump suction, expressed in metres of liquid.\n\n**NPSH available** (a property of the system):\nNPSHa = (p_surface − p_vapour)/(ρg) ± z_s − h_f,suction\nwith +z for a flooded suction (liquid above the pump) and −z for a suction lift.\n\n**NPSH required** (a property of the pump, from test): usually **NPSH3**, the value at which head falls by 3% because of cavitation. Cavitation has already started at NPSH3, so NPSHa must exceed it with margin.\n\n**Worked example:** open tank at 101.3 kPa, water at 20 °C (p_v = 2.34 kPa, ρ = 998 kg/m³), liquid surface 2 m below the pump, suction losses 0.8 m.\n- (101.3 − 2.34) × 1000 / (998 × 9.81) = **10.1 m**\n- NPSHa = 10.1 − 2.0 − 0.8 ≈ **7.3 m**\n\n**Same system with water at 80 °C** (p_v = 47.4 kPa, ρ ≈ 972 kg/m³):\n- (101.3 − 47.4) × 1000 / (972 × 9.81) = 5.65 m\n- NPSHa = 5.65 − 2.8 ≈ **2.85 m**, likely too little for many pumps.\n\n**Margins**: Hydraulic Institute guidance recommends NPSHa/NPSH3 ratios from about 1.1 to over 2 depending on application, energy level and the risk of suction recirculation. A common simple rule is at least 1 m or 1.3 times NPSH3, whichever is greater.\n\n**Improving NPSHa**\n- Raise the liquid level or lower the pump (flooded suction).\n- Shorten the suction line, enlarge its diameter and remove fittings and strainers that restrict flow.\n- Cool the liquid or pressurise the tank.\n- Choose a slower pump, a double-suction impeller, or an inducer, which reduce NPSHr.\n\n**Interview tip:** Use absolute pressures and the vapour pressure at the actual pumping temperature; this is where most NPSH mistakes come from.",
+    "tags": [
+      "npsh",
+      "cavitation",
+      "pumps"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mfl-06",
+    "kind": "Technical",
+    "question": "A hydraulic cylinder has an 80 mm bore and 45 mm rod, fed at 160 bar and 40 L/min. What are its forces and speeds?",
+    "shortAnswer": "Extend force is pressure times full bore area, about 80 kN, and retract force uses the annulus, about 55 kN. Speeds are flow divided by area, roughly 0.13 m/s extending and 0.19 m/s retracting. Hydraulic power is pressure times flow, about 10.7 kW, before allowing for friction and pump efficiency.",
+    "answerMarkdown": "**Areas**\n- Bore (cap side): A₁ = π × 80² / 4 = 5027 mm²\n- Annulus (rod side): A₂ = π × (80² − 45²) / 4 = π × 4375 / 4 = 3436 mm²\n- Area ratio ≈ 1.46\n\n**Forces** at 160 bar = 16 MPa (16 N/mm²):\n- Extend: 16 × 5027 = 80 400 N ≈ **80 kN**\n- Retract: 16 × 3436 = 55 000 N ≈ **55 kN**\n\n**Speeds** with Q = 40 L/min = 6.67 × 10⁻⁴ m³/s:\n- Extend: 6.67 × 10⁻⁴ / 5.027 × 10⁻³ = **0.133 m/s**\n- Retract: 6.67 × 10⁻⁴ / 3.436 × 10⁻³ = **0.194 m/s**\n\n**Power**: P = p·Q = 16 × 10⁶ × 6.67 × 10⁻⁴ ≈ **10.7 kW** of hydraulic power. Dividing by a pump overall efficiency of about 0.85 gives roughly 12.5 kW at the motor.\n\n**Practical corrections**\n- Seal friction and back-pressure on the return side reduce net force, often by 5–10%, so size with margin.\n- During extension, return flow from the rod side is Q × A₂/A₁ ≈ 27 L/min; during retraction, the cap side returns 40 × 1.46 ≈ 58 L/min. Size return lines and valves for the larger flow.\n- With a meter-out restriction, the annulus can be **pressure-intensified**: blocking the rod side while pushing at 160 bar on the cap side could raise rod-side pressure to about 160 × 1.46 ≈ 234 bar. Check seal and tube ratings.\n- A **regenerative circuit** routes rod-side oil to the cap side for faster extension, with force acting on the rod area only.\n- Long-stroke cylinders in compression need a rod buckling check.\n\n**Interview tip:** Bar times square centimetres divided by 100 gives kilonewtons: 160 × 50.27 / 100 ≈ 80 kN, a quick field check.",
+    "tags": [
+      "hydraulics",
+      "cylinders",
+      "actuators"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mfl-07",
+    "kind": "Concept",
+    "question": "Walk me through the main valves in a hydraulic circuit and what each one protects or controls.",
+    "shortAnswer": "Directional control valves route flow to extend, retract or hold an actuator, and their centre position decides whether the pump unloads or the load is locked. Pressure valves limit or set pressure: relief valves protect the system, while reducing, sequence and counterbalance valves manage branches and overrunning loads. Flow controls set speed, with meter-out used when loads can run away.",
+    "answerMarkdown": "Circuits are drawn with **ISO 1219** symbols, so reading a schematic starts with identifying these functions.\n\n**Directional control valves (DCVs)**\n- Described by ports and positions, for example a 4/3 valve has four ports and three positions.\n- Actuated by solenoid, lever, pilot pressure or proportional coils.\n- **Centre condition** matters: a tandem centre unloads the pump to tank while blocking the cylinder ports; a closed centre suits pressure-compensated pumps; a float centre lets the actuator move freely.\n\n**Pressure control**\n- **Relief valve**: limits maximum pressure. It is the safety device, set above working pressure, and any flow through it turns into heat.\n- **Pressure-reducing valve**: holds a lower pressure in a branch, for example clamping before machining.\n- **Sequence valve**: opens a second branch only once the first reaches a set pressure (clamp, then drill).\n- **Counterbalance valve**: holds and controls loads that would otherwise run away, such as a lowering boom, using a pilot ratio to open smoothly.\n- **Pilot-operated check valve**: holds a cylinder position without leakage until pilot pressure opens it, but less smoothly than a counterbalance valve.\n\n**Flow control**\n- Needle and pressure-compensated flow control valves set actuator speed.\n- **Meter-in** controls flow entering the actuator, fine for resistive loads.\n- **Meter-out** controls the outlet, keeping the actuator stiff against overrunning loads.\n- **Bleed-off** diverts excess flow to tank for efficiency but with less precision.\n\n**Proportional and servo valves** give continuously variable flow and pressure for closed-loop motion control; servo valves need very clean oil.\n\n**Supporting components**: check valves, accumulators, filters (pressure, return and suction), coolers, pressure switches and transducers.\n\n**Interview tip:** When asked to read a schematic, trace the pump flow in each DCV position and say where it goes when everything stops. That reveals heat generation and load-holding problems.",
+    "tags": [
+      "hydraulic-circuits",
+      "valves",
+      "iso-1219"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mfl-08",
+    "kind": "Concept",
+    "question": "When would you choose pneumatic, hydraulic or electric actuation? Estimate the air use of a pneumatic cylinder.",
+    "shortAnswer": "Pneumatics is cheap, clean and fast for light, point-to-point motion, but air is compressible and costly to generate. Hydraulics wins on force density and stiffness for heavy loads, and electric servo axes win on precision, programmability and efficiency. A 50 mm bore cylinder with a 200 mm stroke at 6 bar, cycling 10 times a minute, uses about 54 litres of free air per minute.",
+    "answerMarkdown": "**Pneumatics**\n- Strengths: low component cost, clean (food, packaging), tolerant of stalling, simple end-to-end motion, fast.\n- Weaknesses: compressed air is compressible, so mid-stroke positioning and stiffness are poor. Typical pressures of 6–7 bar limit force. Energy efficiency is low: often only about 10–20% of compressor electrical input becomes useful work, and leaks commonly waste 20–30% of output.\n\n**Hydraulics**\n- Strengths: very high force and power density (100–350 bar), stiff because oil is nearly incompressible, good for heavy presses, mobile machinery and lifting.\n- Weaknesses: leaks, fire risk with mineral oil, contamination sensitivity, heat generation, noise and maintenance.\n\n**Electric (servo or stepper with screws or belts)**\n- Strengths: precise positioning, programmable profiles, high efficiency, clean, easy diagnostics; the trend in factory automation.\n- Weaknesses: higher upfront cost, lower force per size for heavy duties, sensitivity to shock loads.\n\n**Air consumption example:** bore 50 mm, stroke 200 mm, 6 bar gauge, double acting, 10 cycles per minute (rod volume ignored).\n- Swept volume per stroke: π × 0.025² × 0.2 = 3.93 × 10⁻⁴ m³ = 0.393 L\n- Compression ratio: (6 + 1.013) / 1.013 = 6.92\n- Free air per cycle: 2 × 0.393 × 6.92 ≈ 5.4 L\n- At 10 cycles per minute: **about 54 L/min** of free air, plus dead volumes in hoses and valves\n\n**Senior decision factors**: total cost of ownership including energy, precision and controllability, environment (hazardous areas, washdown), maintenance skills on site, and the existing plant infrastructure.\n\n**Interview tip:** Mention compressed air savings: fix leaks, reduce supply pressure to what the worst user really needs, and use dedicated boosters for the few high-pressure users rather than raising the whole network.",
+    "tags": [
+      "pneumatics",
+      "actuators",
+      "compressed-air"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mfl-09",
+    "kind": "Technical",
+    "question": "What is water hammer? Estimate the surge when a valve suddenly stops water flowing at 2 m/s in a steel pipeline.",
+    "shortAnswer": "Water hammer is the pressure wave created when flow is stopped or changed faster than a wave can travel to the pipe end and back. The Joukowsky equation gives a surge of rho times wave speed times velocity change, so about 2.4 MPa, or 24 bar, for water at 2 m/s with a wave speed near 1200 m/s. I control it with slower valve closure, surge vessels, non-slam checks and controlled pump ramps.",
+    "answerMarkdown": "**Mechanism**: when a valve closes, the fluid next to it stops and its kinetic energy compresses the liquid and stretches the pipe wall. A pressure wave travels upstream at the acoustic wave speed a, reflects at the reservoir or tank, and returns. The system rings until friction damps it out. The reflected wave can also drop pressure below vapour pressure, causing **column separation**, whose collapse produces even higher spikes.\n\n**Joukowsky equation** (sudden closure):\nΔp = ρ·a·Δv\n\nThe wave speed in a pipe is lower than in bulk water (about 1480 m/s) because the wall stretches, and depends on diameter, wall thickness and material: often 900–1300 m/s for steel and much lower (300–500 m/s) for plastic pipe.\n\n**Worked example:** water, a ≈ 1200 m/s, Δv = 2 m/s:\nΔp = 1000 × 1200 × 2 = 2.4 × 10⁶ Pa = **24 bar**, on top of the operating pressure.\n\n**What counts as sudden**: closure faster than the **pipe period** 2L/a. For a 600 m line, 2 × 600 / 1200 = **1 s**. Slower closures reduce the peak roughly in proportion, but the last part of closure matters most, because most of the flow change happens there.\n\n**Mitigation**\n- Slow, characterised valve closure or two-stage actuators.\n- **Surge vessels, accumulators or air chambers** to absorb the wave.\n- Non-slam or damped **check valves** on pump discharges; swing checks that slam on pump trip are a classic cause.\n- Pump soft starts and VSD ramps; flywheels to extend pump run-down.\n- Air release and vacuum-breaking valves at high points.\n\n**Analysis**: Joukowsky for screening, then method-of-characteristics software (such as AFT Impulse) for pump trips and valve strokes.\n\n**Interview tip:** Mention that pump trips, not valve closures, are the worst case in many pipelines, because downsurge and column separation happen first.",
+    "tags": [
+      "water-hammer",
+      "transients",
+      "piping"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mfl-10",
+    "kind": "Technical",
+    "question": "A hydraulic power unit keeps overheating. Where does the heat come from and how would you fix it?",
+    "shortAnswer": "Every watt of hydraulic power that does no useful work becomes heat, mainly flow over the relief valve, throttling across valves and internal leakage. A fixed pump dumping 60 L/min over relief at 200 bar turns about 20 kW straight into heat. I would measure where pressure drops, then use pressure-compensated or load-sensing pumps, unloading circuits, right-sized valves and adequate cooling.",
+    "answerMarkdown": "**Energy balance**: input power minus useful actuator work equals heat. Any pressure drop at a flow is a power loss: P_loss = Δp × Q.\n\n**Typical heat sources**\n- **Relief valve dumping**: a fixed-displacement pump keeps delivering full flow; when actuators stop, everything crosses the relief valve. Example: 60 L/min (0.001 m³/s) at 200 bar (20 MPa): 20 × 10⁶ × 0.001 = **20 kW** of heat.\n- **Throttling** in flow controls and proportional valves, especially when one pump serves loads at very different pressures.\n- **Internal leakage** from worn pumps, motors and cylinder seals, which rises as oil thins with heat in a vicious circle.\n\n**Diagnosis**\n- Log pressure, flow and temperature over a duty cycle.\n- Use an infrared camera to spot hot valves; a hot relief valve or hot return line is a clear sign.\n- Run case-drain flow tests on pumps and motors to quantify wear.\n\n**Fixes**\n- **Pressure-compensated** variable pumps reduce flow when demand stops.\n- **Load-sensing** systems supply just above the highest load pressure.\n- **Unloading valves** or accumulator charging circuits for fixed pumps.\n- Variable-speed servo-pump drives, common on presses.\n- Resize valves and lines; set relief valves correctly above compensator settings.\n- Size coolers and reservoirs for the real heat load, keeping oil typically below about 60 °C.\n\n**Why temperature matters**: viscosity falls and leakage rises, lubricating films weaken, seals harden, and oil oxidation roughly doubles for each 10 °C rise above about 60 °C.\n\n**Contamination is the other major killer**: specify cleanliness targets with ISO 4406 codes (for example 17/15/12 for many industrial systems, stricter for servo valves) and use appropriate filtration.\n\n**Interview tip:** Quote the heat load in kilowatts. It turns a vague \"it runs hot\" into a sized problem with a measurable fix.",
+    "tags": [
+      "hydraulics",
+      "efficiency",
+      "heat",
+      "contamination"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mfl-11",
+    "kind": "Concept",
+    "question": "What goes wrong when a centrifugal pump runs far from its best efficiency point?",
+    "shortAnswer": "Away from BEP, the flow no longer matches the impeller and volute geometry, so radial loads, vibration and recirculation rise and efficiency falls. At low flow you get suction and discharge recirculation, heating and shaft deflection that wears seals and bearings. At run-out you get high NPSH required, cavitation and possible motor overload, so I keep operation roughly within 70–120% of BEP flow.",
+    "answerMarkdown": "**Why BEP matters**: at the best efficiency point, the flow angles match the impeller vanes and the volute or diffuser, so pressure around the impeller is nearly uniform. Away from it, the mismatch drives hydraulic and mechanical problems.\n\n**Low flow (left of BEP)**\n- **Radial thrust** in single-volute pumps rises sharply, deflecting the shaft. That leads to mechanical seal leakage, bearing wear and wear-ring contact.\n- **Suction recirculation**: below a certain flow, liquid reverses at the impeller eye, forming vortices that cavitate and damage vanes, along with noise and pressure pulsation.\n- **Discharge recirculation** at the impeller exit causes pitting on vane tips and shrouds.\n- **Temperature rise**: absorbed power becomes heat in a small flow. Near shut-off, liquid can flash, and dry-running seals fail.\n- Unstable head curves (a droop near shut-off) can make parallel pumps hunt.\n\n**High flow (right of BEP, run-out)**\n- **NPSH required** rises steeply, so cavitation becomes likely.\n- Radial thrust rises again.\n- Power often increases with flow for radial-flow pumps, risking **motor overload** if the motor was sized only for the design point.\n- Erosion and noise in the volute.\n\n**Operating windows**: API 610 defines a preferred operating region of about 70–120% of BEP flow and a wider allowable region set by the vendor. High suction-energy pumps have narrower stable windows.\n\n**Remedies**\n- Size pumps for the real duty, not stacked safety margins (a classic source of oversizing).\n- Variable speed drives, impeller trims, or multiple smaller pumps for wide-ranging demand.\n- **Minimum flow bypass** lines (fixed orifice or automatic recirculation valves) to protect at low demand.\n- Double-volute or diffuser casings to balance radial loads.\n\n**Interview tip:** Mention vibration and seal failure records as evidence: a pump with repeated seal failures is often running off-BEP, not suffering from bad seals.",
+    "tags": [
+      "pumps",
+      "bep",
+      "reliability"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mfl-12",
+    "kind": "Technical",
+    "question": "A process pump is noisy, vibrating and losing head. How do you diagnose whether it is classical cavitation, suction recirculation or air entrainment, and fix it?",
+    "shortAnswer": "I measure suction pressure and temperature and recompute NPSHa at the actual flow, remembering NPSH3 already means 3% head loss. Then I vary flow: noise that eases when throttled points to classical cavitation, while noise that worsens at low flow points to suction recirculation. Gas entrainment gives erratic head without pitting, often from vortices or a leaking suction joint.",
+    "answerMarkdown": "**1. Get facts, not impressions**\n- Measure suction pressure, temperature, flow and head.\n- Recompute **NPSHa** using absolute pressure and vapour pressure at the actual temperature.\n- Compare with NPSH3 at the operating flow. Incipient cavitation (NPSHi) can occur at 2–5 times NPSH3, so \"NPSHa > NPSH3\" does not mean \"no cavitation\".\n\n**2. Separate the mechanisms**\n- **Classical (inlet) cavitation**: worse at high flow where NPSHr rises, so throttling usually quietens it. Sounds like gravel; pits the low-pressure side of vane inlets.\n- **Suction recirculation**: occurs at low flow, so noise and pulsation get **worse** as you throttle. Damage often appears on the pressure side of vanes near the eye. Pumps with high suction specific speed (above about 11 000 in US units) are especially prone.\n- **Air or gas entrainment**: erratic head and flow and motor current fluctuations, but little pitting. Causes include vortices from low submergence, return lines splashing into the sump, leaking suction flanges or packed glands under vacuum, and dissolved gas coming out of solution.\n- **Rule out mechanical sources** with vibration spectra: bearing defects, misalignment, vane-pass frequency.\n\n**3. Fix the actual cause**\n- **NPSH shortfall**: raise the tank level, lower the pump, improve the suction line, clear strainers, cool the liquid or reduce speed; otherwise use an inducer or double-suction impeller.\n- **Recirculation**: move back towards BEP with a VSD, a minimum-flow bypass or a smaller pump.\n- **Entrainment**: improve submergence, fit vortex breakers, route returns below the surface and seal suction joints.\n\n**4. Verify**: repeat the flow sweep and inspect the impeller; damage location confirms the diagnosis.\n\n**Interview tip:** Mention a classic trap: a suction strainer that clogs slowly causes cavitation that appears weeks after commissioning and disappears after maintenance.",
+    "tags": [
+      "cavitation",
+      "troubleshooting",
+      "pumps",
+      "npsh"
+    ],
+    "level": "olympian"
+  }
+]

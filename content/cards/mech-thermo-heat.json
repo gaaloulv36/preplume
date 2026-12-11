@@ -1,0 +1,160 @@
+[
+  {
+    "id": "mth-01",
+    "kind": "Concept",
+    "question": "Explain the first and second laws of thermodynamics in practical engineering terms.",
+    "shortAnswer": "The first law is energy conservation: heat added minus work done equals the change in stored energy, or for a steady-flow device, the enthalpy change plus kinetic and potential terms. The second law says heat flows naturally from hot to cold and no engine can turn all heat into work. The Carnot limit, one minus T cold over T hot in kelvin, caps efficiency, about 62% between 800 K and 300 K.",
+    "answerMarkdown": "**Zeroth law**: two bodies each in thermal equilibrium with a third are in equilibrium with each other. It is what makes thermometers meaningful.\n\n**First law (energy conservation)**\n- Closed system: Q − W = ΔU. Heat in minus work out equals the change in internal energy.\n- Steady-flow device (pump, turbine, boiler, nozzle): Q̇ − Ẇ = ṁ[(h₂ − h₁) + (V₂² − V₁²)/2 + g(z₂ − z₁)]. Enthalpy h bundles internal energy with flow work, which is why turbines and compressors are analysed with enthalpy changes.\n\nIn practice the first law lets you size things: the heat a boiler must supply, the power a compressor needs, or how hot cooling water gets.\n\n**Second law (direction and quality)**\n- Heat flows spontaneously from hot to cold, never the reverse without work (Clausius).\n- No cyclic engine can convert all the heat it receives into work; some must be rejected to a colder sink (Kelvin–Planck).\n- Entropy of an isolated system never decreases. Friction, throttling, mixing and heat transfer across a finite temperature difference all generate entropy and destroy the ability to do work (exergy).\n\n**Carnot efficiency** is the upper limit for any heat engine between two reservoirs:\nη_max = 1 − T_C / T_H (absolute temperatures)\n\nExample: T_H = 800 K, T_C = 300 K gives η_max = 1 − 300/800 = **62.5%**. Real plants reach well below that because heat is added over a range of temperatures and every component has losses.\n\n**Third law**: entropy of a perfect crystal approaches zero at absolute zero; rarely needed in mechanical design.\n\n**Interview tip:** Use kelvin in every efficiency or COP formula. Plugging in degrees Celsius is a classic mistake that interviewers watch for.",
+    "tags": [
+      "thermodynamics",
+      "laws",
+      "carnot"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "mth-02",
+    "kind": "Concept",
+    "question": "What are the three modes of heat transfer? Give the governing equation for each.",
+    "shortAnswer": "Conduction is heat flow through a solid or still fluid, following Fourier's law with thermal conductivity k. Convection is transfer between a surface and a moving fluid, written as h times area times temperature difference. Radiation is electromagnetic emission following the Stefan-Boltzmann law with the fourth power of absolute temperature, so it dominates at high temperatures.",
+    "answerMarkdown": "**Conduction**: energy passes through a material by molecular and electron interaction, with no bulk motion.\nFourier's law: q = −k·dT/dx, or for a plane wall Q = k·A·ΔT / L.\nTypical k in W/(m·K): copper about 400, aluminium about 200, carbon steel about 50, stainless about 15, water 0.6, mineral wool 0.04, still air 0.026.\n\n**Convection**: transfer between a surface and a moving fluid.\nNewton's law of cooling: Q = h·A·(T_s − T_∞).\nThe coefficient h is not a material property; it depends on flow, geometry and fluid, and comes from correlations in terms of Nusselt, Reynolds and Prandtl numbers. Rough ranges in W/(m²·K):\n- natural convection in air: 2–25\n- forced air: 25–250\n- forced water: a few hundred to over 10 000\n- boiling and condensation: thousands to around 100 000\n\n**Radiation**: electromagnetic emission, needing no medium.\nQ = ε·σ·A·(T_s⁴ − T_sur⁴), with σ = 5.67 × 10⁻⁸ W/(m²·K⁴) and T in kelvin.\n\n**Worked example:** a 0.5 m² plate at 400 K with emissivity 0.9, in surroundings at 300 K.\n- T⁴ difference: 2.56 × 10¹⁰ − 0.81 × 10¹⁰ = 1.75 × 10¹⁰ K⁴\n- Q = 0.9 × 5.67 × 10⁻⁸ × 0.5 × 1.75 × 10¹⁰ ≈ **447 W**\n\nNatural convection at h = 8 W/(m²·K) over the same 100 K difference adds about 400 W, so at modest temperatures radiation and convection are comparable, and at furnace temperatures radiation dominates.\n\n**Interview tip:** Real problems combine modes in series and parallel; mention the thermal resistance network as the way to add them up.",
+    "tags": [
+      "heat-transfer",
+      "conduction",
+      "convection",
+      "radiation"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "mth-03",
+    "kind": "Technical",
+    "question": "Calculate the heat loss through a wall of 200 mm brick and 50 mm insulation with 20 °C inside and −5 °C outside.",
+    "shortAnswer": "I add the thermal resistances in series: inside film, brick, insulation and outside film. With brick k of 0.7, insulation k of 0.04 and film coefficients of 8 and 25, the total is about 1.70 m²K/W, so the U-value is about 0.59 W/m²K and the loss about 14.7 W per square metre. The insulation provides almost three quarters of the resistance.",
+    "answerMarkdown": "Steady one-dimensional heat flow through layers in series behaves like current through resistors. Per square metre of wall:\n- conduction layer: R = L / k\n- convective film: R = 1 / h\n- R_total = ΣR, U = 1 / R_total, and q = U·ΔT\n\n**Data:** brick 200 mm, k = 0.7 W/(m·K); insulation 50 mm, k = 0.04 W/(m·K); inside film h = 8 W/(m²·K); outside film h = 25 W/(m²·K) (windy); ΔT = 20 − (−5) = 25 K.\n\n| Layer | R (m²·K/W) |\n|---|---|\n| Inside film, 1/8 | 0.125 |\n| Brick, 0.2/0.7 | 0.286 |\n| Insulation, 0.05/0.04 | 1.250 |\n| Outside film, 1/25 | 0.040 |\n| **Total** | **1.701** |\n\n- U = 1 / 1.701 = **0.59 W/(m²·K)**\n- q = 0.59 × 25 = **14.7 W/m²**\n\n**Interface temperatures** follow from the same heat flux: the inside surface sits at 20 − 14.7 × 0.125 ≈ 18.2 °C, and across the insulation the temperature falls by 14.7 × 1.25 ≈ 18.4 K.\n\n**Takeaways**\n- The largest resistance controls the result. Doubling the brick barely helps; doubling the insulation halves most of the loss.\n- Interface temperatures tell you where condensation can occur, which is why vapour barriers go on the warm side of insulation.\n- Thermal bridges (steel studs, wall ties, slab edges) run in parallel with the insulation and can raise real losses well above the one-dimensional result.\n\nFor cylinders such as pipes, replace L/k with ln(r₂/r₁)/(2πkL) per layer.\n\n**Interview tip:** Sketch the resistance chain before calculating; it shows the interviewer you understand the physics, not just the formula.",
+    "tags": [
+      "conduction",
+      "thermal-resistance",
+      "u-value"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mth-04",
+    "kind": "Technical",
+    "question": "Describe the Rankine cycle and estimate its efficiency for steam at 10 MPa and 500 °C with a 10 kPa condenser.",
+    "shortAnswer": "Water is pumped to boiler pressure, boiled and superheated, expanded through a turbine, then condensed back to liquid. With steam-table values, the ideal turbine work is about 1285 kJ/kg and the pump work only about 10 kJ/kg, against about 3170 kJ/kg of heat input, giving roughly 40% efficiency. Exit quality is only about 79%, too wet for the last turbine blades, so real plants add reheat.",
+    "answerMarkdown": "The **Rankine cycle** is the basis of steam power plants:\n1. **Pump** (1→2): saturated liquid is compressed to boiler pressure. Little work, because liquid is nearly incompressible.\n2. **Boiler** (2→3): heat is added at constant pressure to make superheated steam.\n3. **Turbine** (3→4): steam expands and produces work.\n4. **Condenser** (4→1): the steam rejects heat to cooling water and condenses.\n\n**Ideal cycle estimate** (approximate steam-table values):\n- State 3, 10 MPa and 500 °C: h₃ ≈ 3374 kJ/kg, s₃ ≈ 6.597 kJ/(kg·K)\n- At 10 kPa: h_f ≈ 192, h_fg ≈ 2393 kJ/kg; s_f ≈ 0.649, s_fg ≈ 7.501 kJ/(kg·K); v_f ≈ 0.00101 m³/kg\n\nSteps:\n- Isentropic expansion: x₄ = (6.597 − 0.649)/7.501 ≈ 0.793, so h₄ ≈ 192 + 0.793 × 2393 ≈ 2089 kJ/kg\n- Turbine work: 3374 − 2089 ≈ **1285 kJ/kg**\n- Pump work: v·Δp = 0.00101 × (10 000 − 10) ≈ **10 kJ/kg**, so h₂ ≈ 202 kJ/kg\n- Heat in: 3374 − 202 ≈ **3172 kJ/kg**\n- η = (1285 − 10) / 3172 ≈ **40%**\n\n**Ways to raise efficiency**\n- Higher boiler pressure and superheat temperature raise the mean temperature of heat addition.\n- Lower condenser pressure lowers the mean temperature of heat rejection.\n- **Reheat** fixes exit wetness and adds work.\n- **Regenerative feedwater heating** with bled steam preheats water, raising the average heat-addition temperature.\n\n**Exit quality**: 0.79 means 21% liquid droplets, which erode last-stage blades. Designers aim for roughly 88–90% or better.\n\n**Interview tip:** Note the tiny back-work ratio (under 1%) compared with gas turbines; it is why Rankine plants tolerate component inefficiency well.",
+    "tags": [
+      "rankine-cycle",
+      "steam",
+      "power-plant"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mth-05",
+    "kind": "Concept",
+    "question": "How does a vapour-compression refrigeration cycle work, and what limits its COP?",
+    "shortAnswer": "Refrigerant evaporates at low pressure to absorb heat, is compressed, condenses at high pressure to reject heat, then expands through a valve back to low pressure. COP is cooling delivered divided by compressor work, and its upper limit is T cold over T hot minus T cold in kelvin. Between −10 and 40 °C that limit is about 5.3, while real systems reach roughly 2 to 3.",
+    "answerMarkdown": "**The four components**\n1. **Evaporator**: low-pressure liquid refrigerant boils, absorbing heat from the cold space. It leaves slightly **superheated** so no liquid reaches the compressor.\n2. **Compressor**: raises pressure and temperature; this is where the work goes in.\n3. **Condenser**: hot vapour rejects heat to air or water and condenses, often leaving **subcooled**, which increases cooling capacity per kilogram.\n4. **Expansion device** (thermostatic or electronic expansion valve, or capillary tube): throttles the liquid to evaporator pressure, flashing part of it to vapour.\n\n**Performance**\n- Refrigerator: COP_R = Q_L / W\n- Heat pump (same cycle, used for heating): COP_HP = Q_H / W = COP_R + 1\n- Carnot limit: COP_R,max = T_L / (T_H − T_L), with temperatures in kelvin.\n\n**Example:** evaporating at −10 °C (263.15 K), condensing at 40 °C (313.15 K):\nCOP_R,max = 263.15 / 50 = **5.3**; as a heat pump, 313.15 / 50 = 6.3.\nReal systems achieve roughly 40–60% of Carnot because of compressor inefficiency, throttling loss, superheat and the temperature differences needed across each heat exchanger.\n\n**What engineers adjust**\n- Smaller lift (higher evaporating, lower condensing temperature) raises COP, so larger heat exchangers pay back.\n- Variable-speed compressors match load and avoid cycling losses.\n- Economisers and expansion work recovery are used in large systems.\n\n**Refrigerant choice** balances thermodynamic performance, pressure, flammability and climate impact: R134a is being phased down under the F-gas rules and the Kigali amendment in favour of R1234yf or R1234ze, R290 (propane) and R744 (CO₂).\n\n**Interview tip:** In HVAC interviews, relate COP to seasonal metrics such as SEER or SCOP, which average performance over real operating conditions.",
+    "tags": [
+      "refrigeration",
+      "heat-pump",
+      "cop",
+      "hvac"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mth-06",
+    "kind": "Technical",
+    "question": "Size a counterflow heat exchanger: oil cools from 150 to 90 °C, water heats from 20 to 60 °C, duty 200 kW, U = 500 W/m²K.",
+    "shortAnswer": "For counterflow, the end temperature differences are 90 and 70 K, giving an LMTD of about 79.6 K. The area is duty divided by U times LMTD, so about 5.0 m². In parallel flow the LMTD drops to about 68 K, so counterflow needs less area for the same duty, and multipass shell-and-tube units apply a correction factor F.",
+    "answerMarkdown": "The **log mean temperature difference (LMTD)** gives the effective driving temperature difference when both fluids change temperature along the exchanger:\n\nLMTD = (ΔT₁ − ΔT₂) / ln(ΔT₁ / ΔT₂)\nQ = U·A·F·LMTD\n\n**Counterflow** (hot in meets cold out):\n- ΔT₁ = 150 − 60 = 90 K\n- ΔT₂ = 90 − 20 = 70 K\n- LMTD = (90 − 70) / ln(90/70) = 20 / 0.2513 = **79.6 K**\n\n**Area**: A = Q / (U·LMTD) = 200 000 / (500 × 79.6) ≈ **5.0 m²**\n\n**Parallel flow** for comparison:\n- ΔT₁ = 150 − 20 = 130 K, ΔT₂ = 90 − 60 = 30 K\n- LMTD = 100 / ln(4.33) = **68.2 K**, needing about 5.9 m²\n\nParallel flow also cannot heat the cold fluid above the hot outlet temperature, whereas counterflow can (a temperature cross).\n\n**Correction factor F**: for shell-and-tube units with multiple tube passes, the flow is neither pure counter- nor parallel flow. F (from charts or formulas) multiplies the counterflow LMTD. Designers keep F above about 0.8; lower values mean the design is sensitive to small changes and you should add shells in series.\n\n**Where U comes from**: 1/U = 1/h_i + R_wall + 1/h_o plus fouling resistances. Typical U values are 300–1000 W/(m²·K) for oil to water and 1000–3000 for water to water.\n\n**Check the energy balance**: Q = ṁ·c_p·ΔT on each side gives the flow rates, here about 1.2 kg/s of water (200 / (4.18 × 40)).\n\n**Interview tip:** LMTD suits sizing, when all four temperatures are known. When outlet temperatures are unknown (rating an existing unit), switch to effectiveness–NTU.",
+    "tags": [
+      "heat-exchangers",
+      "lmtd",
+      "sizing"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mth-07",
+    "kind": "Concept",
+    "question": "What is the effectiveness–NTU method, and when do you use it instead of LMTD?",
+    "shortAnswer": "Effectiveness is the actual heat duty divided by the maximum possible, which is the smaller heat capacity rate times the inlet temperature difference. NTU is UA over that minimum capacity rate, and charts or formulas relate effectiveness to NTU for each flow arrangement. I use it to rate an existing exchanger when outlet temperatures are unknown, which would otherwise need LMTD iteration.",
+    "answerMarkdown": "**Definitions**\n- Heat capacity rate: C = ṁ·c_p (W/K) for each stream; C_min is the smaller.\n- Maximum possible duty: Q_max = C_min·(T_h,in − T_c,in)\n- **Effectiveness**: ε = Q / Q_max (0 to 1)\n- **Number of transfer units**: NTU = U·A / C_min\n- Capacity ratio: C_r = C_min / C_max\n\nFor each geometry, ε is a known function of NTU and C_r. For counterflow:\nε = [1 − exp(−NTU(1 − C_r))] / [1 − C_r·exp(−NTU(1 − C_r))]\nWhen one stream condenses or boils (C_r = 0), every arrangement reduces to ε = 1 − exp(−NTU).\n\n**Worked example:** hot stream C_min = 2 kW/K entering at 120 °C, cold stream C_max = 4 kW/K entering at 20 °C, and an exchanger with ε = 0.7.\n- Q_max = 2 × (120 − 20) = 200 kW\n- Q = 0.7 × 200 = **140 kW**\n- Hot outlet: 120 − 140/2 = **50 °C**\n- Cold outlet: 20 + 140/4 = **55 °C**\n\nNo iteration was needed, which is the point.\n\n**When to use which**\n- **LMTD**: design or sizing, when you know all inlet and outlet temperatures and want area.\n- **ε–NTU**: rating or simulation, when you know the exchanger (UA) and inlets and want outlets, for example checking performance at a new flow rate or in a system model.\n\n**Insight from the curves**: ε rises steeply at low NTU and flattens above about 3. Doubling area from NTU 3 to 6 adds only a few points of effectiveness, so oversizing has diminishing returns, and counterflow always gives the highest ε for a given NTU.\n\n**Interview tip:** Mention that the method assumes constant U and specific heats; for large property variation, split the exchanger into zones.",
+    "tags": [
+      "heat-exchangers",
+      "effectiveness",
+      "ntu"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mth-08",
+    "kind": "Concept",
+    "question": "Can adding insulation to a pipe or wire ever increase heat loss? How do you choose insulation thickness?",
+    "shortAnswer": "Yes, because insulation adds conduction resistance but also enlarges the outer surface, which reduces convective resistance, and below the critical radius, k over h for a cylinder, the net effect is more heat loss. That matters for thin wires and small tubes, not typical process pipes. Real thickness is set by economics, safe surface temperature, condensation and freeze protection.",
+    "answerMarkdown": "**Critical radius of insulation**\nFor a cylinder, the resistance per unit length is:\nR' = ln(r₂/r₁) / (2πk) + 1 / (2π·r₂·h)\n\nThe first term rises with outer radius r₂, the second falls. Their sum has a minimum at\nr_cr = k / h (cylinder), and 2k/h for a sphere.\n\nIf the bare outer radius is below r_cr, adding insulation **increases** heat loss until r₂ passes r_cr.\n\n**Example:** k = 0.05 W/(m·K), h = 10 W/(m²·K) gives r_cr = 5 mm (10 mm diameter). A 3 mm electrical cable loses more heat when sheathed, which is helpful for cooling conductors. A 50 mm steam pipe is already far above r_cr, so insulation always helps there.\n\n**Choosing thickness in practice**\n- **Economic thickness**: insulation cost rises with thickness while energy savings flatten. The optimum minimises total life-cycle cost, set by fuel price, operating hours and installed cost (tools like 3E Plus do this).\n- **Personnel protection**: keep surface temperatures below about 55–60 °C where people can touch them.\n- **Condensation control** on chilled lines: keep the outer surface above the dew point, and use a continuous vapour barrier. Moisture ingress ruins insulation and drives **corrosion under insulation (CUI)**, a major integrity issue for carbon steel between about −4 and 175 °C.\n- **Process needs**: limiting temperature drop along long lines, freeze protection with trace heating, or fire protection.\n\n**Other details**: k rises with temperature and moisture; joints, supports and valves without insulation can dominate losses; jacketing and ageing matter for long-term performance.\n\n**Interview tip:** Mention removable insulation jackets for valves and flanges; they are a cheap, high-return retrofit often missed in plant audits.",
+    "tags": [
+      "insulation",
+      "critical-radius",
+      "pipes"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mth-09",
+    "kind": "Technical",
+    "question": "A shell-and-tube cooler that met duty at commissioning now runs 30% short. How do you diagnose it?",
+    "shortAnswer": "First I check the inputs, flows and inlet temperatures against design, then do an energy balance on both sides and back-calculate the actual UA. If UA has fallen, fouling is the usual cause: 0.0004 m²K/W of fouling cuts a clean U of 1000 to about 714 W/m²K. Pressure drop trends locate it, and then I clean, fix velocities or bypassing, or revise the fouling allowance.",
+    "answerMarkdown": "**1. Confirm the problem is the exchanger**\nMeasure both flows and all four temperatures. A shortfall caused by reduced cooling water flow, a warmer cooling tower or a higher process load is not an exchanger fault. Check that both sides' energy balances agree within a few percent; if not, an instrument is wrong.\n\n**2. Back-calculate performance**\nFrom measured data, find Q, then LMTD (with F) and **UA_actual = Q / (F·LMTD)**. Compare with clean and design UA.\n\n**3. Explain a lower UA**\nThe overall coefficient is:\n1/U = 1/h_o + R_f,o + R_wall + R_f,i + 1/h_i (with area ratios)\n\n**Fouling** adds resistance. Example: clean U = 1000 W/(m²·K) and total fouling of 0.0004 m²·K/W:\n1/U = 0.001 + 0.0004 = 0.0014, so U = 714 W/(m²·K), a **29% loss**.\n\nClues from **pressure drop**: a rising tube-side Δp means scale or deposits in the tubes; rising shell-side Δp suggests deposits there. Unchanged Δp with lower UA points elsewhere:\n- **Bypassing**: worn baffles, missing seal strips or a damaged pass-partition gasket that lets fluid short-circuit.\n- **Air or non-condensables** blanketing tubes in condensers.\n- **Plugged tubes** reducing area.\n- **Low velocity** after a flow change, cutting h and speeding fouling.\n\n**4. Fix and prevent**\n- Clean mechanically (hydro-jetting, brushing) or chemically.\n- Keep cooling water velocity around 1.5–2.5 m/s in tubes to limit fouling.\n- Improve water treatment.\n- Consider bypass or online cleaning systems.\n- Revisit the fouling allowance: TEMA fouling factors are guidance, and oversizing can cause low velocity and faster fouling.\n\n**Interview tip:** Trend UA over time instead of outlet temperature. It separates exchanger health from changing operating conditions and supports a cleaning schedule.",
+    "tags": [
+      "heat-exchangers",
+      "fouling",
+      "troubleshooting"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mth-10",
+    "kind": "Technical",
+    "question": "When can you treat a part as having uniform temperature during heating or cooling? How long does a 10 mm steel ball take to cool from 500 to 100 °C in 25 °C air?",
+    "shortAnswer": "The lumped-capacitance model is valid when the Biot number, h times V over A divided by k, is below about 0.1, meaning internal conduction is fast compared with surface convection. For the steel ball with h of 50 the Biot number is only about 0.002, the time constant is about 120 s, and cooling to 100 °C takes roughly 220 s. Radiation at 500 °C would shorten that in reality.",
+    "answerMarkdown": "**Biot number**: Bi = h·L_c / k, with characteristic length L_c = V / A_s. It compares internal conduction resistance with surface convection resistance.\n- Bi < 0.1: temperature inside is nearly uniform, so use **lumped capacitance**.\n- Bi > 0.1: significant internal gradients, so use Heisler charts, one-term series solutions or FEA.\n\n**Lumped model**\n(T − T∞) / (T_i − T∞) = exp(−t/τ), with time constant τ = ρ·c·V / (h·A_s) = ρ·c·L_c / h\n\n**Worked example:** steel ball, d = 10 mm; ρ = 7850 kg/m³, c = 460 J/(kg·K), k = 45 W/(m·K); h = 50 W/(m²·K); cooling from 500 °C to 100 °C in 25 °C air.\n- L_c = r/3 = 0.005/3 = 1.67 × 10⁻³ m\n- Bi = 50 × 1.67 × 10⁻³ / 45 ≈ **0.002**, so lumped is fine\n- τ = 7850 × 460 × 1.67 × 10⁻³ / 50 ≈ **120 s**\n- θ ratio = (100 − 25) / (500 − 25) = 0.158\n- t = −τ·ln(0.158) = 120 × 1.85 ≈ **222 s**, under 4 minutes\n\n**Caveats a senior engineer raises**\n- At 500 °C, radiation adds an effective h of tens of W/(m²·K) for oxidised steel, so the real time is shorter. Use a combined h or integrate numerically.\n- h itself varies with temperature difference in natural convection.\n- For quenching in oil or water, h reaches thousands, Bi exceeds 0.1, and the surface cools much faster than the core. That gradient drives hardness profiles, residual stress and quench cracking.\n- The same mathematics applies to thermocouple response time: a smaller bead has a smaller τ.\n\n**Interview tip:** Always compute Bi before choosing the model. It is a quick check that shows judgement and prevents wrong answers in heat-treatment and thermal-transient questions.",
+    "tags": [
+      "transient-conduction",
+      "biot-number",
+      "lumped-capacitance"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mth-11",
+    "kind": "Concept",
+    "question": "You are optimising a large steam plant. Discuss the trade-offs in main steam conditions, reheat, feedwater heating and condenser pressure.",
+    "shortAnswer": "Each lever raises the mean heat-addition temperature or lowers the rejection temperature, but each hits a limit in materials, moisture, cost or exhaust loss. Supercritical 600 °C steam needs costly alloys, reheat has an optimum near a fifth of main pressure, and extra feedwater heaters give diminishing returns. Condenser pressure is optimised against cooling cost and exhaust losses.",
+    "answerMarkdown": "**Main steam pressure and temperature**\n- Higher pressure raises mean heat-addition temperature but, at fixed temperature, increases exit moisture, so reheat becomes essential.\n- Supercritical (above 22.1 MPa) removes the boiling plateau. Ultra-supercritical units at 25–30 MPa and around 600–620 °C reach mid-40s % net efficiency, against high-30s % for older subcritical plants.\n- The limit is **materials**: creep strength and oxidation of boiler tubes, headers and valves force a move from ferritic to martensitic 9–12% Cr steels and, for 700 °C-class designs, nickel alloys at much higher cost.\n\n**Reheat**\n- It keeps last-stage moisture near 10% or less and adds work.\n- The optimum reheat pressure is typically around 20–25% of main steam pressure. Too high gives little gain; too low makes reheat a low-temperature addition that can lower efficiency.\n- Double reheat adds one to two points but costs piping and complexity, so it suits very high pressures.\n\n**Regenerative feedwater heating**\n- Bled steam preheats feedwater, removing the coldest heat addition. The first heaters give the largest gains; large units use 7–9.\n- Hotter feedwater can raise flue gas exit temperature unless the air heater is resized.\n\n**Condenser pressure**\n- Lower backpressure adds work, bounded by cooling water temperature, condenser area and pumping power.\n- Below a point the gain is lost in **last-stage leaving losses**: specific volume soars and exhaust flow chokes unless you add exhaust area.\n- The economic optimum balances output against cooling system capital and running costs, and it shifts with season.\n\n**System view**: optimise net output after auxiliary loads, consider cycling (thick-walled parts limit ramp rates through thermal fatigue), and judge on lifetime cost of electricity, not peak efficiency.\n\n**Interview tip:** Frame the answer in exergy terms: show where the largest irreversibility sits (usually combustion and boiler heat transfer) before tuning smaller items.",
+    "tags": [
+      "rankine-cycle",
+      "optimisation",
+      "power-plant"
+    ],
+    "level": "olympian"
+  },
+  {
+    "id": "mth-12",
+    "kind": "Technical",
+    "question": "For an ideal Brayton cycle with 300 K inlet and 1500 K turbine inlet, find the pressure ratio for maximum specific work. Why does adding a regenerator change the best pressure ratio?",
+    "shortAnswer": "Specific work peaks when the compressor temperature ratio equals the square root of turbine inlet over inlet temperature, here about 2.24, a pressure ratio near 16.7. Ideal simple-cycle efficiency keeps rising with pressure ratio, but with a regenerator it falls, because high ratios leave little exhaust heat to recover. So recuperated machines run low pressure ratios.",
+    "answerMarkdown": "**Ideal Brayton cycle** (γ = 1.4, so (γ−1)/γ = 0.286), with τ = r_p^0.286:\n- Efficiency: η = 1 − 1/τ, which rises steadily with pressure ratio.\n- Specific work: w = c_p[(T₃ − T₄) − (T₂ − T₁)], with T₂ = T₁·τ and T₄ = T₃/τ.\n\n**Maximum specific work**: differentiate with respect to τ, giving τ_opt = √(T₃/T₁).\n- T₃/T₁ = 1500/300 = 5, so τ_opt = √5 = 2.236\n- r_p = 2.236^3.5 ≈ **16.7**\n- T₂ = T₄ ≈ 671 K\n- w = 1.005 × (1500 − 671 − 671 + 300) ≈ **461 kJ/kg**, with η = 1 − 1/2.236 ≈ **55%**\n\nBeyond that, efficiency rises but work per kilogram shrinks, reaching zero when T₂ = T₃ (r_p ≈ 280).\n\n**With an ideal regenerator** the exhaust heats compressor discharge air, giving η = 1 − (T₁/T₃)·τ. This now **falls** with pressure ratio:\n- r_p = 5: τ = 1.58, η_regen ≈ 68% vs 37% simple cycle\n- r_p = 16.7: T₄ = T₂, nothing to recover, and both give 55%\n\nSo recuperated engines (microturbines, some marine and vehicle units) use low ratios of about 3–8.\n\n**Real-cycle effects**\n- Component losses create an efficiency peak at a finite ratio that rises with turbine inlet temperature, hence the value of blade cooling.\n- Aero-derivatives run ratios of 30–45 for high simple-cycle efficiency.\n- Heavy-duty frames for **combined cycle** pick moderate ratios (around 15–24), because a hotter exhaust (about 600 °C) feeds the steam bottoming cycle; the optimum is set on overall plant efficiency, reaching about 60% or more.\n\n**Interview tip:** State the back-work ratio: compressors absorb 40–60% of turbine work in gas turbines, so a few points of compressor or turbine efficiency change net output dramatically.",
+    "tags": [
+      "brayton-cycle",
+      "gas-turbine",
+      "regeneration"
+    ],
+    "level": "olympian"
+  }
+]
