@@ -108,6 +108,23 @@ describe('QuestionsComponent (fields)', () => {
     expect(getSections).toHaveBeenCalledWith('mechanical');
   });
 
+  it('offers a retry when the tracks fail, and loads once they arrive', async () => {
+    const { f, field, getSections } = setupField(fieldStub(null));
+    field.failed.set(true);
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+    (f.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button.field-retry')!.click();
+    expect(field.loadCalls()).toBe(1);
+    field.failed.set(false);
+    field.switchTo('mechanical');
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+    expect(getSections.mock.calls).toEqual([['mechanical']]);
+    expect((f.nativeElement as HTMLElement).querySelector('[role=alert]')).toBeNull();
+  });
+
   it('shows the error state when the tracks cannot be loaded', async () => {
     const { f, field, getSections } = setupField(fieldStub(null));
     field.failed.set(true);

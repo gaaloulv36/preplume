@@ -274,7 +274,8 @@ public class TrackEndpointsTests
 
             var tracks = (await client.GetFromJsonAsync<JsonElement>("/api/tracks")).EnumerateArray().ToList();
             Assert.That(tracks.Select(t => t.GetProperty("status").GetString()), Is.All.EqualTo("ready"));
-            Assert.That(tracks[1].GetProperty("cardCount").GetInt32(), Is.EqualTo(3), "m-1, m-2 and the core b-1");
+            var mechanicalTrack = tracks.Single(t => t.GetProperty("id").GetString() == "mechanical");
+            Assert.That(mechanicalTrack.GetProperty("cardCount").GetInt32(), Is.EqualTo(3), "m-1, m-2 and the core b-1");
 
             Assert.That(await Ids(client, "/api/sections?track=mechanical"), Is.EqualTo(new[] { "soft", "statics" }));
             Assert.That(await Ids(client, "/api/cards?track=mechanical"), Is.EquivalentTo(new[] { "m-1", "m-2", "b-1" }));
@@ -293,7 +294,8 @@ public class TrackEndpointsTests
         }
         finally
         {
-            try { Directory.Delete(root, recursive: true); } catch (IOException) { /* best effort */ }
+            try { Directory.Delete(root, recursive: true); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* best effort */ }
         }
     }
 }

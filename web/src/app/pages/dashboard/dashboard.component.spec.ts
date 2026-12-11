@@ -3,7 +3,7 @@ import { fieldStub, track } from '../../core/field.fixtures';
 import { rewardsState } from '../../core/rewards.fixtures';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { NEVER, of, throwError } from 'rxjs';
+import { NEVER, Subject, of, throwError } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import {
   LessonSummaryDto,
@@ -299,23 +299,88 @@ describe('DashboardComponent', () => {
 describe('DashboardComponent (fields)', () => {
   function setupField(features: string[] = ['codeJudge', 'ilExplorer'], field = fieldStub('software', features)) {
     if (field.current()) field.current.set(track('software', { name: 'Software Engineering', features }));
-    const getProgress = vi.fn(() => of(progress()));
+    const getProgress = vi.fn((_track?: string) => of(progress()));
     const getRewards = vi.fn(() => of(rewardsState()));
+    const getProblems = vi.fn(() => of(problems));
     TestBed.configureTestingModule({
       imports: [DashboardComponent],
       providers: [
         provideRouter([]),
         {
           provide: ApiService,
-          useValue: { getProgress, getRewards, getSessions: () => of(sessions), getProblems: () => of(problems), getLessons: () => of(lessons) },
+          useValue: { getProgress, getRewards, getSessions: () => of(sessions), getProblems, getLessons: () => of(lessons) },
         },
         { provide: FieldService, useValue: field },
       ],
     });
     const fixture = TestBed.createComponent(DashboardComponent);
     fixture.detectChanges();
-    return { fixture, el: fixture.nativeElement as HTMLElement, field, getProgress, getRewards };
+    return { fixture, el: fixture.nativeElement as HTMLElement, field, getProgress, getRewards, getProblems };
   }
+  async function settle(fixture: { detectChanges(): void; whenStable(): Promise<unknown> }) {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  it('before the tracks load shows a neutral layout: no code-judge UI, three tiles, one column, no problems request', async () => {
+    const { fixture, field, el, getProblems } = setupField([], fieldStub(null));
+    await settle(fixture);
+    expect(el.querySelector('.problems-panel')).toBeNull();
+    expect(text(el.querySelector('.tiles'))).not.toContain('Problems solved');
+    expect(el.querySelectorAll('.tiles > .card').length).toBe(3);
+    expect(el.querySelector('.tiles')!.classList).toContain('three');
+    expect(el.querySelector('.columns')!.classList).toContain('single');
+    expect(getProblems).not.toHaveBeenCalled();
+
+    // Software only gains elements once the tracks confirm the code judge.
+    field.switchTo('software', { name: 'Software Engineering', features: ['codeJudge', 'ilExplorer'] });
+    await settle(fixture);
+    expect(el.querySelector('.problems-panel')).toBeTruthy();
+    expect(el.querySelectorAll('.tiles app-stat-tile').length).toBe(4);
+    expect(text(el.querySelector('.up-next'))).toContain('Next problem');
+    expect(getProblems).toHaveBeenCalledTimes(1);
+  });
+
+  it('never asks for problems in a field without the code judge', async () => {
+    const { fixture, field, el, getProblems } = setupField([], fieldStub(null));
+    field.switchTo('mechanical', { name: 'Mechanical Engineering', features: [] });
+    await settle(fixture);
+    expect(getProblems).not.toHaveBeenCalled();
+    expect(el.querySelector('.problems-panel')).toBeNull();
+    expect(text(el.querySelector('.up-next'))).toContain('Review');
+    expect(text(el.querySelector('.up-next'))).not.toContain("Couldn't load suggestions");
+  });
+
+  it('drops a late reply for a previous field', async () => {
+    const replies: Record<string, Subject<ProgressDto>> = { a: new Subject(), b: new Subject() };
+    const { fixture, field, el, getProgress } = setupField([], fieldStub(null));
+    getProgress.mockImplementation((track?: string) => replies[track!]);
+    field.switchTo('a', { features: [] });
+    await settle(fixture);
+    field.switchTo('b', { features: [] });
+    await settle(fixture);
+    replies['b'].next(progress({ sections: [section('bsec', { cards: 7, mastered: 3 })] }));
+    replies['a'].next(progress({ sections: [section('asec', { cards: 99, mastered: 50 })] }));
+    await settle(fixture);
+    expect(getProgress.mock.calls.map(c => c[0])).toEqual(['a', 'b']);
+    expect(text(el.querySelector('.tiles'))).toContain('3 / 7');
+    expect(text(el.querySelector('.tiles'))).not.toContain('50 / 99');
+  });
+
+  it('offers a retry when the tracks fail, and loads once they arrive', async () => {
+    const { fixture, field, el, getProgress } = setupField([], fieldStub(null));
+    field.failed.set(true);
+    await settle(fixture);
+    el.querySelector<HTMLButtonElement>('button.field-retry')!.click();
+    expect(field.loadCalls()).toBe(1);
+    field.failed.set(false);
+    field.switchTo('mechanical', { features: [] });
+    await settle(fixture);
+    expect(getProgress.mock.calls).toEqual([['mechanical']]);
+    expect(el.querySelector('p.error')).toBeNull();
+    expect(el.querySelector('button.field-retry')).toBeNull();
+  });
 
   it('names the field in the hero', () => {
     const { el } = setupField();

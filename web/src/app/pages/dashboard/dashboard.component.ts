@@ -4,10 +4,11 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Observable, catchError, map, of } from 'rxjs';
 import { ApiService } from '../../core/api.service';
-import { ProgressDto, SessionSummaryDto } from '../../core/api.models';
+import { ProblemSummary, ProgressDto, SessionSummaryDto } from '../../core/api.models';
 import { CODE_JUDGE, FieldService } from '../../core/field.service';
 import { BadgeComponent, BadgeTone } from '../../shared/ui/badge.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
+import { FieldRetryComponent } from '../../shared/ui/field-retry.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { ProgressBarComponent } from '../../shared/ui/progress-bar.component';
@@ -44,7 +45,7 @@ export function greetingFor(hour: number): string {
   imports: [
     RouterLink, DatePipe, DecimalPipe, PageHeaderComponent, StatTileComponent, ProgressBarComponent,
     BadgeComponent, EmptyStateComponent, SkeletonComponent, IconComponent, NextRowComponent, SectionCardComponent,
-    RankHeroComponent, FieldTagComponent,
+    RankHeroComponent, FieldTagComponent, FieldRetryComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard.component.html',
@@ -64,13 +65,20 @@ export class DashboardComponent {
   private progressTrack: string | null = null;
   private requestSeq = 0;
   private readonly sessionsState = this.load(this.api.getSessions());
-  private readonly problemsState = this.load(this.api.getProblems());
+  /** Problems are global but only matter with the code judge: fetched once a field that has it is known. */
+  private readonly problemsState = signal<Loaded<ProblemSummary[]> | undefined>(undefined);
+  private problemsRequested = false;
   private readonly lessonsState = this.load(this.api.getLessons());
 
   protected readonly greeting = greetingFor(new Date().getHours());
+  /**
+   * Code-judge UI (problems tile, panel, next problem). False until the tracks load, so the first
+   * paint is the neutral layout: a field with the judge only gains elements, one without never
+   * flashes them.
+   */
   protected readonly hasCodeJudge = computed(() => {
     this.field.current(); // re-evaluate when the field changes
-    return this.field.has(CODE_JUDGE);
+    return this.field.ready() && this.field.has(CODE_JUDGE);
   });
 
   /** Tiles in the KPI row: the problems tile only shows with the code judge. */
@@ -83,10 +91,20 @@ export class DashboardComponent {
       untracked(() => {
         if (track === null) {
           if (tracksFailed) this.progressState.set({ data: undefined, error: true });
-        } else if (track !== this.progressTrack) {
-          this.loadProgress(track);
+        } else {
+          if (track !== this.progressTrack) this.loadProgress(track);
+          if (this.hasCodeJudge()) this.loadProblems();
         }
       });
+    });
+  }
+
+  private loadProblems(): void {
+    if (this.problemsRequested) return;
+    this.problemsRequested = true;
+    this.api.getProblems().subscribe({
+      next: data => this.problemsState.set({ data, error: false }),
+      error: () => this.problemsState.set({ data: undefined, error: true }),
     });
   }
 
@@ -130,7 +148,10 @@ export class DashboardComponent {
 
   // ---- Up next ----
   protected readonly upNextLoading = computed(
-    () => this.progressLoading() || this.problemsState() === undefined || this.lessonsState() === undefined,
+    () =>
+      this.progressLoading() ||
+      (this.hasCodeJudge() && this.problemsState() === undefined) ||
+      this.lessonsState() === undefined,
   );
   /** First unsolved problem, algorithms before the other sections, API order otherwise. */
   protected readonly nextProblem = computed(() => {
@@ -145,7 +166,10 @@ export class DashboardComponent {
   private readonly hasNextRows = computed(() => this.dueToday() > 0 || !!this.nextProblem() || !!this.nextLesson());
   /** A source behind Up next failed, so an empty panel would not mean "nothing to do". */
   private readonly upNextIncomplete = computed(
-    () => this.failed() || this.problemsState()?.error === true || this.lessonsState()?.error === true,
+    () =>
+      this.failed() ||
+      (this.hasCodeJudge() && this.problemsState()?.error === true) ||
+      this.lessonsState()?.error === true,
   );
   /** Only claim "all caught up" when every source loaded and none has anything to do. */
   protected readonly nothingToDo = computed(() => !this.hasNextRows() && !this.upNextIncomplete());

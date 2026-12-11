@@ -5,6 +5,7 @@ import { CARD_LEVELS, CardLevel, CreateSessionRequest, JobMatch } from '../../co
 import { FieldService } from '../../core/field.service';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { LEVEL_LABELS } from '../../shared/ui/level-badge.component';
+import { FieldRetryComponent } from '../../shared/ui/field-retry.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { ProgressBarComponent } from '../../shared/ui/progress-bar.component';
 
@@ -16,7 +17,7 @@ function clamp(value: string, min: number, max: number, fallback: number): numbe
 
 @Component({
   selector: 'app-job-match',
-  imports: [PageHeaderComponent, EmptyStateComponent, ProgressBarComponent],
+  imports: [PageHeaderComponent, EmptyStateComponent, ProgressBarComponent, FieldRetryComponent],
   template: `
     <app-page-header title="Job Match" subtitle="Paste a job description to see how your CV covers it, then start a tailored mock interview." />
     <textarea
@@ -30,7 +31,10 @@ function clamp(value: string, min: number, max: number, fallback: number): numbe
         @if (analyzing()) { Analyzing… } @else { Analyze }
       </button>
     </div>
-    @if (analyzeError()) { <p class="error" role="alert">Could not analyze the job description. Please try again.</p> }
+    @if (analyzeError()) {
+      <p class="error" role="alert">Could not analyze the job description. Please try again.</p>
+      <app-field-retry (retried)="analyze(analyzedText)" />
+    }
     @if (result(); as r) {
       @if (!r.strengths.length && !r.gaps.length) {
         <app-empty-state icon="inbox" title="No known skills found" message="No known skills found in this text. Try pasting a longer job description." />
@@ -120,7 +124,7 @@ export class JobMatchComponent {
   /** The field of the shown result; a field switch re-runs the match within the new field. */
   private matchedTrack: string | null = null;
   /** The text behind the shown result: a field switch re-scores it, not later edits. */
-  private analyzedText = '';
+  protected analyzedText = '';
 
   constructor() {
     effect(() => {

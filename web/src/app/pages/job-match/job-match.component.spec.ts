@@ -257,5 +257,12 @@ describe('JobMatchComponent (fields)', () => {
     await settle(f);
     expect(matchFn).not.toHaveBeenCalled();
     expect(q(f, '[role=alert]')).toBeTruthy();
+    // Retry: the tracks arrive and the same analysis runs in the validated field.
+    field.switchTo('mechanical');
+    q(f, 'button.field-retry').click();
+    field.failed.set(false);
+    await settle(f);
+    expect(field.loadCalls()).toBe(1);
+    expect(matchFn.mock.calls).toEqual([['We need C#', 'mechanical']]);
   });
 });

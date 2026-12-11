@@ -12,6 +12,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
 import { LEVEL_LABELS, LevelBadgeComponent } from '../../shared/ui/level-badge.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { SayThisComponent } from '../../shared/ui/say-this.component';
+import { FieldRetryComponent } from '../../shared/ui/field-retry.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
 type Mode = 'due' | 'all';
@@ -31,7 +32,7 @@ function parseLevel(value: string | null): CardLevel | null {
  */
 @Component({
   selector: 'app-study',
-  imports: [RouterLink, MarkdownPipe, PageHeaderComponent, EmptyStateComponent, SkeletonComponent, BadgeComponent, IconComponent, SayThisComponent, LevelBadgeComponent],
+  imports: [RouterLink, MarkdownPipe, PageHeaderComponent, EmptyStateComponent, SkeletonComponent, BadgeComponent, IconComponent, SayThisComponent, LevelBadgeComponent, FieldRetryComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './study.component.html',
   styleUrl: './study.component.scss',

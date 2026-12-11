@@ -6,7 +6,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { CardDto, SectionDto } from '../../core/api.models';
 import { StudyComponent } from './study.component';
@@ -376,6 +376,35 @@ describe('StudyComponent (fields)', () => {
     expect(getSections.mock.calls).toEqual([['mechanical']]);
     expect(getDueCards).toHaveBeenCalledTimes(1);
     expect(getDueCards).toHaveBeenCalledWith(expect.objectContaining({ track: 'mechanical' }));
+  });
+
+  it('drops a late card reply for a previous field', async () => {
+    const replies: Record<string, Subject<CardDto[]>> = { a: new Subject(), b: new Subject() };
+    const { harness, field, getDueCards } = await setupField(fieldStub(null));
+    getDueCards.mockImplementation(((o: { track: string }) => replies[o.track]) as never);
+    field.switchTo('a');
+    await settle(harness);
+    field.switchTo('b');
+    await settle(harness);
+    replies['b'].next([card('b1', 'Question from B?')]);
+    replies['a'].next([card('a1', 'Question from A?')]);
+    await settle(harness);
+    const el = harness.routeNativeElement!;
+    expect(el.textContent).toContain('Question from B?');
+    expect(el.textContent).not.toContain('Question from A?');
+  });
+
+  it('offers a retry when the tracks fail, and loads once they arrive', async () => {
+    const { harness, field, getDueCards } = await setupField(fieldStub(null));
+    field.failed.set(true);
+    await settle(harness);
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('button.field-retry')!.click();
+    expect(field.loadCalls()).toBe(1);
+    field.failed.set(false);
+    field.switchTo('mechanical');
+    await settle(harness);
+    expect(getDueCards).toHaveBeenCalledTimes(1);
+    expect(harness.routeNativeElement!.querySelector('[role=alert]')).toBeNull();
   });
 
   it('shows the load error when the tracks cannot be loaded', async () => {

@@ -8,6 +8,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { ProgressBarComponent } from '../../shared/ui/progress-bar.component';
+import { FieldRetryComponent } from '../../shared/ui/field-retry.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
 type GridState = { status: 'ok'; sections: SectionDto[] } | { status: 'error' };
@@ -15,7 +16,7 @@ type GridState = { status: 'ok'; sections: SectionDto[] } | { status: 'error' };
 /** Question bank landing page: one card per technical section. */
 @Component({
   selector: 'app-questions',
-  imports: [RouterLink, PageHeaderComponent, IconComponent, BadgeComponent, ProgressBarComponent, SkeletonComponent, EmptyStateComponent],
+  imports: [RouterLink, PageHeaderComponent, IconComponent, BadgeComponent, ProgressBarComponent, SkeletonComponent, EmptyStateComponent, FieldRetryComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header title="Questions" subtitle="Pick a section, then study the topics where you are weakest.">
@@ -27,6 +28,7 @@ type GridState = { status: 'ok'; sections: SectionDto[] } | { status: 'error' };
     @if (state(); as s) {
       @if (s.status === 'error') {
         <p class="error" role="alert">Could not load the question bank. Is the backend running on :5080?</p>
+        <app-field-retry />
       } @else if (s.sections.length === 0) {
         <app-empty-state icon="inbox" title="No sections yet" message="Questions will appear here once content is loaded." />
       } @else {

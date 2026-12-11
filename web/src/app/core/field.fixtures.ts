@@ -1,4 +1,5 @@
 import { computed, signal } from '@angular/core';
+import { Observable, of } from 'rxjs';
 import { Track } from './api.models';
 import { CODE_JUDGE, IL_EXPLORER } from './field.service';
 
@@ -29,10 +30,17 @@ export function fieldStub(id: string | null = 'software', features: string[] = [
   const trackId = signal<string | null>(id);
   const failed = signal(false);
   const current = signal<Track | null>(id === null ? null : track(id, { features }));
+  const loadCalls = signal(0);
   return {
     trackId,
     failed,
     current,
+    loadCalls,
+    /** Counts calls; a spec "answers" by calling `switchTo` (success) or leaving `failed` set. */
+    load(): Observable<void> {
+      loadCalls.update(n => n + 1);
+      return of(undefined);
+    },
     ready: computed(() => trackId() !== null),
     has: (feature: string) => current()?.features.includes(feature) ?? true,
     switchTo(next: string, over: Partial<Track> = {}) {

@@ -40,6 +40,7 @@
   </app-empty-state>
 } @else if (loadFailed()) {
   <p class="error" role="alert">Could not reach the API. Is the backend running on :5080?</p>
+  <app-field-retry />
 } @else if (loading()) {
   <div class="card"><app-skeleton [lines]="4" /></div>
 } @else if (current(); as card) {
