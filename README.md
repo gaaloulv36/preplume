@@ -24,7 +24,7 @@ Preplume is organised by **field** (Software Engineering, Mechanical Engineering
 | Area | What you get |
 |---|---|
 | **Dashboard** | Readiness ring per section, due cards, streak, "Up next" suggestions, recent mock interviews and problem progress. |
-| **Questions** | ~270 cards grouped into sections, studied with spaced repetition (SM-2). Software Engineering: .NET & C#, Backend, APIs, Databases, Design Patterns & Architecture, Web & Frontend, AI & LLM, Cloud & DevOps, Domain & Optimization. Mechanical Engineering (72 cards): Mechanics & Strength of Materials, Thermodynamics & Heat Transfer, Fluids & Hydraulics, Machine Design & Materials, Manufacturing & Quality, and Drawings, GD&T, CAD & Simulation. |
+| **Questions** | ~270 cards grouped into sections, studied with spaced repetition (SM-2). Software Engineering: .NET & C#, Backend, APIs, Databases, Design Patterns & Architecture, Web & Frontend, AI & LLM, Cloud & DevOps, Domain & Optimization. Mechanical Engineering (72 cards): Mechanics & Strength of Materials, Thermodynamics & Heat Transfer, Fluids, Hydraulics & Pneumatics, Machine Design & Materials, Manufacturing & Quality, and Drawings, GD&T, CAD & Simulation. |
 | **Soft Skills** | 12 practical lessons (STAR stories, "tell me about yourself", conflict, feedback, negotiation, …) with completion tracking and links to behavioral practice. |
 | **Algorithms** | 28 C# problems solved in a browser editor and judged by Roslyn against visible and hidden tests. |
 | **.NET Internals** | 18 low-level problems — `Span<T>`, `stackalloc`, pooling, `Interlocked`, custom awaitables, unsafe code. |

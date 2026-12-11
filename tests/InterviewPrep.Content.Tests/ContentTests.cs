@@ -479,13 +479,33 @@ public class ContentTests
             pump selection and thermodynamics for cooling is a plus. A degree in mechanical engineering is required.
             """;
 
-        var match = new JobMatcher(Catalog.Value.Topics).Match(ad, TopicIdsFor("mechanical"));
+        var scope = TopicIdsFor("mechanical");
+        var matcher = new JobMatcher(Catalog.Value.Topics);
+        var scopedMatch = matcher.Match(ad, scope);
+        var scoped = scopedMatch.Strengths.Concat(scopedMatch.Gaps).Select(h => h.TopicId).ToList();
 
-        var mechHits = match.Strengths.Concat(match.Gaps).Select(h => h.TopicId).Where(id => id.StartsWith("mech-")).ToList();
+        var mechHits = scoped.Where(id => id.StartsWith("mech-")).ToList();
         Assert.That(mechHits, Has.Count.GreaterThanOrEqualTo(4), string.Join(", ", mechHits));
         Assert.That(mechHits, Is.SupersetOf(new[] { "mech-cad-gdt-fea", "mech-manufacturing-quality", "mech-machine-design" }));
-        Assert.That(match.Strengths.Concat(match.Gaps).Select(h => h.TopicId), Has.None.Matches<string>(id =>
-            Catalog.Value.FindSection(Catalog.Value.FindTopic(id)!.SectionId)!.Track == "software"), "software topics are out of scope");
+        Assert.That(scoped, Is.SubsetOf(scope), "every scored topic is in the mechanical field or core");
+
+        // Unscoped, the same ad also hits software topics; the scope is what removes them.
+        var unscoped = matcher.Match(ad + " Python scripting for test automation is a plus.");
+        var softwareHits = unscoped.Strengths.Concat(unscoped.Gaps).Select(h => h.TopicId).Where(id => !scope.Contains(id)).ToList();
+        Assert.That(softwareHits, Is.Not.Empty, "the unscoped ad should hit at least one software topic");
+        var scopedWithPython = matcher.Match(ad + " Python scripting for test automation is a plus.", scope);
+        Assert.That(scopedWithPython.Strengths.Concat(scopedWithPython.Gaps).Select(h => h.TopicId).Intersect(softwareHits),
+            Is.Empty, "the mechanical scope drops the software topics the unscoped match found");
+    }
+
+    [TestCase("Lean Six Sigma Green Belt preferred.")]
+    [TestCase("Six Sigma Black Belt certification is a plus.")]
+    [TestCase("Experience with 5S methodology on the shop floor.")]
+    public void JobMatcher_ManufacturingQualityPhrases_HitManufacturing(string ad)
+    {
+        var match = new JobMatcher(Catalog.Value.Topics).Match(ad);
+
+        Assert.That(match.Strengths.Select(h => h.TopicId), Does.Contain("mech-manufacturing-quality"));
     }
 
     [Test]
