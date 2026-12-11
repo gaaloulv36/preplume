@@ -453,6 +453,14 @@ public class ContentTests
     }
 
     [Test]
+    public void Tracks_AtLeastOneIsReady_AndSoftwareStaysReady()
+    {
+        var ready = Catalog.Value.Tracks.Where(t => t.Status == TrackStatus.Ready).Select(t => t.Id).ToList();
+        Assert.That(ready, Is.Not.Empty);
+        Assert.That(ready, Does.Contain("software"));
+    }
+
+    [Test]
     public void EverySection_HasAValidTrack_AndSoftIsCore()
     {
         var catalog = Catalog.Value;

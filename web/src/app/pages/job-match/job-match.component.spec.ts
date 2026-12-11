@@ -1,5 +1,5 @@
-import { signal } from '@angular/core';
 import { FieldService } from '../../core/field.service';
+import { fieldStub } from '../../core/field.fixtures';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -26,7 +26,7 @@ const created = (levelFilled: boolean, count = 10): SessionCreatedDto => ({
 function setup(api: Record<string, unknown>) {
   TestBed.configureTestingModule({
     imports: [JobMatchComponent],
-    providers: [provideRouter([]), { provide: ApiService, useValue: api }],
+    providers: [provideRouter([]), { provide: ApiService, useValue: api }, { provide: FieldService, useValue: fieldStub() }],
   });
   return TestBed.createComponent(JobMatchComponent);
 }
@@ -64,7 +64,7 @@ describe('JobMatchComponent', () => {
       jobDescription: 'We need C# and Kubernetes',
       questionCount: 10,
       minutes: 45,
-    });
+    }, 'software');
     expect(navigate).toHaveBeenCalledWith(['/interview', 's1']);
   });
 
@@ -150,7 +150,7 @@ describe('JobMatchComponent', () => {
       await settle(f);
       q(f, 'button.start').click();
       await settle(f);
-      expect(createSession).toHaveBeenCalledWith({ jobDescription: 'We need C#', questionCount: 10, minutes: 45, level: 'olympian' });
+      expect(createSession).toHaveBeenCalledWith({ jobDescription: 'We need C#', questionCount: 10, minutes: 45, level: 'olympian' }, 'software');
       expect(navigate).toHaveBeenCalledWith(['/interview', 's1']);
     });
 
@@ -192,14 +192,13 @@ describe('JobMatchComponent', () => {
       await settle(f);
       q(f, 'button.start').click();
       await settle(f);
-      expect(createSession).toHaveBeenCalledWith({ jobDescription: 'We need C#', questionCount: 10, minutes: 45 });
+      expect(createSession).toHaveBeenCalledWith({ jobDescription: 'We need C#', questionCount: 10, minutes: 45 }, 'software');
     });
   });
 });
 
 describe('JobMatchComponent (fields)', () => {
-  it('matches and starts sessions within the current field, re-matching when it changes', async () => {
-    const trackId = signal<string | undefined>('software');
+  function setupField(field = fieldStub()) {
     const matchFn = vi.fn(() => of(match));
     const createSession = vi.fn(() => of({ id: 's1', startedUtc: '', endsUtc: '', questions: [] }));
     TestBed.configureTestingModule({
@@ -207,11 +206,16 @@ describe('JobMatchComponent (fields)', () => {
       providers: [
         provideRouter([]),
         { provide: ApiService, useValue: { match: matchFn, createSession } },
-        { provide: FieldService, useValue: { trackId } },
+        { provide: FieldService, useValue: field },
       ],
     });
     const f = TestBed.createComponent(JobMatchComponent);
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    return { f, field, matchFn, createSession };
+  }
+
+  it('matches and starts sessions within the current field, re-matching when it changes', async () => {
+    const { f, field, matchFn, createSession } = setupField();
     await settle(f);
     expect(matchFn).not.toHaveBeenCalled();
     type(f, 'textarea', 'We need C#');
@@ -221,11 +225,37 @@ describe('JobMatchComponent (fields)', () => {
     expect(matchFn).toHaveBeenLastCalledWith('We need C#', 'software');
     type(f, 'textarea', 'Edited but not analysed');
     await settle(f);
-    trackId.set('data');
+    field.switchTo('data');
     await settle(f);
     expect(matchFn).toHaveBeenLastCalledWith('We need C#', 'data');
     q(f, 'button.start').click();
     await settle(f);
     expect(createSession).toHaveBeenCalledWith(expect.objectContaining({ questionCount: 10, minutes: 45 }), 'data');
+  });
+
+  it('an analysis asked for before the tracks load waits, then runs once in the validated field', async () => {
+    const { f, field, matchFn } = setupField(fieldStub(null));
+    await settle(f);
+    type(f, 'textarea', 'We need C#');
+    await settle(f);
+    q(f, 'button.analyze').click();
+    await settle(f);
+    expect(matchFn).not.toHaveBeenCalled();
+    field.switchTo('mechanical');
+    await settle(f);
+    expect(matchFn.mock.calls).toEqual([['We need C#', 'mechanical']]);
+  });
+
+  it('an analysis waiting for the tracks shows an error if they fail to load', async () => {
+    const { f, field, matchFn } = setupField(fieldStub(null));
+    await settle(f);
+    type(f, 'textarea', 'We need C#');
+    await settle(f);
+    q(f, 'button.analyze').click();
+    await settle(f);
+    field.failed.set(true);
+    await settle(f);
+    expect(matchFn).not.toHaveBeenCalled();
+    expect(q(f, '[role=alert]')).toBeTruthy();
   });
 });

@@ -118,15 +118,24 @@ export class JobMatchComponent {
 
   private requestSeq = 0;
   /** The field of the shown result; a field switch re-runs the match within the new field. */
-  private matchedTrack: string | undefined;
+  private matchedTrack: string | null = null;
   /** The text behind the shown result: a field switch re-scores it, not later edits. */
   private analyzedText = '';
 
   constructor() {
     effect(() => {
       const track = this.field.trackId();
+      const tracksFailed = this.field.failed();
       untracked(() => {
-        if (track !== this.matchedTrack && (this.result() || this.analyzing())) this.analyze(this.analyzedText);
+        if (track === null) {
+          // An analysis asked for before the tracks loaded cannot run if they never arrive.
+          if (tracksFailed && this.analyzing()) {
+            this.analyzing.set(false);
+            this.analyzeError.set(true);
+          }
+        } else if (track !== this.matchedTrack && (this.result() || this.analyzing())) {
+          this.analyze(this.analyzedText);
+        }
       });
     });
   }
@@ -151,8 +160,15 @@ export class JobMatchComponent {
     this.analyzeError.set(false);
     this.startError.set('');
     const track = (this.matchedTrack = this.field.trackId());
-    // Only scope by field when one is chosen (no track means every field, as before).
-    (track ? this.api.match(text, track) : this.api.match(text)).subscribe({
+    // Until the tracks load the field is unknown: wait, and the field effect runs this analysis then.
+    if (track === null) {
+      if (this.field.failed()) {
+        this.analyzing.set(false);
+        this.analyzeError.set(true);
+      }
+      return;
+    }
+    this.api.match(text, track).subscribe({
       next: r => {
         if (seq !== this.requestSeq) return;
         this.result.set(r);
@@ -167,7 +183,8 @@ export class JobMatchComponent {
   }
 
   protected start(): void {
-    if (this.starting()) return;
+    const track = this.field.trackId();
+    if (this.starting() || track === null) return;
     this.starting.set(true);
     this.startError.set('');
     const level = this.level();
@@ -177,8 +194,7 @@ export class JobMatchComponent {
       minutes: this.minutes(),
     };
     if (level) request.level = level;
-    const track = this.field.trackId();
-    (track ? this.api.createSession(request, track) : this.api.createSession(request))
+    this.api.createSession(request, track)
       .subscribe({
         next: s => {
           this.starting.set(false);

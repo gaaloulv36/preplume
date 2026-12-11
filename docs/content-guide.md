@@ -21,7 +21,7 @@ dotnet test tests/InterviewPrep.Content.Tests
 
 ## Fields — `content/tracks.json`
 
-Ordered array of `{ id, name, icon, accent, description, features, status }`. `icon` is a lucide name; `accent` is a UI accent token (for example `violet`). `features` may contain `codeJudge` (coding problems) and `ilExplorer`. `status` is `ready` or `coming-soon`, and exactly one field must be `ready` for now. The id `core` is reserved.
+Ordered array of `{ id, name, icon, accent, description, features, status }`. `icon` is a lucide name; `accent` is a UI accent token (for example `violet`). `features` may contain `codeJudge` (coding problems) and `ilExplorer`. `status` is `ready` or `coming-soon`, and at least one field must be `ready`. The id `core` is reserved.
 
 ## Sections — `content/sections.json`
 

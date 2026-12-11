@@ -1,3 +1,4 @@
+import { computed, signal } from '@angular/core';
 import { Track } from './api.models';
 import { CODE_JUDGE, IL_EXPLORER } from './field.service';
 
@@ -19,3 +20,24 @@ export const TRACKS: Track[] = [
   track('software', { name: 'Software Engineering', features: [CODE_JUDGE, IL_EXPLORER] }),
   track('mechanical', { name: 'Mechanical Engineering', icon: 'cog', accent: 'orange', status: 'coming-soon' }),
 ];
+
+/**
+ * A FieldService stand-in for page specs. `trackId` is null until the tracks "load" (pass null to
+ * start there); `switchTo` changes field the way the real service does once loaded.
+ */
+export function fieldStub(id: string | null = 'software', features: string[] = [CODE_JUDGE, IL_EXPLORER]) {
+  const trackId = signal<string | null>(id);
+  const failed = signal(false);
+  const current = signal<Track | null>(id === null ? null : track(id, { features }));
+  return {
+    trackId,
+    failed,
+    current,
+    ready: computed(() => trackId() !== null),
+    has: (feature: string) => current()?.features.includes(feature) ?? true,
+    switchTo(next: string, over: Partial<Track> = {}) {
+      current.set(track(next, over));
+      trackId.set(next);
+    },
+  };
+}

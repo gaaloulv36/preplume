@@ -41,7 +41,9 @@ ul { list-style: none; margin: 0; padding: 0; }
 }
 
 // ---------- KPI tiles ----------
-.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
+.tiles { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: var(--space-4); }
+// Without the code judge there is no problems tile: three equal columns, no empty cell.
+.three { --cols: 3; }
 
 // ---------- Panels ----------
 .panel {
@@ -69,6 +71,8 @@ ul { list-style: none; margin: 0; padding: 0; }
 .section-grid > app-empty-state { grid-column: 1 / -1; }
 // ---------- Two columns ----------
 .columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-4); align-items: start; }
+// Without the problems panel, the recent interviews take the full width.
+.single { grid-template-columns: minmax(0, 1fr); }
 
 .session-list { display: grid; gap: var(--space-1); }
 .session-row {
@@ -90,11 +94,13 @@ ul { list-style: none; margin: 0; padding: 0; }
 .muted { margin: 0; }
 
 @container (max-width: 860px) {
-  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tiles { --cols: 2; }
+  // Three tiles on two columns: the last one spans the row instead of leaving a hole.
+  .three > :last-child { grid-column: 1 / -1; }
   .columns { grid-template-columns: minmax(0, 1fr); }
 }
 @container (max-width: 480px) {
-  .tiles { grid-template-columns: minmax(0, 1fr); }
+  .tiles { --cols: 1; }
   .hero { padding: var(--space-5) var(--space-4); }
   .panel { padding: var(--space-4); }
   .session-bar { display: none; }

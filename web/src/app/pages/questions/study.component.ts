@@ -48,8 +48,10 @@ export class StudyComponent {
   /** The field's sections (for the topic filter); reloaded with the cards when the field changes. */
   private readonly sectionList = signal<SectionDto[]>([]);
   private sectionsSeq = 0;
+  /** The field the sections were last loaded for. */
+  private sectionsTrack: string | null = null;
   /** The field the cards were last loaded for. */
-  private loadedTrack: string | undefined;
+  private loadedTrack: string | null = null;
 
   protected readonly mode = signal<Mode>('due');
   protected readonly sectionId = signal('');
@@ -82,13 +84,20 @@ export class StudyComponent {
   private requestSeq = 0;
 
   constructor() {
-    this.loadSections();
+    // Nothing field-scoped is fetched until the tracks have loaded and validated the field.
     effect(() => {
       const track = this.field.trackId();
+      const tracksFailed = this.field.failed();
       untracked(() => {
-        if (track === this.loadedTrack) return;
-        this.loadSections();
-        this.load();
+        if (track === null) {
+          if (tracksFailed) {
+            this.loading.set(false);
+            this.loadFailed.set(true);
+          }
+          return;
+        }
+        if (track !== this.sectionsTrack) this.loadSections(track);
+        if (track !== this.loadedTrack) this.load();
       });
     });
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {
@@ -166,9 +175,10 @@ export class StudyComponent {
     }
   }
 
-  private loadSections(): void {
+  private loadSections(track: string): void {
     const seq = ++this.sectionsSeq;
-    this.api.getSections(this.field.trackId()).subscribe({
+    this.sectionsTrack = track;
+    this.api.getSections(track).subscribe({
       next: sections => {
         if (seq === this.sectionsSeq) this.sectionList.set(sections);
       },
@@ -179,8 +189,10 @@ export class StudyComponent {
   }
 
   private load(): void {
+    const track = this.field.trackId();
+    if (track === null) return; // the field effect loads once the tracks are in
     const seq = ++this.requestSeq;
-    this.loadedTrack = this.field.trackId();
+    this.loadedTrack = track;
     this.loading.set(true);
     this.loadFailed.set(false);
     this.sectionMissing.set(false);
@@ -189,7 +201,7 @@ export class StudyComponent {
       sectionId: this.sectionId() || undefined,
       topicId: this.topicId() || undefined,
       level: this.level() ?? undefined,
-      track: this.loadedTrack,
+      track,
     };
     const source = this.mode() === 'due' ? this.api.getDueCards(opts) : this.api.getCards(opts);
     source.subscribe({

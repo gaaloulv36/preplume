@@ -247,4 +247,53 @@ public class TrackEndpointsTests
         Assert.That(await Ids(client, "/api/sections?track=software"), Is.EqualTo(await Ids(client, "/api/sections")));
         Assert.That(await Ids(client, "/api/cards?track=software"), Is.EqualTo(await Ids(client, "/api/cards")));
     }
+
+    /// <summary>A copy of the TracksContent fixture where mechanical is ready too (no features).</summary>
+    private static string TwoReadyContentRoot()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "preplume-two-ready-" + Guid.NewGuid().ToString("N"));
+        foreach (var file in Directory.EnumerateFiles(ApiFactory.TracksContentRoot, "*", SearchOption.AllDirectories))
+        {
+            var target = Path.Combine(root, Path.GetRelativePath(ApiFactory.TracksContentRoot, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
+        }
+        var tracks = Path.Combine(root, "tracks.json");
+        File.WriteAllText(tracks, File.ReadAllText(tracks).Replace("\"coming-soon\"", "\"ready\""));
+        return root;
+    }
+
+    [Test]
+    public async Task TwoReadyTracks_BothFilter_AndAFieldWithoutTheCodeJudgeHasNoProblems()
+    {
+        var root = TwoReadyContentRoot();
+        try
+        {
+            await using var factory = new ApiFactory(root);
+            using var client = factory.CreateClient();
+
+            var tracks = (await client.GetFromJsonAsync<JsonElement>("/api/tracks")).EnumerateArray().ToList();
+            Assert.That(tracks.Select(t => t.GetProperty("status").GetString()), Is.All.EqualTo("ready"));
+            Assert.That(tracks[1].GetProperty("cardCount").GetInt32(), Is.EqualTo(3), "m-1, m-2 and the core b-1");
+
+            Assert.That(await Ids(client, "/api/sections?track=mechanical"), Is.EqualTo(new[] { "soft", "statics" }));
+            Assert.That(await Ids(client, "/api/cards?track=mechanical"), Is.EquivalentTo(new[] { "m-1", "m-2", "b-1" }));
+
+            var mechanical = await client.GetFromJsonAsync<JsonElement>("/api/progress?track=mechanical");
+            Assert.That(mechanical.GetProperty("problems").GetArrayLength(), Is.EqualTo(0), "no code judge");
+            Assert.That(mechanical.GetProperty("sections").EnumerateArray().Select(s => s.GetProperty("id").GetString()),
+                Is.EqualTo(new[] { "soft", "statics" }));
+            var software = await client.GetFromJsonAsync<JsonElement>("/api/progress?track=software");
+            Assert.That(software.GetProperty("problems").GetArrayLength(), Is.GreaterThan(0));
+
+            var bad = await client.GetAsync("/api/sections?track=chemistry");
+            Assert.That(bad.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That((await bad.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error").GetString(),
+                Does.Contain("software, mechanical"));
+        }
+        finally
+        {
+            try { Directory.Delete(root, recursive: true); } catch (IOException) { /* best effort */ }
+        }
+    }
 }

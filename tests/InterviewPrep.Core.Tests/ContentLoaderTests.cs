@@ -558,15 +558,20 @@ public class ContentLoaderTests
     {
         WriteTracks(SoftwareTrack.Replace("\"ready\"", "\"coming-soon\""), MechanicalTrack);
 
-        Assert.That(LoadFails().Reason, Does.Contain("exactly one track must be ready"));
+        Assert.That(LoadFails().Reason, Does.Contain("at least one track must be ready"));
     }
 
     [Test]
-    public void Load_TwoReadyTracks_Throws()
+    public void Load_TwoReadyTracks_LoadsBoth()
     {
         WriteTracks(SoftwareTrack, MechanicalTrack.Replace("\"coming-soon\"", "\"ready\""));
 
-        Assert.That(LoadFails().Reason, Does.Contain("exactly one track must be ready"));
+        var catalog = ContentLoader.Load(_temp);
+
+        Assert.That(catalog.Tracks.Where(t => t.Status == TrackStatus.Ready).Select(t => t.Id),
+            Is.EqualTo(new[] { "software", "mechanical" }));
+        Assert.That(catalog.FindTrack("mechanical")!.Features, Is.Empty);
+        Assert.That(catalog.SectionIdsFor("mechanical"), Is.EquivalentTo(new[] { "cloud-devops" }));
     }
 
     [Test]

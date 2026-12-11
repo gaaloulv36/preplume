@@ -26,13 +26,13 @@
 
 <!-- KPI tiles -->
 @if (progressLoading()) {
-  <div class="tiles">
-    @for (i of [0, 1, 2, 3]; track i) {
+  <div class="tiles" [class.three]="!hasCodeJudge()">
+    @for (i of tileSlots(); track i) {
       <div class="card"><app-skeleton [lines]="2" /></div>
     }
   </div>
 } @else if (!failed()) {
-  <div class="tiles">
+  <div class="tiles" [class.three]="!hasCodeJudge()">
     <app-stat-tile label="Due today" [value]="dueToday()" icon="calendar-check" [tone]="dueToday() > 0 ? 'warn' : 'good'"
       [hint]="dueToday() > 0 ? softHasCards() ? 'cards waiting for review, behavioral included' : 'cards waiting for review' : 'nothing due, nice'" />
     <app-stat-tile label="Cards mastered" [value]="mastered() + ' / ' + technicalCards()" icon="brain-circuit" tone="accent"
@@ -101,7 +101,7 @@
 }
 
 <!-- Two columns: recent interviews + problems -->
-<div class="columns">
+<div class="columns" [class.single]="!hasCodeJudge()">
   <section class="panel recent" aria-labelledby="recent-title">
     <div class="panel-head">
       <h2 id="recent-title"><app-icon name="mic" [size]="18" /> Recent mock interviews</h2>

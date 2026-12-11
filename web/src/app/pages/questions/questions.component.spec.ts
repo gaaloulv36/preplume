@@ -1,5 +1,5 @@
-import { signal } from '@angular/core';
 import { FieldService } from '../../core/field.service';
+import { fieldStub } from '../../core/field.fixtures';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -28,7 +28,7 @@ const section = (id: string, over: Partial<SectionDto> = {}): SectionDto => ({
 function setup(getSections: () => unknown) {
   TestBed.configureTestingModule({
     imports: [QuestionsComponent],
-    providers: [provideRouter([]), { provide: ApiService, useValue: { getSections } }],
+    providers: [provideRouter([]), { provide: ApiService, useValue: { getSections } }, { provide: FieldService, useValue: fieldStub() }],
   });
   const f = TestBed.createComponent(QuestionsComponent);
   f.detectChanges();
@@ -69,25 +69,52 @@ describe('QuestionsComponent (section grid)', () => {
 });
 
 describe('QuestionsComponent (fields)', () => {
-  it('asks for the current field and refetches when it changes', async () => {
-    const trackId = signal<string | undefined>('software');
+  function setupField(field = fieldStub()) {
     const getSections = vi.fn(() => of([section('dotnet')]));
     TestBed.configureTestingModule({
       imports: [QuestionsComponent],
       providers: [
         provideRouter([]),
         { provide: ApiService, useValue: { getSections } },
-        { provide: FieldService, useValue: { trackId } },
+        { provide: FieldService, useValue: field },
       ],
     });
     const f = TestBed.createComponent(QuestionsComponent);
     f.detectChanges();
+    return { f, field, getSections };
+  }
+
+  it('asks for the current field and refetches when it changes', async () => {
+    const { f, field, getSections } = setupField();
     await f.whenStable();
     expect(getSections).toHaveBeenLastCalledWith('software');
-    trackId.set('data');
+    field.switchTo('data');
     f.detectChanges();
     await f.whenStable();
     expect(getSections).toHaveBeenLastCalledWith('data');
     expect(getSections).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends nothing until the tracks load, then asks once for the validated field', async () => {
+    const { f, field, getSections } = setupField(fieldStub(null));
+    await f.whenStable();
+    f.detectChanges();
+    expect(getSections).not.toHaveBeenCalled();
+    expect((f.nativeElement as HTMLElement).querySelector('app-skeleton')).toBeTruthy();
+    field.switchTo('mechanical');
+    f.detectChanges();
+    await f.whenStable();
+    expect(getSections).toHaveBeenCalledTimes(1);
+    expect(getSections).toHaveBeenCalledWith('mechanical');
+  });
+
+  it('shows the error state when the tracks cannot be loaded', async () => {
+    const { f, field, getSections } = setupField(fieldStub(null));
+    field.failed.set(true);
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+    expect(getSections).not.toHaveBeenCalled();
+    expect((f.nativeElement as HTMLElement).querySelector('[role=alert]')).toBeTruthy();
   });
 });

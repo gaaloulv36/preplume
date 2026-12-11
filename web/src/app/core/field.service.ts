@@ -9,8 +9,6 @@ export const FIELD_STORAGE_KEY = 'preplume:field';
 /** Track features that gate pages and navigation. */
 export const CODE_JUDGE = 'codeJudge';
 export const IL_EXPLORER = 'ilExplorer';
-/** The ready field used before /api/tracks answers, so a stale stored id is never sent. */
-export const DEFAULT_FIELD = 'software';
 
 function readStored(): string | null {
   try {
@@ -24,6 +22,9 @@ function readStored(): string | null {
  * The selected field (internally a track). The choice lives in localStorage like the theme; an
  * unknown or not-ready stored id falls back to the first ready field once the tracks are loaded.
  * Tracks load on demand (`load()`): the shell, the picker and the feature guard ask for them.
+ *
+ * Start-up: until /api/tracks answers, `trackId` is null and pages send no field-scoped request,
+ * so a stale or not-yet-validated id never goes out and one field never flashes another's data.
  */
 @Injectable({ providedIn: 'root' })
 export class FieldService {
@@ -32,9 +33,15 @@ export class FieldService {
 
   private readonly stored = signal<string | null>(readStored());
   private readonly list = signal<Track[]>([]);
+  private readonly loaded = signal(false);
+  private readonly loadFailed = signal(false);
   private load$: Observable<void> | null = null;
 
   readonly tracks: Signal<Track[]> = this.list.asReadonly();
+  /** True once the tracks have loaded. */
+  readonly ready: Signal<boolean> = this.loaded.asReadonly();
+  /** True when the last attempt to load the tracks failed (a later `load()` retries). */
+  readonly failed: Signal<boolean> = this.loadFailed.asReadonly();
   /** Whether the user picked a field before (the first-run picker shows until then). */
   readonly hasChosen = computed(() => this.stored() !== null);
   /** The selected ready field, or the first ready one; null until the tracks have loaded. */
@@ -43,21 +50,22 @@ export class FieldService {
     return ready.find(t => t.id === this.stored()) ?? ready[0] ?? null;
   });
   /**
-   * The id sent as `?track=`. Before the tracks load, a stored choice maps to the default ready
-   * field (an unknown or coming-soon id would be a 400); undefined when nothing is chosen.
+   * The id sent as `?track=`: null until the tracks have loaded, then the stored field when it is
+   * ready, else the first ready one. Pages wait for a non-null value before loading field data.
    */
-  readonly trackId = computed<string | undefined>(
-    () => this.current()?.id ?? (this.stored() !== null ? DEFAULT_FIELD : undefined),
-  );
+  readonly trackId = computed<string | null>(() => (this.loaded() ? (this.current()?.id ?? null) : null));
 
   /** Loads the tracks once; completes (without throwing) even when the request fails. */
   load(): Observable<void> {
     this.load$ ??= this.api.getTracks().pipe(
       map(tracks => {
         this.list.set(tracks);
+        this.loaded.set(true);
+        this.loadFailed.set(false);
       }),
       catchError(() => {
         this.load$ = null; // allow a later retry
+        this.loadFailed.set(true);
         return of(undefined);
       }),
       shareReplay(1),
@@ -99,9 +107,10 @@ export class FieldService {
       return;
     }
     const section = /^\/questions\/([^/]+)$/.exec(path)?.[1];
-    if (section && section !== 'study') {
+    const track = this.trackId();
+    if (section && section !== 'study' && track) {
       const id = decodeURIComponent(section);
-      this.api.getSections(this.trackId()).subscribe({
+      this.api.getSections(track).subscribe({
         next: sections => {
           if (!sections.some(s => s.id === id)) void this.router.navigateByUrl('/');
         },

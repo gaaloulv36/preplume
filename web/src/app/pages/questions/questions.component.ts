@@ -92,26 +92,30 @@ export class QuestionsComponent {
   private readonly api = inject(ApiService);
   private readonly field = inject(FieldService);
 
-  /** undefined while loading. The field's sections; reloaded when the field changes. */
+  /** undefined while loading. The field's sections; loaded once the field is known, reloaded when it changes. */
   protected readonly state = signal<GridState | undefined>(undefined);
-  private loadedTrack: string | undefined;
+  private loadedTrack: string | null = null;
   private requestSeq = 0;
 
   constructor() {
-    this.load();
     effect(() => {
       const track = this.field.trackId();
+      const tracksFailed = this.field.failed();
       untracked(() => {
-        if (track !== this.loadedTrack) this.load();
+        if (track === null) {
+          if (tracksFailed) this.state.set({ status: 'error' });
+        } else if (track !== this.loadedTrack) {
+          this.load(track);
+        }
       });
     });
   }
 
-  private load(): void {
+  private load(track: string): void {
     const seq = ++this.requestSeq;
-    this.loadedTrack = this.field.trackId();
+    this.loadedTrack = track;
     this.state.set(undefined);
-    this.api.getSections(this.loadedTrack).subscribe({
+    this.api.getSections(track).subscribe({
       next: sections => {
         if (seq === this.requestSeq) this.state.set({ status: 'ok', sections: sections.filter(s => s.id !== 'soft') });
       },

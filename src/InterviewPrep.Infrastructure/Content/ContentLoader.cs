@@ -84,9 +84,8 @@ public static class ContentLoader
             if (!seen.Add(t.Id)) throw new ContentValidationException(path, $"duplicate id '{t.Id}'");
             tracks.Add(new Track(t.Id, t.Name, t.Icon, t.Accent, t.Description, features.Distinct().ToArray(), (TrackStatus)statusIndex));
         }
-        var ready = tracks.Count(t => t.Status == TrackStatus.Ready);
-        if (ready != 1)
-            throw new ContentValidationException(path, $"exactly one track must be ready (found {ready})");
+        if (!tracks.Any(t => t.Status == TrackStatus.Ready))
+            throw new ContentValidationException(path, "at least one track must be ready (found 0)");
         return tracks;
     }
 

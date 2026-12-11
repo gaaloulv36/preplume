@@ -1,6 +1,5 @@
-import { signal } from '@angular/core';
 import { FieldService } from '../../core/field.service';
-import { track } from '../../core/field.fixtures';
+import { fieldStub, track } from '../../core/field.fixtures';
 import { rewardsState } from '../../core/rewards.fixtures';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -94,6 +93,7 @@ function setup(over: Partial<Record<'getProgress' | 'getSessions' | 'getProblems
           ...over,
         },
       },
+      { provide: FieldService, useValue: fieldStub() },
     ],
   });
   const fixture = TestBed.createComponent(DashboardComponent);
@@ -297,9 +297,8 @@ describe('DashboardComponent', () => {
 });
 
 describe('DashboardComponent (fields)', () => {
-  function setupField(features: string[] = ['codeJudge', 'ilExplorer']) {
-    const trackId = signal<string | undefined>('software');
-    const current = signal(track('software', { name: 'Software Engineering', features }));
+  function setupField(features: string[] = ['codeJudge', 'ilExplorer'], field = fieldStub('software', features)) {
+    if (field.current()) field.current.set(track('software', { name: 'Software Engineering', features }));
     const getProgress = vi.fn(() => of(progress()));
     const getRewards = vi.fn(() => of(rewardsState()));
     TestBed.configureTestingModule({
@@ -310,12 +309,12 @@ describe('DashboardComponent (fields)', () => {
           provide: ApiService,
           useValue: { getProgress, getRewards, getSessions: () => of(sessions), getProblems: () => of(problems), getLessons: () => of(lessons) },
         },
-        { provide: FieldService, useValue: { trackId, current, has: (f: string) => current().features.includes(f) } },
+        { provide: FieldService, useValue: field },
       ],
     });
     const fixture = TestBed.createComponent(DashboardComponent);
     fixture.detectChanges();
-    return { fixture, el: fixture.nativeElement as HTMLElement, trackId, current, getProgress, getRewards };
+    return { fixture, el: fixture.nativeElement as HTMLElement, field, getProgress, getRewards };
   }
 
   it('names the field in the hero', () => {
@@ -324,11 +323,10 @@ describe('DashboardComponent (fields)', () => {
   });
 
   it('scopes the stats to the field while XP and rank stay global', async () => {
-    const { fixture, trackId, current, getProgress, getRewards } = setupField();
+    const { fixture, field, getProgress, getRewards } = setupField();
     expect(getProgress).toHaveBeenLastCalledWith('software');
     expect(getRewards).toHaveBeenCalledWith();
-    trackId.set('data');
-    current.set(track('data', { name: 'Data Science' }));
+    field.switchTo('data', { name: 'Data Science' });
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -338,10 +336,90 @@ describe('DashboardComponent (fields)', () => {
     expect(text(fixture.nativeElement.querySelector('.field-tag'))).toBe('Data Science prep');
   });
 
-  it('hides the problems tile, panel and next problem in a field without the code judge', () => {
+  it('asks for no field stats until the tracks load, then once for the validated field', async () => {
+    const { fixture, field, el, getProgress } = setupField([], fieldStub(null));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(getProgress).not.toHaveBeenCalled();
+    expect(el.querySelector('.tiles app-skeleton')).toBeTruthy();
+    field.switchTo('mechanical', { name: 'Mechanical Engineering' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(getProgress.mock.calls).toEqual([['mechanical']]);
+    expect(text(el.querySelector('.field-tag'))).toBe('Mechanical Engineering prep');
+  });
+
+  it('shows the API-down error when the tracks cannot be loaded', async () => {
+    const { fixture, field, el, getProgress } = setupField([], fieldStub(null));
+    field.failed.set(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(getProgress).not.toHaveBeenCalled();
+    expect(el.querySelector('p.error[role=alert]')).toBeTruthy();
+  });
+
+  it('shows the problems tile, panel and next problem in a field with the code judge', () => {
+    const { el } = setupField();
+    expect(text(el.querySelector('.tiles'))).toContain('Problems solved');
+    expect(el.querySelectorAll('.tiles app-stat-tile').length).toBe(4);
+    expect(el.querySelector('.problems-panel')).toBeTruthy();
+    expect(text(el.querySelector('.up-next'))).toContain('Next problem');
+    expect(el.querySelector('.tiles')!.classList).not.toContain('three');
+    expect(el.querySelector('.columns')!.classList).not.toContain('single');
+  });
+
+  it('hides the problems tile, panel and next problem in a field without the code judge, with no grid gaps', () => {
     const { el } = setupField([]);
     expect(text(el.querySelector('.tiles'))).not.toContain('Problems solved');
+    expect(el.querySelectorAll('.tiles app-stat-tile').length).toBe(3);
+    expect(el.querySelector('.tiles')!.classList).toContain('three');
     expect(el.querySelector('.problems-panel')).toBeNull();
+    expect(el.querySelector('.columns')!.classList).toContain('single');
     expect(text(el.querySelector('.up-next'))).not.toContain('Next problem');
+    expect(text(el.querySelector('.up-next'))).toContain('Review');
+  });
+
+  it('shows three loading tiles in a field without the code judge', () => {
+    const field = fieldStub('mechanical', []);
+    TestBed.configureTestingModule({
+      imports: [DashboardComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: ApiService,
+          useValue: { getProgress: () => NEVER, getRewards: () => of(rewardsState()), getSessions: () => NEVER, getProblems: () => NEVER, getLessons: () => NEVER },
+        },
+        { provide: FieldService, useValue: field },
+      ],
+    });
+    const fixture = TestBed.createComponent(DashboardComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('.tiles > .card').length).toBe(3);
+    expect(el.querySelector('.tiles')!.classList).toContain('three');
+  });
+
+  it('copes with a progress payload that has no problem data', () => {
+    TestBed.configureTestingModule({
+      imports: [DashboardComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: ApiService,
+          useValue: {
+            getProgress: () => of({ ...progress(), problems: undefined }), getRewards: () => of(rewardsState()),
+            getSessions: () => of(sessions), getProblems: () => of([]), getLessons: () => of(lessons),
+          },
+        },
+        { provide: FieldService, useValue: fieldStub('mechanical', []) },
+      ],
+    });
+    const fixture = TestBed.createComponent(DashboardComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('p.error')).toBeNull();
+    expect(el.querySelectorAll('.tiles app-stat-tile').length).toBe(3);
   });
 });

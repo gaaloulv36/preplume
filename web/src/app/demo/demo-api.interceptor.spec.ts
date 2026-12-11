@@ -697,6 +697,29 @@ describe('demoApiInterceptor', () => {
       expect(sw.coveragePercent).toBe(100);
     });
 
+    it('accepts more than one ready track; a field without the code judge has no problems', async () => {
+      const twoReady = {
+        ...FIELDS,
+        tracks: FIELDS.tracks.map((t) => (t.id === 'mechanical' ? { ...t, status: 'ready' } : t)),
+      } as unknown as DemoCatalog;
+      api = setup(twoReady);
+      http = TestBed.inject(HttpClient);
+      const tracks = await firstValueFrom(api.getTracks());
+      expect(tracks.map((t) => [t.id, t.status, t.cardCount])).toEqual([
+        ['software', 'ready', 4],
+        ['mechanical', 'ready', 3],
+      ]);
+      expect((await firstValueFrom(api.getSections('mechanical'))).map((s) => s.id)).toEqual(['soft', 'statics']);
+      expect((await firstValueFrom(api.getCards({ track: 'mechanical' }))).map((c) => c.id)).toEqual(['b1', 'm1', 'm2']);
+      const mech = await firstValueFrom(api.getProgress('mechanical'));
+      expect(mech.problems).toEqual([]);
+      expect(mech.sections.map((s) => s.id)).toEqual(['soft', 'statics']);
+      expect((await firstValueFrom(api.getProgress('software'))).problems.length).toBeGreaterThan(0);
+      expect(await error(send('GET', '/api/sections', 'chemistry'))).toEqual([400, 'track must be one of: software, mechanical.']);
+      const s = await firstValueFrom(api.createSession({ topicIds: ['beams'], questionCount: 5 }, 'mechanical'));
+      expect(new Set(s.questions.map((q) => q.topicId))).toEqual(new Set(['beams']));
+    });
+
     it('never filters rewards or ranks', async () => {
       await firstValueFrom(api.reviewCard('m1', 'Good'));
       const plain = await firstValueFrom(http.get('/api/rewards'));

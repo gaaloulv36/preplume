@@ -56,9 +56,12 @@ export class DashboardComponent {
   private readonly api = inject(ApiService);
   protected readonly field = inject(FieldService);
 
-  /** Field-scoped stats; reloaded when the field changes. XP, rank and streak stay global. */
+  /**
+   * Field-scoped stats: loaded once the tracks have validated the field, reloaded when it changes.
+   * XP, rank and streak stay global.
+   */
   private readonly progressState = signal<Loaded<ProgressDto> | undefined>(undefined);
-  private progressTrack: string | undefined;
+  private progressTrack: string | null = null;
   private requestSeq = 0;
   private readonly sessionsState = this.load(this.api.getSessions());
   private readonly problemsState = this.load(this.api.getProblems());
@@ -70,19 +73,25 @@ export class DashboardComponent {
     return this.field.has(CODE_JUDGE);
   });
 
+  /** Tiles in the KPI row: the problems tile only shows with the code judge. */
+  protected readonly tileSlots = computed(() => (this.hasCodeJudge() ? [0, 1, 2, 3] : [0, 1, 2]));
+
   constructor() {
-    this.loadProgress();
     effect(() => {
       const track = this.field.trackId();
+      const tracksFailed = this.field.failed();
       untracked(() => {
-        if (track !== this.progressTrack) this.loadProgress();
+        if (track === null) {
+          if (tracksFailed) this.progressState.set({ data: undefined, error: true });
+        } else if (track !== this.progressTrack) {
+          this.loadProgress(track);
+        }
       });
     });
   }
 
-  private loadProgress(): void {
+  private loadProgress(track: string): void {
     const seq = ++this.requestSeq;
-    const track = this.field.trackId();
     this.progressTrack = track;
     this.progressState.set(undefined);
     this.api.getProgress(track).subscribe({

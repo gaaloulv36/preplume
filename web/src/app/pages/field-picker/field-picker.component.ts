@@ -8,7 +8,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
 /**
  * First-run (and "Change field") screen: one card per field. Coming-soon fields are shown but
- * disabled; the current (or only ready) field is pre-selected. Continue stores it and opens the dashboard.
+ * disabled; the current (or first ready) field is pre-selected. Continue stores it and opens the dashboard.
  */
 @Component({
   selector: 'app-field-picker',
@@ -94,7 +94,7 @@ export class FieldPickerComponent {
 
   private readonly choice = signal<string | null>(null);
   protected readonly failed = signal(false);
-  /** The user's pick, else the current field (the only ready one on first run). */
+  /** The user's pick, else the current field (the first ready one on first run). */
   protected readonly selected = computed(() => this.choice() ?? this.field.current()?.id ?? null);
   protected readonly accent = (t: Track) => fieldAccent(t.accent);
   protected readonly soft = (t: Track) => fieldAccentSoft(t.accent);

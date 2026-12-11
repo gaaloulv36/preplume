@@ -1,5 +1,5 @@
-import { signal } from '@angular/core';
 import { FieldService } from '../../core/field.service';
+import { fieldStub } from '../../core/field.fixtures';
 import { RewardsService } from '../../core/rewards.service';
 import { reward, rewardsState } from '../../core/rewards.fixtures';
 import { TestBed } from '@angular/core/testing';
@@ -39,6 +39,7 @@ async function setup(api: Partial<Record<keyof ApiService, unknown>>, url = '/qu
     providers: [
       provideRouter([{ path: 'questions/study', component: StudyComponent }]),
       { provide: ApiService, useValue: { getSections: () => of(sections), getCards: () => of([]), ...api } },
+      { provide: FieldService, useValue: fieldStub() },
     ],
   });
   const harness = await RouterTestingHarness.create(url);
@@ -218,13 +219,13 @@ describe('StudyComponent', () => {
   it('passes section and topic query params to getDueCards', async () => {
     const getDueCards = vi.fn(() => of([card('c1', 'Q1')]));
     await setup({ getDueCards }, '/questions/study?section=sec&topic=a');
-    expect(getDueCards).toHaveBeenCalledWith({ sectionId: 'sec', topicId: 'a' });
+    expect(getDueCards).toHaveBeenCalledWith({ track: 'software', sectionId: 'sec', topicId: 'a' });
   });
 
   it('passes the section to getCards when browsing', async () => {
     const getCards = vi.fn(() => of([card('c1', 'Q1')]));
     await setup({ getDueCards: () => of([]), getCards }, '/questions/study?section=sec&mode=all');
-    expect(getCards).toHaveBeenCalledWith({ sectionId: 'sec', topicId: undefined });
+    expect(getCards).toHaveBeenCalledWith({ track: 'software', sectionId: 'sec', topicId: undefined });
   });
 
   it('shows a breadcrumb Questions > Section > Topic', async () => {
@@ -239,7 +240,7 @@ describe('StudyComponent', () => {
   it('works for the soft section even when it has no listed topics', async () => {
     const getDueCards = vi.fn(() => of([]));
     await setup({ getDueCards }, '/questions/study?section=soft');
-    expect(getDueCards).toHaveBeenCalledWith({ sectionId: 'soft', topicId: undefined });
+    expect(getDueCards).toHaveBeenCalledWith({ track: 'software', sectionId: 'soft', topicId: undefined });
   });
 
   it('reloads when the query params change', async () => {
@@ -248,7 +249,7 @@ describe('StudyComponent', () => {
     await TestBed.inject(Router).navigateByUrl('/questions/study?section=sec');
     await settle(harness);
     expect(getDueCards).toHaveBeenCalledTimes(2);
-    expect(getDueCards).toHaveBeenLastCalledWith({ sectionId: 'sec', topicId: undefined });
+    expect(getDueCards).toHaveBeenLastCalledWith({ track: 'software', sectionId: 'sec', topicId: undefined });
   });
 
   it('passes the review reward to the rewards service after grading', async () => {
@@ -281,25 +282,25 @@ describe('StudyComponent', () => {
       click(el, '.levels button[data-level="olympian"]');
       await settle(harness);
       expect(TestBed.inject(Router).url).toBe('/questions/study?section=sec&topic=a&level=olympian');
-      expect(getDueCards).toHaveBeenLastCalledWith({ sectionId: 'sec', topicId: 'a', level: 'olympian' });
+      expect(getDueCards).toHaveBeenLastCalledWith({ track: 'software', sectionId: 'sec', topicId: 'a', level: 'olympian' });
       expect(el.querySelector('.levels button[data-level="olympian"]')?.getAttribute('aria-pressed')).toBe('true');
 
       click(el, '.levels button[data-level=""]');
       await settle(harness);
       expect(TestBed.inject(Router).url).toBe('/questions/study?section=sec&topic=a');
-      expect(getDueCards).toHaveBeenLastCalledWith({ sectionId: 'sec', topicId: 'a', level: undefined });
+      expect(getDueCards).toHaveBeenLastCalledWith({ track: 'software', sectionId: 'sec', topicId: 'a', level: undefined });
     });
 
     it('browse mode respects ?level= too', async () => {
       const getCards = vi.fn(() => of([card('c9', 'Browse Q')]));
       await setup({ getDueCards: () => of([]), getCards }, '/questions/study?mode=all&level=senior');
-      expect(getCards).toHaveBeenCalledWith({ sectionId: undefined, topicId: undefined, level: 'senior' });
+      expect(getCards).toHaveBeenCalledWith({ track: 'software', sectionId: undefined, topicId: undefined, level: 'senior' });
     });
 
     it('ignores an unknown ?level=', async () => {
       const getDueCards = vi.fn(() => of([]));
       await setup({ getDueCards }, '/questions/study?level=god');
-      expect(getDueCards).toHaveBeenCalledWith({ sectionId: undefined, topicId: undefined, level: undefined });
+      expect(getDueCards).toHaveBeenCalledWith({ track: 'software', sectionId: undefined, topicId: undefined, level: undefined });
     });
 
     it('shows a friendly empty state when nothing matches the level', async () => {
@@ -316,7 +317,7 @@ describe('StudyComponent', () => {
       click(el, 'button.show-all');
       await settle(harness);
       expect(TestBed.inject(Router).url).toBe('/questions/study?section=sec&topic=a&level=olympian&mode=all');
-      expect(getCards).toHaveBeenLastCalledWith({ sectionId: 'sec', topicId: 'a', level: 'olympian' });
+      expect(getCards).toHaveBeenLastCalledWith({ track: 'software', sectionId: 'sec', topicId: 'a', level: 'olympian' });
     });
 
     it('the browse-mode level empty state has no Browse all cards button', async () => {
@@ -339,26 +340,49 @@ describe('StudyComponent', () => {
 });
 
 describe('StudyComponent (fields)', () => {
-  it('sends the field on sections and cards, and reloads when it changes', async () => {
-    const trackId = signal<string | undefined>('software');
+  async function setupField(field = fieldStub()) {
     const getSections = vi.fn(() => of(sections));
     const getDueCards = vi.fn(() => of([card('c1', 'Q?')]));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'questions/study', component: StudyComponent }]),
         { provide: ApiService, useValue: { getSections, getDueCards, getCards: () => of([]) } },
-        { provide: FieldService, useValue: { trackId } },
+        { provide: FieldService, useValue: field },
       ],
     });
     const harness = await RouterTestingHarness.create('/questions/study');
     await settle(harness);
+    return { harness, field, getSections, getDueCards };
+  }
+
+  it('sends the field on sections and cards, and reloads when it changes', async () => {
+    const { harness, field, getSections, getDueCards } = await setupField();
     expect(getSections).toHaveBeenLastCalledWith('software');
     expect(getDueCards).toHaveBeenLastCalledWith(expect.objectContaining({ track: 'software' }));
     const calls = getDueCards.mock.calls.length;
-    trackId.set('data');
+    field.switchTo('data');
     await settle(harness);
     expect(getSections).toHaveBeenLastCalledWith('data');
     expect(getDueCards).toHaveBeenLastCalledWith(expect.objectContaining({ track: 'data' }));
     expect(getDueCards.mock.calls.length).toBe(calls + 1);
+  });
+
+  it('sends nothing until the tracks load, then loads once for the validated field', async () => {
+    const { harness, field, getSections, getDueCards } = await setupField(fieldStub(null));
+    expect(getSections).not.toHaveBeenCalled();
+    expect(getDueCards).not.toHaveBeenCalled();
+    field.switchTo('mechanical');
+    await settle(harness);
+    expect(getSections.mock.calls).toEqual([['mechanical']]);
+    expect(getDueCards).toHaveBeenCalledTimes(1);
+    expect(getDueCards).toHaveBeenCalledWith(expect.objectContaining({ track: 'mechanical' }));
+  });
+
+  it('shows the load error when the tracks cannot be loaded', async () => {
+    const { harness, field, getDueCards } = await setupField(fieldStub(null));
+    field.failed.set(true);
+    await settle(harness);
+    expect(getDueCards).not.toHaveBeenCalled();
+    expect(harness.routeNativeElement!.querySelector('[role=alert]')).toBeTruthy();
   });
 });
