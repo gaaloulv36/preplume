@@ -17,14 +17,14 @@ Preplume is a local, single-user web app for preparing job interviews in your fi
 
 ### Fields
 
-Preplume is organised by **field** (Software Engineering, Mechanical Engineering, Electrical & Electronics, Marketing, …). You pick yours on first launch and can switch any time from the sidebar; questions, study, mock interviews, Job Match and the dashboard follow it, while XP, the daily goal and ranks stay shared across fields. **Software Engineering is the first complete field**; the others are listed as coming soon. Fields are defined in `content/tracks.json`.
+Preplume is organised by **field** (Software Engineering, Mechanical Engineering, Electrical & Electronics, Marketing, …). You pick yours on first launch and can switch any time from the sidebar; questions, study, mock interviews, Job Match and the dashboard follow it, while XP, the daily goal and ranks stay shared across fields. **Software Engineering** and **Mechanical Engineering** are available (Mechanical covers strength of materials, thermodynamics and heat transfer, fluids and hydraulics, machine design and materials, manufacturing and quality, and GD&T, CAD and FEA; the code tools are hidden there); Electrical & Electronics and Marketing are listed as coming soon. Fields are defined in `content/tracks.json`.
 
 ## Features
 
 | Area | What you get |
 |---|---|
 | **Dashboard** | Readiness ring per section, due cards, streak, "Up next" suggestions, recent mock interviews and problem progress. |
-| **Questions** | ~170 cards grouped into sections — .NET & C#, Backend, APIs, Databases, Design Patterns & Architecture, Web & Frontend, AI & LLM, Cloud & DevOps, Domain & Optimization — studied with spaced repetition (SM-2). |
+| **Questions** | ~270 cards grouped into sections, studied with spaced repetition (SM-2). Software Engineering: .NET & C#, Backend, APIs, Databases, Design Patterns & Architecture, Web & Frontend, AI & LLM, Cloud & DevOps, Domain & Optimization. Mechanical Engineering (72 cards): Mechanics & Strength of Materials, Thermodynamics & Heat Transfer, Fluids & Hydraulics, Machine Design & Materials, Manufacturing & Quality, and Drawings, GD&T, CAD & Simulation. |
 | **Soft Skills** | 12 practical lessons (STAR stories, "tell me about yourself", conflict, feedback, negotiation, …) with completion tracking and links to behavioral practice. |
 | **Algorithms** | 28 C# problems solved in a browser editor and judged by Roslyn against visible and hidden tests. |
 | **.NET Internals** | 18 low-level problems — `Span<T>`, `stackalloc`, pooling, `Interlocked`, custom awaitables, unsafe code. |

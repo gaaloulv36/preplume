@@ -1,0 +1,158 @@
+[
+  {
+    "id": "mcg-01",
+    "kind": "Concept",
+    "question": "What makes a good engineering drawing, and which standards govern it?",
+    "shortAnswer": "A good drawing defines the part completely and unambiguously, so any supplier can make and inspect it without questions. That means clear projection and views, dimensions from functional datums, tolerances on everything, material, finish and a revision-controlled title block. Key standards are ISO 128 and ISO 129 for presentation and ASME Y14.5 or ISO GPS for tolerancing.",
+    "answerMarkdown": "**Purpose.** A drawing is a **contract**: the supplier makes what it says and the inspector accepts what it says. If a requirement is not on the drawing (or in the referenced model and specifications), you cannot enforce it.\n\n**What it must contain**\n- **Views:** enough orthographic views, sections and details to show every feature once and only once. State the projection method: first angle is common in Europe and Asia, third angle in North America (symbols per ISO 5456-2).\n- **Dimensions:** from functional datums, not from wherever the CAD sketch started. No double dimensioning and no unclear chains.\n- **Tolerances:** on every dimension, either explicitly, through GD&T, or through a general tolerance note such as ISO 2768-mK or a block tolerance.\n- **Material and treatment:** full designation (for example EN AC-42100 T6 or 1.4404), heat treatment, hardness, coating and thickness.\n- **Surface texture:** Ra or Rz values where function needs them (ISO 21920 replaces ISO 1302 for indication).\n- **Notes:** edge breaks, deburring, marking, cleanliness, referenced specifications.\n- **Title block and revision table** (ISO 7200): part number, revision, scale, units, tolerancing standard invoked, approvals.\n\n**Standards to know**\n- ISO 128 (line types and views), ISO 129-1 (dimensioning).\n- ASME Y14.5 for dimensioning and tolerancing in the US system; ISO 1101, ISO 5459 (datums) and ISO 8015 in the ISO GPS system.\n- ASME Y14.100 for drawing practice.\n\n**Common mistakes:** a missing tolerance standard reference, tolerances tighter than function needs, dimensions to theoretical sharp corners, and features that only the CAD model defines with no note saying the model is the authority.\n\n**Interview tip:** Say you review drawings by imagining the inspector: if they cannot decide pass or fail from the drawing alone, it is incomplete.",
+    "tags": [
+      "engineering-drawings",
+      "drawing-standards",
+      "iso-128"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "mcg-02",
+    "kind": "Concept",
+    "question": "Why use GD&T instead of plus-or-minus coordinate tolerances? Explain a feature control frame.",
+    "shortAnswer": "Plus-or-minus coordinates give square zones, no defined datums and no control of form or orientation, so suppliers and inspectors disagree. GD&T ties requirements to a datum reference frame and uses functional zones, such as a cylindrical position zone about 57% larger than the square. A feature control frame gives the symbol, the zone and modifiers, then the datums in order.",
+    "answerMarkdown": "**Problems with ± coordinate tolerancing**\n- **Square zones:** ±0.1 mm in X and Y gives a 0.2 × 0.2 mm square. The diagonal allows 0.28 mm of offset, but the axes only 0.2 mm, which makes no functional sense for a round pin in a round hole.\n- **No datums:** which faces do you measure from? Different setups give different answers.\n- **Form and orientation are uncontrolled**, so a hole can be perpendicular in theory but tilted in practice.\n\n**GD&T** (ASME Y14.5, or ISO 1101 in the ISO GPS system) solves these:\n- A **datum reference frame** defines how the part is located for inspection, ideally matching how it is located in assembly.\n- **Basic dimensions** (in boxes) give exact theoretical locations, and the tolerance lives only in the feature control frame.\n- **Functional zone shapes:** a cylindrical position zone Ø0.28 circumscribes the 0.2 mm square. Its area is about 0.063 mm² against 0.040 mm², about **57% more** usable tolerance with the same fit.\n\n**Reading a feature control frame:** ⌖ | Ø0.1 Ⓜ | A | B | C\n1. **Symbol:** position.\n2. **Tolerance zone:** a Ø0.1 mm cylinder (the Ø sign makes it cylindrical).\n3. **Modifier:** Ⓜ (maximum material condition) allows bonus tolerance as the hole departs from its smallest size.\n4. **Datums in order of precedence:** A primary, B secondary, C tertiary.\n\n**Symbol groups:** form (flatness, straightness, circularity, cylindricity), orientation (perpendicularity, parallelism, angularity), location (position), profile (of a line or surface) and runout (circular, total).\n\n**Interview tip:** Say GD&T is a language for function. The goal is not more symbols but making every requirement measurable and traceable to how the part works.",
+    "tags": [
+      "gdt",
+      "feature-control-frame",
+      "asme-y14-5"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "mcg-03",
+    "kind": "Concept",
+    "question": "What is a datum reference frame, and how do you choose primary, secondary and tertiary datums?",
+    "shortAnswer": "A datum reference frame is three perpendicular planes that lock the part's six degrees of freedom so it can be measured repeatably. In the 3-2-1 scheme the primary datum removes three, the secondary two and the tertiary one. I choose them to mirror how the part locates in its assembly, using stable, accessible features.",
+    "answerMarkdown": "**The idea.** A rigid part has **six degrees of freedom**: three translations and three rotations. To measure features consistently, the part must be fixed in a known coordinate system. Datum features on the part contact **datum simulators** (a surface plate, a gauge pin, a CMM alignment), which establish the datums.\n\n**3-2-1 principle**\n| Datum | Contact | Removes |\n|---|---|---|\n| Primary (A) | 3 points, plane on plane | 1 translation + 2 rotations |\n| Secondary (B) | 2 points or a line | 1 translation + 1 rotation |\n| Tertiary (C) | 1 point | the last translation |\n\nThe **order matters**. With a face as A and a hole as B, the hole's axis is simulated perpendicular to A. Swapping the order changes how the part sits and therefore the measured results.\n\n**Choosing datums**\n1. **Follow function:** the primary datum is normally the surface that mounts against the mating part. Secondary and tertiary are typically the locating hole and slot, or the edges against which the part is stopped.\n2. **Stability and size:** large, flat, rigid surfaces repeat best; avoid thin flanges or cast surfaces that move.\n3. **Accessibility** for gauges and probes, ideally the same features the machining fixture uses.\n\n**Features of size as datums:** referenced at RMB (the simulator expands to fit) or at MMC, which allows **datum shift**.\n\n**Common mistakes:** a rough or cosmetic primary datum, datums with no role in the assembly, and unqualified datum features (no form or orientation control).\n\n**Interview tip:** A good datum scheme makes the drawing, the fixture and the CMM program locate the part the same way.",
+    "tags": [
+      "gdt",
+      "datums",
+      "datum-reference-frame"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mcg-04",
+    "kind": "Technical",
+    "question": "A hole is dimensioned Ø10.0 to 10.2 mm with a position tolerance of Ø0.1 at MMC. What tolerance applies when the hole measures Ø10.15, and what functional gauge pin would you use?",
+    "shortAnswer": "At maximum material condition, the smallest hole of 10.0 mm, the position tolerance is Ø0.1. Every 0.01 mm the hole grows gives the same amount of bonus, so at 10.15 the allowed position is Ø0.25, rising to Ø0.3 at 10.2. The virtual condition is 10.0 minus 0.1, so a fixed gauge pin of Ø9.9 at basic location checks it.",
+    "answerMarkdown": "**Maximum material condition (MMC)** is the size at which a feature contains the most material: the **smallest hole** or the **largest pin**. The Ⓜ modifier says the stated tolerance applies at MMC, and the zone grows as the feature departs from MMC.\n\n**Bonus tolerance**\n| Actual hole size | Bonus | Position tolerance allowed |\n|---|---|---|\n| Ø10.00 (MMC) | 0 | Ø0.10 |\n| Ø10.10 | 0.10 | Ø0.20 |\n| Ø10.15 | 0.15 | **Ø0.25** |\n| Ø10.20 (LMC) | 0.20 | Ø0.30 |\n\n**Why it makes sense:** the hole must accept a mating pin. A bigger hole leaves more clearance, so its axis can sit further off without stopping assembly. The functional requirement never changes; MMC simply stops rejecting good parts.\n\n**Virtual condition**\n- Hole: VC = MMC − position tolerance = 10.0 − 0.1 = **Ø9.9**\n- The worst-case boundary the hole must clear. A **functional gauge** with a fixed Ø9.9 pin at the basic location, located on the datums, accepts every good part and rejects every bad one in one check, alongside a separate size check of 10.0 to 10.2.\n\n**Fastener sizing (floating fastener):** where bolts pass through clearance holes in both parts, T = H − F per part, with H the hole MMC and F the fastener's maximum diameter. For an M8 bolt (F = 8.0) in Ø9.0 holes, each part can have a position tolerance of Ø1.0 at MMC.\n\n**When not to use MMC:** for features where centring matters more than clearance, such as balancing or sealing, use RFS (no modifier) or LMC for minimum wall thickness.\n\n**Interview tip:** Mention that bonus tolerance and datum shift lower scrap without risking assembly, which makes MMC one of GD&T's main cost benefits.",
+    "tags": [
+      "gdt",
+      "position-tolerance",
+      "mmc"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mcg-05",
+    "kind": "Concept",
+    "question": "When would you use profile of a surface instead of size and form tolerances? How does Rule #1 differ between ASME and ISO?",
+    "shortAnswer": "Profile of a surface keeps a whole surface within a uniform band around its true CAD shape, so it suits complex or freeform surfaces and, with datums, controls form, orientation and location together. Under ASME Rule #1, size limits also bound form at MMC. ISO 8015 makes size and form independent by default unless you add the envelope symbol.",
+    "answerMarkdown": "**Profile of a surface**\n- Defines a **uniform tolerance zone**, for example 0.2 mm wide (±0.1 mm), around the true profile defined by basic dimensions or the CAD model.\n- **Without datums**, it controls form and size of the surface only.\n- **With datums**, it also controls orientation and location, so one callout can replace several linear and angular tolerances.\n- Unequal or unilateral zones are possible (the ASME Ⓤ modifier or ISO UZ), for example all material allowed outward for a cast surface before machining.\n\n**Where it fits best:** freeform surfaces such as turbine blades, moulded and cast shapes, sheet-metal contours, and any part where the CAD model is the master definition. It works directly with CMM scanning, which compares points to the model.\n\n**Hierarchy of control:** form ⊂ orientation ⊂ location. A position or profile tolerance tied to datums limits orientation and form too; you only add a tighter refinement (for example flatness 0.02 inside a profile of 0.1) when function needs it.\n\n**Rule #1: the envelope principle (ASME Y14.5)**\n- A feature of size may not exceed a boundary of **perfect form at MMC**.\n- A Ø20.0–20.1 pin must fit inside a perfect Ø20.1 cylinder; it can bend only if its diameter is smaller.\n- Exceptions: stock material, flexible parts, and features marked with independency.\n\n**ISO 8015 (independency principle)**\n- By default, size is checked only as **two-point local sizes**; form is unrestricted unless specified.\n- To get envelope behaviour you add Ⓔ after the size tolerance, or invoke it in the title block.\n\n**Practical consequence:** the same drawing can mean different things depending on which standard is invoked. Always state the governing standard (ASME Y14.5-2018 or ISO 8015 with ISO 1101).\n\n**Interview tip:** Never mix standards on one drawing.",
+    "tags": [
+      "gdt",
+      "profile-tolerance",
+      "envelope-principle"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mcg-06",
+    "kind": "Technical",
+    "question": "Four parts stack in a housing to leave a nominal 0.50 mm gap. Their tolerances are ±0.10, ±0.05, ±0.08 and ±0.12 mm. What is the gap variation by worst case and by RSS, and which would you use?",
+    "shortAnswer": "Worst case adds the tolerances, giving plus or minus 0.35 mm, so the gap ranges from 0.15 to 0.85 mm. RSS takes the square root of the sum of squares, about plus or minus 0.18 mm, so 0.32 to 0.68 mm. I would use worst case for safety-critical or low-volume assemblies, and RSS for high volumes of independent, centred, capable processes.",
+    "answerMarkdown": "**Worst case (arithmetic)**\n- T_wc = Σ tᵢ = 0.10 + 0.05 + 0.08 + 0.12 = **±0.35 mm**\n- Gap: 0.50 ± 0.35, so **0.15 to 0.85 mm**\n- Guarantees assembly if every part is in tolerance, even when all are at their limits at once.\n\n**Root sum square (statistical)**\n- T_rss = √(Σ tᵢ²) = √(0.0100 + 0.0025 + 0.0064 + 0.0144) = √0.0333 = **±0.18 mm**\n- Gap: **0.32 to 0.68 mm**, at the same confidence level as the part tolerances.\n- If every tolerance equals ±3σ, the stack is also ±3σ, so about 0.27% of assemblies fall outside the predicted range.\n\n**Assumptions behind RSS**\n1. Dimensions are **independent** (not machined in the same setup with a shared error).\n2. Each is roughly **normal and centred** on nominal.\n3. Processes are **capable**: tolerance ≈ ±3σ or better (Cpk ≥ 1).\n4. Enough contributors (typically four or more) for the averaging to work.\n\nIf processes drift or run off-centre, RSS is optimistic. A common compromise is an inflated RSS, for example multiplying by about 1.5 (Bender's factor), or a Monte Carlo simulation with realistic distributions and mean shifts.\n\n**Choosing**\n| Use worst case | Use RSS / statistical |\n|---|---|\n| Safety-critical fits | High-volume production |\n| Few parts in the stack | Many contributors |\n| Low volume, no SPC data | Known, capable, centred processes |\n| Interference must never happen | Rare out-of-range assemblies are acceptable or can be sorted |\n\n**Method:** draw a loop diagram, assign a sign to each dimension (+ if increasing it opens the gap), convert GD&T to equal bilateral tolerances on mean dimensions, then sum.\n\n**Interview tip:** Say the RSS result lets you open part tolerances to cut cost, but only once the process data justify it.",
+    "tags": [
+      "tolerance-stack-up",
+      "rss",
+      "worst-case"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mcg-07",
+    "kind": "Concept",
+    "question": "What does good CAD modelling practice look like in SolidWorks, Creo or CATIA, so that models stay robust when the design changes?",
+    "shortAnswer": "I model design intent: fully defined sketches dimensioned the way the part works, referenced to origin planes and stable features rather than fillet edges. Cosmetic fillets and chamfers go last, and key features and parameters get names. Assemblies mate to datum geometry, use skeleton layouts where parts interact, and live in PDM for revision control.",
+    "answerMarkdown": "**Capture design intent**\n- Dimension sketches the way the part functions: a bolt circle from the bore centre, wall thickness rather than two outer edges.\n- **Fully define** sketches; under-defined geometry moves unpredictably when something upstream changes.\n- Use **equations or global parameters** for driving values such as wall thickness or a bearing size.\n- Keep sketches simple: one profile per feature, symmetric about origin planes where the part is symmetric.\n\n**Robust references**\n- Reference **origin planes, axes and stable base features**, not fillet edges, chamfers or faces that a later change may split or delete.\n- Avoid referencing other parts in an assembly unless that link is intended; external references are the most common cause of broken models.\n\n**Feature order**\n1. Base solid, then major cuts and bosses.\n2. Holes, ideally with the hole wizard or a hole table so they carry thread and standard data into drawings.\n3. Patterns and mirrors.\n4. Drafts, shells, and finally fillets and chamfers.\n\nFillets last keeps them out of the reference chain and lets you suppress them for FEA simplification.\n\n**Assemblies**\n- Mate to planes and axes, and fix only the base part.\n- Use **top-down or skeleton modelling** (a layout part or master sketch) for interacting parts such as a frame and its covers, so one change propagates in a controlled way.\n- Use subassemblies that match the build sequence and the bill of materials.\n- Simplified configurations or lightweight representations keep large assemblies fast.\n\n**Data management:** PDM or PLM check-in and check-out, revisions tied to engineering change orders, consistent naming and properties that fill the title block automatically.\n\n**Interview tip:** Mention that you test a model by flexing key dimensions before release. If it rebuilds cleanly across the range, it is robust.",
+    "tags": [
+      "cad",
+      "solidworks",
+      "design-intent"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mcg-08",
+    "kind": "Technical",
+    "question": "How do you choose elements and prove mesh convergence in an FEA stress analysis?",
+    "shortAnswer": "I use shells for thin walls, beams for frames and quadratic tetrahedra or hexahedra for solids, avoiding linear tetrahedra, which are too stiff in bending. Then I refine locally where the stress matters and plot the peak against element size. When the last refinement changes it by under about 5% it has converged; if it keeps rising, I suspect a singularity.",
+    "answerMarkdown": "**Element choice**\n| Geometry | Element | Notes |\n|---|---|---|\n| Thin walls (t much smaller than other dimensions, roughly 1:10 or less) | Shell | Much cheaper than solids; check results through the thickness |\n| Long slender members | Beam | Frames and trusses; get section properties and end releases right |\n| Chunky 3D parts | Quadratic tetrahedra (10-node) or hexahedra (20-node) | Tet10 is the usual default for CAD geometry |\n| Avoid | Linear tetrahedra (4-node) | Constant strain, **shear locking**, too stiff in bending and under-predicts stress |\n\nAs a rule of thumb, use at least two or three quadratic elements through a thickness that carries bending.\n\n**Convergence study.** Refine at the location of interest, not the whole model, and track the quantity that matters (peak stress, displacement or a reaction).\n\n| Mesh | Element size at fillet | Peak von Mises |\n|---|---|---|\n| 1 | 4 mm | 180 MPa |\n| 2 | 2 mm | 205 MPa |\n| 3 | 1 mm | 212 MPa |\n| 4 | 0.5 mm | 214 MPa |\n\nThe last step changes the result by under 1%, so 212–214 MPa is converged. Displacements converge much faster than stresses, so a converged deflection does not prove a converged stress.\n\n**Warning sign:** if the peak keeps climbing as the mesh refines (say 300, 420, 590 MPa), you are looking at a **singularity** such as a sharp re-entrant corner or a point load, not a real stress.\n\n**Other quality checks**\n- Element quality: aspect ratio, Jacobian and skew within solver limits.\n- A large gap between averaged and unaveraged nodal stresses means more refinement is needed.\n\n**Interview tip:** Put the convergence plot in the report so reviewers can trust the number.",
+    "tags": [
+      "fea",
+      "meshing",
+      "mesh-convergence"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mcg-09",
+    "kind": "Concept",
+    "question": "How do boundary conditions and singularities mislead an FEA model? How do you recognise and handle them?",
+    "shortAnswer": "A fixed support is infinitely stiff, so it adds stiffness and creates false stress peaks where real joints would flex. Point loads, point constraints and sharp re-entrant corners are singularities: the stress keeps rising as the mesh is refined. I model supports realistically, disregard stresses near singularities by Saint-Venant's principle, and add real fillets where stress matters.",
+    "answerMarkdown": "**Boundary condition traps**\n- **Fixed supports** remove all motion at a face. Real bolts, welds and bearings flex, so fixed faces over-stiffen the model and create false stress hot spots at the edge of the constraint.\n- **Over-constraint:** fixing both ends of a shaft prevents thermal expansion or Poisson contraction, adding stresses that do not exist in the real part.\n- **Under-constraint:** rigid-body motion makes the solver fail, or weak springs added to stabilise it carry load.\n- **Load application:** a force on a small face concentrates load unrealistically; a bolt load spread over a whole hole face is not how a bolt behaves.\n\n**Better practice**\n- Model the next component, or use remote supports, bearing supports, springs or contact.\n- Use bolt elements with preload and contact at clamped faces when joint behaviour matters.\n- Exploit symmetry with correct symmetry conditions to cut model size.\n- **Check reactions:** the sum of reaction forces must equal the applied loads, and the reaction distribution should make physical sense.\n\n**Singularities**\n- Occur at point loads, point or edge constraints, sharp re-entrant corners and the edges of fixed regions.\n- Theoretical stress is infinite, so the peak grows without limit as the mesh is refined.\n- **Saint-Venant's principle:** the disturbance dies out within roughly one characteristic dimension. Results further away are trustworthy.\n\n**Handling them**\n1. If the location is not of interest, ignore stresses within the local zone and say so in the report.\n2. If it matters, model the **real geometry**: add the actual fillet radius, then do a convergence study.\n3. For welds, use recognised methods such as structural hot-spot stress extrapolation, not the raw peak.\n\n**Interview tip:** Say that before you trust any stress plot, you check the deformed shape at exaggerated scale. Wrong boundary conditions are usually obvious there.",
+    "tags": [
+      "fea",
+      "boundary-conditions",
+      "singularities"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mcg-10",
+    "kind": "Concept",
+    "question": "How do you verify and validate an FEA model before decisions are based on it?",
+    "shortAnswer": "Verification asks whether I solved the equations right: units, material data, mesh convergence, reaction balance and agreement with hand calculations or benchmarks. Validation asks whether I solved the right problem, by comparing with tests such as strain gauges, measured deflections or modal tests. I document assumptions, sensitivities and remaining uncertainty.",
+    "answerMarkdown": "**Verification: solving the equations correctly**\n1. **Units:** pick a consistent set, such as mm, N, MPa and tonnes, and check density and E. A density in kg/m³ in an mm-tonne model breaks modal and gravity results by orders of magnitude.\n2. **Material data:** the correct E, ν, yield and temperature dependence, and the right material assigned to each body.\n3. **Mesh convergence** at the locations of interest.\n4. **Equilibrium:** total reactions equal total applied loads, and the deformed shape looks physical.\n5. **Hand calculation:** beam theory, thick-cylinder formulas or a stress concentration chart should agree within about 10–20% for the nominal region. A larger gap needs explaining.\n6. **Benchmarks:** the solver and element type should reproduce known solutions, such as NAFEMS benchmark problems.\n\n**Validation: solving the right problem**\n- **Strain gauges** at low-gradient locations, compared with model strain (not stress) at the same point and direction.\n- **Deflection and stiffness** measurements under known loads.\n- **Modal testing:** natural frequencies and mode shapes from an impact hammer test. Correlation measures such as MAC check the shapes.\n- **Failure location:** does the test part crack where the model predicts?\n\nASME V&V 10 gives a framework for verification and validation in computational solid mechanics.\n\n**Common causes of mismatch:** joint stiffness, contact, preload, actual material properties, residual stresses and unmodelled loads such as thermal or dynamic effects.\n\n**Reporting**\n- State the assumptions, simplifications, boundary conditions and load cases.\n- Run sensitivity studies on uncertain inputs (joint stiffness, friction, material scatter).\n- Give results with margins of safety and confidence, not a single coloured plot.\n\n**Interview tip:** Say a model is validated for a purpose and a range. A model correlated for stiffness is not automatically valid for buckling or fatigue.",
+    "tags": [
+      "fea",
+      "validation",
+      "verification"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mcg-11",
+    "kind": "Technical",
+    "question": "A cover plate bolts to a housing with M10 screws into tapped holes, each with a position tolerance of Ø0.2. What clearance-hole size do you need, why does the tapped hole need a projected tolerance zone, and how do you put this into a stack-up?",
+    "shortAnswer": "It is a fixed-fastener case, so the clearance hole absorbs both position errors: H equals F plus T1 plus T2, 10.0 plus 0.2 plus 0.2, so Ø10.4 at MMC. The tapped hole needs a projected zone because a tilted thread throws the screw further off at the top of the cover. In a stack-up, each position tolerance becomes plus or minus half its diameter, radially.",
+    "answerMarkdown": "**Floating versus fixed fasteners**\n- **Floating:** bolt and nut, clearance holes in both parts: T = H − F per part.\n- **Fixed:** the fastener is held by one part (tapped hole, press-fit stud), so the clearance hole must cover both parts' errors: **H = F + T1 + T2**.\n\n**Sizing:** F = 10.0 mm (screw major diameter), T1 = T2 = Ø0.2 at MMC.\n- H = 10.0 + 0.2 + 0.2 = **Ø10.4** minimum (MMC) clearance hole.\n- The ISO 273 fine clearance hole for M10 is Ø10.5, so the cover hole could take Ø0.3 at MMC. Unequal splits are fine.\n\n**Why a projected tolerance zone**\n- Position on a tapped hole normally applies **within the thread depth**. But the screw continues up through the cover.\n- Example: thread depth 15 mm, cover thickness 20 mm. If the axis uses its full Ø0.2 zone as a tilt (+0.1 at one end, −0.1 at the other), the slope is 0.2/15. At the top of the cover the offset is 0.1 + 0.2 × 20/15 ≈ **0.37 mm** radial, equivalent to about Ø0.73, far beyond Ø0.2. The screw would jam even though the tapped hole \"passed\".\n- The fix: the Ⓟ modifier with a projection height of at least the cover thickness (20 mm), checked with a gauge pin screwed into the thread.\n\n**In a stack-up**\n- Position Ø0.2 becomes **±0.1** radial displacement of the axis.\n- For holes at MMC, a common method converts each feature to a mean size and a combined ± tolerance: ±(size tolerance/2) plus ±(position tolerance/2) plus any bonus that applies at that size.\n- Treat datum shift as an additional contributor.\n\n**Interview tip:** Be wary of RSS here: bonus tolerance and datum shift are not normally distributed.",
+    "tags": [
+      "gdt",
+      "fixed-fastener",
+      "projected-tolerance-zone"
+    ],
+    "level": "olympian"
+  },
+  {
+    "id": "mcg-12",
+    "kind": "Concept",
+    "question": "A linear static FEA shows a 450 MPa peak in a steel bracket whose yield strength is 355 MPa. Will it fail? How do you decide?",
+    "shortAnswer": "Not necessarily: linear FEA assumes elastic material, so 450 MPa is an elastic stress index, not a real stress. I first rule out a singularity, then separate membrane and bending stress, which govern collapse, from local peak stress, which drives fatigue. If the peak is real, I estimate local plastic strain with Neuber's rule or a nonlinear run and check fatigue under the real load cycle.",
+    "answerMarkdown": "**1. Is the peak real?** Run a convergence study. A value that keeps growing with refinement is a **singularity** (sharp corner, point load or constraint edge) and has no physical meaning. Model the true fillet or ignore it by Saint-Venant's principle.\n\n**2. What kind of stress is it?** Pressure-vessel practice (ASME BPVC Section VIII Division 2) gives a useful way of thinking. Linearise stress through the wall into:\n- **Primary membrane (Pm)** and **membrane plus bending (Pm + Pb)**: these balance external loads and can cause gross collapse. They must stay below allowable limits.\n- **Secondary (Q)** stresses from compatibility, such as thermal gradients, are self-limiting. A range up to about twice yield can still **shake down** to elastic behaviour after a first cycle.\n- **Peak (F)** stresses from local notches do not cause collapse; they matter for **fatigue**.\n\n**3. Estimate local plasticity: Neuber's rule**\n- σ·ε = σ_e²/E, with σ_e = 450 MPa (elastic peak), E = 200 GPa.\n- σ_e²/E = 450²/200 000 = **1.01 MPa**.\n- With elastic-perfectly plastic material at σ = 355 MPa: ε = 1.01/355 ≈ **0.29%**, against a yield strain of 0.18%.\n- So about **0.11% plastic strain** locally, a small amount for a ductile steel under a static load. The surrounding elastic material constrains it.\n\n**4. Confirm with nonlinear analysis:** a real stress-strain curve, and the load raised to collapse to find the true margin.\n\n**5. Cycles:** local yielding resets the mean stress, so use a strain-life (Coffin-Manson) check at the notch, and check ratcheting.\n\n**Verdict:** under static load, a 450 MPa elastic peak at a real fillet is often acceptable; under cyclic load it can limit life.\n\n**Interview tip:** Classify the stress, quantify it, and check the relevant failure mode.",
+    "tags": [
+      "fea",
+      "plasticity",
+      "neuber"
+    ],
+    "level": "olympian"
+  }
+]

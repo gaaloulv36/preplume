@@ -150,6 +150,29 @@ public class ContentTests
         Assert.That(count, Is.GreaterThanOrEqualTo(10), $"topic '{topicId}' has {count} cards");
     }
 
+    [TestCase("mech-machine-design")]
+    [TestCase("mech-manufacturing-quality")]
+    [TestCase("mech-cad-gdt-fea")]
+    public void MechanicalPart2_HasAtLeast10CardsPerTopic(string topicId)
+    {
+        var count = Catalog.Value.Cards.Count(c => c.TopicId == topicId);
+        Assert.That(count, Is.GreaterThanOrEqualTo(10), $"topic '{topicId}' has {count} cards");
+    }
+
+    [Test]
+    public void Mechanical_IsReady_WithNoFeatures_AndCardsInEverySection()
+    {
+        var catalog = Catalog.Value;
+        var mechanical = catalog.FindTrack("mechanical")!;
+        Assert.That(mechanical.Status, Is.EqualTo(TrackStatus.Ready));
+        Assert.That(mechanical.Features, Is.Empty, "no code judge or IL explorer");
+        foreach (var section in MechanicalSections)
+        {
+            var topics = catalog.TopicsInSection(section).Select(t => t.Id).ToHashSet();
+            Assert.That(catalog.Cards.Count(c => topics.Contains(c.TopicId)), Is.GreaterThanOrEqualTo(10), section);
+        }
+    }
+
     [Test]
     public void TotalCards_AtLeast130()
     {
@@ -438,6 +461,47 @@ public class ContentTests
         Assert.That(match.Strengths.Select(s => s.TopicId), Does.Contain("system-design-fundamentals"));
     }
 
+    private static IReadOnlySet<string> TopicIdsFor(string track)
+    {
+        var sections = Catalog.Value.SectionIdsFor(track);
+        return Catalog.Value.Topics.Where(t => sections.Contains(t.SectionId)).Select(t => t.Id).ToHashSet();
+    }
+
+    [Test]
+    public void JobMatcher_MechanicalAd_ScopedToMechanical_FindsMechanicalTopics()
+    {
+        const string ad = """
+            Mechanical Design Engineer - Industrial Machinery
+            You will design machine assemblies in SolidWorks and release engineering drawings with GD&T to ASME Y14.5,
+            including tolerance stack-ups. You will run FEA in ANSYS to verify brackets and frames, select bearings
+            and size bolted joints, and specify heat treatment. You will work with our CNC machining and welding
+            suppliers on DFM, lead PFMEA reviews and use SPC data to improve Cpk. Experience with hydraulic systems,
+            pump selection and thermodynamics for cooling is a plus. A degree in mechanical engineering is required.
+            """;
+
+        var match = new JobMatcher(Catalog.Value.Topics).Match(ad, TopicIdsFor("mechanical"));
+
+        var mechHits = match.Strengths.Concat(match.Gaps).Select(h => h.TopicId).Where(id => id.StartsWith("mech-")).ToList();
+        Assert.That(mechHits, Has.Count.GreaterThanOrEqualTo(4), string.Join(", ", mechHits));
+        Assert.That(mechHits, Is.SupersetOf(new[] { "mech-cad-gdt-fea", "mech-manufacturing-quality", "mech-machine-design" }));
+        Assert.That(match.Strengths.Concat(match.Gaps).Select(h => h.TopicId), Has.None.Matches<string>(id =>
+            Catalog.Value.FindSection(Catalog.Value.FindTopic(id)!.SectionId)!.Track == "software"), "software topics are out of scope");
+    }
+
+    [Test]
+    public void JobMatcher_SoftwareAdWithLeanAndTimingWords_DoesNotHitManufacturing()
+    {
+        const string ad = """
+            Site Reliability Engineer
+            Keep API responses under 5s at the 99th percentile, run blameless postmortems with 5 whys,
+            and help us grow a kaizen culture with continuous delivery and six sigma thinking.
+            """;
+
+        var match = new JobMatcher(Catalog.Value.Topics).Match(ad);
+
+        Assert.That(match.Strengths.Concat(match.Gaps).Select(h => h.TopicId), Does.Not.Contain("mech-manufacturing-quality"));
+    }
+
     [Test]
     public void JobMatcher_OrdinaryProse_HasNoFalseHits()
     {
@@ -467,7 +531,7 @@ public class ContentTests
         (string Id, string Name, string Icon, string Accent, TrackStatus Status, string[] Features)[] spec =
         [
             ("software", "Software Engineering", "code-2", "violet", TrackStatus.Ready, ["codeJudge", "ilExplorer"]),
-            ("mechanical", "Mechanical Engineering", "cog", "orange", TrackStatus.ComingSoon, []),
+            ("mechanical", "Mechanical Engineering", "cog", "orange", TrackStatus.Ready, []),
             ("electrical", "Electrical & Electronics", "zap", "yellow", TrackStatus.ComingSoon, []),
             ("marketing", "Marketing", "megaphone", "pink", TrackStatus.ComingSoon, []),
         ];
@@ -490,6 +554,7 @@ public class ContentTests
         var ready = Catalog.Value.Tracks.Where(t => t.Status == TrackStatus.Ready).Select(t => t.Id).ToList();
         Assert.That(ready, Is.Not.Empty);
         Assert.That(ready, Does.Contain("software"));
+        Assert.That(ready, Does.Contain("mechanical"));
     }
 
     [Test]

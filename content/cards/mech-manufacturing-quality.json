@@ -1,0 +1,158 @@
+[
+  {
+    "id": "mmq-01",
+    "kind": "Concept",
+    "question": "How do you choose between machining, casting, forming and additive manufacturing for a part?",
+    "shortAnswer": "I weigh volume, geometry, material, tolerances and cost per part including tooling. Machining suits low to medium volumes and tight tolerances, casting suits complex shapes in volume, and forming suits sheet and high-volume parts with constant thickness. Additive manufacturing suits low volumes, complex internal features and prototypes, but usually needs finish machining on critical surfaces.",
+    "answerMarkdown": "The right process is the one that meets the drawing at the lowest **total** cost for the expected volume. Tooling cost, cycle time, material waste and secondary operations all count.\n\n| Process | Best for | Typical tolerance | Tooling cost | Watch out for |\n|---|---|---|---|---|\n| CNC machining | 1 to thousands of parts, precise features | ±0.01–0.05 mm | Low (fixtures) | Material waste, deep pockets, thin walls |\n| Sand casting | Large, complex parts, low to medium volume | ±0.5–2 mm | Low to medium | Porosity, rough surface, machining stock |\n| Die casting (Al, Zn) | Thin-walled parts in high volume | ±0.05–0.2 mm | High | Porosity, draft, limited alloys |\n| Investment casting | Complex precision parts, steels and superalloys | ±0.1–0.3 mm | Medium | Cost per part |\n| Sheet-metal forming | Brackets, enclosures, panels | ±0.1–0.5 mm | Low (press brake) to high (progressive dies) | Springback, bend rules |\n| Forging | High-strength parts with good grain flow | Needs machining | High | Draft, die cost |\n| Additive (LPBF, FDM and others) | Prototypes, low volume, internal channels, lattices | ±0.1–0.3 mm | None | Speed, cost per part, anisotropy |\n\n**A typical decision path**\n1. **Volume:** under about 100 parts, machining or AM; thousands, consider casting or forming; tens of thousands, die casting, stamping or moulding.\n2. **Geometry:** internal passages favour casting or AM; constant thickness favours sheet metal.\n3. **Material and properties:** forgings give the best fatigue properties; castings need higher safety factors.\n4. **Tolerances:** many parts combine processes, for example a near-net-shape casting with machined bores and faces.\n\n**Interview tip:** Talk about break-even volume: an expensive die casting tool can pay back within a few thousand parts.",
+    "tags": [
+      "manufacturing-processes",
+      "process-selection",
+      "machining"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "mmq-02",
+    "kind": "Concept",
+    "question": "What are 5S and the seven wastes of lean manufacturing, and how would you use them on a shop floor?",
+    "shortAnswer": "Lean aims to deliver what the customer values with the least waste, and its seven classic wastes are transport, inventory, motion, waiting, overproduction, overprocessing and defects. 5S is the workplace discipline that supports it: sort, set in order, shine, standardise and sustain. I would start with a gemba walk, map the flow, tackle the biggest waste and make the standard visible so it sticks.",
+    "answerMarkdown": "**Lean** comes from the Toyota Production System. It defines value from the customer's point of view and treats everything else as waste to remove.\n\n**The seven wastes (often remembered as TIMWOOD)**\n- **Transport:** moving parts between distant machines or stores.\n- **Inventory:** work in progress and stock that hide problems and tie up cash.\n- **Motion:** operators reaching, walking or searching for tools.\n- **Waiting:** people or machines idle for material, information or approvals.\n- **Overproduction:** making more or earlier than needed, the worst waste because it causes the others.\n- **Overprocessing:** tighter tolerances, extra finishing or approvals the customer does not need.\n- **Defects:** scrap, rework and inspection.\n\nMany teams add an eighth: unused people skills.\n\n**5S**\n1. **Sort:** remove everything not needed at the workstation.\n2. **Set in order:** a marked place for every tool, close to its point of use (shadow boards, floor markings).\n3. **Shine:** clean and inspect; leaks and loose fasteners show up during cleaning.\n4. **Standardise:** write down and display the standard, with photos.\n5. **Sustain:** regular audits and leader walks so it does not decay.\n\n**Putting it to work**\n- Go to the **gemba** (the place where the work happens) and observe.\n- Draw a **value stream map** to see lead time against value-added time; the ratio is often below 5%.\n- Pick the biggest constraint, run a **kaizen** event, and measure before and after: lead time, WIP, first-pass yield, OEE.\n\n**Interview tip:** Say that 5S is a foundation, not the goal. A clean shop that still overproduces has missed the point of lean.",
+    "tags": [
+      "lean-manufacturing",
+      "5s",
+      "continuous-improvement"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "mmq-03",
+    "kind": "Technical",
+    "question": "You are face milling steel with a 50 mm, 4-insert cutter at 200 m/min cutting speed and 0.1 mm per tooth. What are the spindle speed, feed rate, removal rate and power for 30 mm width and 3 mm depth?",
+    "shortAnswer": "Spindle speed is 1000 times cutting speed over pi D, about 1270 rpm, and the feed rate is 0.1 times 4 times that, about 510 millimetres per minute. The removal rate is feed times width times depth, about 46 cubic centimetres per minute. With a specific cutting force of about 2000 newtons per square millimetre, the cutting power is roughly 1.5 kW, or about 1.9 kW at the motor.",
+    "answerMarkdown": "**Spindle speed**\n- n = 1000·Vc/(π·D) = 1000 × 200/(π × 50) = **1273 rpm**\n\n**Feed rate**\n- vf = fz × z × n = 0.1 × 4 × 1273 = **509 mm/min**\n\n**Material removal rate**\n- Q = ae × ap × vf = 30 × 3 × 509 = 45 800 mm³/min ≈ **46 cm³/min**\n\n**Power**\n- A rough specific cutting force kc for medium-carbon steel is about 2000 N/mm², which is the same as 2 J/mm³.\n- Pc = Q·kc = (45 800/60) mm³/s × 2000 N/mm² ≈ 1.53 × 10⁶ N·mm/s = **1.5 kW**\n- With about 80% spindle efficiency, the motor must supply around **1.9 kW**.\n\nThe tooling maker's kc value depends on chip thickness and material. Thinner chips need a higher kc, so treat 2000 N/mm² as an estimate.\n\n**Tool life: Taylor's equation**\n- V·Tⁿ = C, with n ≈ 0.25 for carbide.\n- A 20% increase in cutting speed shortens tool life by about 1.2⁴ ≈ **2 times**.\n- So the cheapest speed balances machine-hour cost against insert cost and tool-change time. It is usually below the maximum the insert allows.\n\n**Practical points**\n- Position the cutter off-centre so the insert enters with a thin chip, which reduces shock.\n- Check spindle torque at low speed as well as power: T = P/ω ≈ 1530/133 ≈ 11.5 N·m here.\n- Watch for chatter: a stable depth from a stability lobe diagram, or shorter tool overhang.\n\n**Interview tip:** Quote speeds in m/min and feeds per tooth. Those values transfer between cutter sizes, while rpm does not.",
+    "tags": [
+      "machining",
+      "cnc",
+      "cutting-parameters"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mmq-04",
+    "kind": "Technical",
+    "question": "A shaft diameter is specified as 10.00 ± 0.05 mm. The process mean is 10.02 mm and the standard deviation is 0.01 mm. What are Cp and Cpk, and what do they tell you?",
+    "shortAnswer": "Cp is the tolerance width over six sigma, 0.10 over 0.06, so 1.67, which says the spread would fit comfortably. Cpk uses the distance from the mean to the nearer limit over three sigma, 0.03 over 0.03, so only 1.0. The process is capable but off-centre, putting about 0.13% above the upper limit, so re-centring is the fix.",
+    "answerMarkdown": "**Definitions**\n- **Cp** = (USL − LSL)/(6σ): potential capability, ignoring where the process sits.\n- **Cpk** = min(USL − μ, μ − LSL)/(3σ): actual capability, including centring.\n\n**Worked example:** USL = 10.05, LSL = 9.95, μ = 10.02, σ = 0.01 mm.\n- Cp = 0.10/0.06 = **1.67**\n- Distance to the upper limit = 0.03 mm = 3σ; to the lower = 0.07 mm = 7σ\n- Cpk = 0.03/0.03 = **1.00**\n\n**Interpretation**\n- The spread is good (Cp 1.67), but the process is shifted towards the upper limit.\n- At 3σ from a limit, a normal distribution puts about **0.135%** beyond it, roughly **1350 ppm** oversize, while the lower tail is negligible.\n- Moving the mean back to 10.00 gives Cpk = Cp = 1.67, well under 1 ppm. That is a tool-offset change, not a new machine.\n\n**Typical targets:** Cpk ≥ 1.33 for ongoing production. Automotive customers often require ≥ 1.67 for new processes or special characteristics, as in the AIAG PPAP manual.\n\n**Prerequisites people forget**\n1. The process must be **stable** (in statistical control) first, or the index predicts nothing.\n2. σ for Cp and Cpk is the short-term, within-subgroup estimate (R̄/d2). **Pp and Ppk** use the overall standard deviation, including drift between subgroups.\n3. The measurement system must be capable. A gauge R&R that eats a large share of the tolerance inflates σ.\n4. The data should be roughly normal, or you use a suitable distribution.\n\n**Interview tip:** Always ask whether the problem is spread or centring. Cp versus Cpk answers that immediately.",
+    "tags": [
+      "spc",
+      "cpk",
+      "process-capability"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mmq-05",
+    "kind": "Concept",
+    "question": "How do X-bar and R control charts work? With subgroups of 5, a grand mean of 25.00 mm and an average range of 0.04 mm, where are the control limits?",
+    "shortAnswer": "Small rational subgroups are sampled; each subgroup mean goes on the X-bar chart and its range on the R chart, judged against limits from the process itself, not the drawing. With n of 5, A2 is 0.577, so the mean limits are 25.00 plus or minus 0.023 mm, and the range limit is 2.114 times 0.04, about 0.085 mm. Points outside or non-random patterns signal a special cause.",
+    "answerMarkdown": "**Purpose.** Statistical process control separates **common-cause** variation (the process's natural noise) from **special causes** (a worn tool, a new material batch, a changed setting), so you act only on real signals.\n\n**Setting up**\n1. Choose a critical characteristic and take **rational subgroups**: typically 4–5 consecutive parts, so variation within a subgroup is only short-term noise.\n2. Collect about 20–25 subgroups while the process runs normally.\n3. Calculate the grand mean X̿ and the average range R̄.\n\n**Limits for n = 5** (A2 = 0.577, D3 = 0, D4 = 2.114, d2 = 2.326)\n- X-bar chart: X̿ ± A2·R̄ = 25.00 ± 0.577 × 0.04 = 25.00 ± 0.023, so **24.977 to 25.023 mm**\n- R chart: upper limit = D4·R̄ = 2.114 × 0.04 = **0.085 mm**; lower limit = 0\n- Estimated process σ = R̄/d2 = 0.04/2.326 = **0.017 mm**\n\n**Reading the charts** (Western Electric or Nelson rules)\n- One point outside the 3σ limits.\n- Seven or more points in a row on one side of the centre line, which suggests a shift.\n- Six points steadily rising or falling, which suggests a trend such as tool wear.\n- Two of three points beyond 2σ on the same side.\n- Always read the **R chart first**: if the spread is unstable, the X-bar limits mean little.\n\n**Key distinction:** control limits come from the process; **specification limits come from the drawing**. A process can be in control and still produce scrap if it is not capable, and it can be out of control yet still inside spec.\n\n**Interview tip:** Mention ISO 7870-2 for Shewhart charts, and that for slow, small drifts an EWMA or CUSUM chart reacts sooner.",
+    "tags": [
+      "spc",
+      "control-charts",
+      "quality"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mmq-06",
+    "kind": "Concept",
+    "question": "Compare the main arc welding processes. How do you decide whether a steel needs preheat?",
+    "shortAnswer": "MIG/MAG is fast and easy to automate, TIG gives the most controlled welds on thin sheet and stainless, stick is portable and wind-tolerant, and submerged arc suits long, thick seams. Preheat slows cooling so hydrogen escapes and the heat-affected zone avoids brittle martensite. I decide it from carbon equivalent, thickness, consumable hydrogen and restraint.",
+    "answerMarkdown": "**Common arc processes**\n| Process | Strengths | Limits |\n|---|---|---|\n| MIG/MAG (GMAW) | High deposition, easy to automate and robotise | Shielding gas blown away outdoors, lack-of-fusion risk in short-arc mode |\n| Flux-cored (FCAW) | High deposition, good outdoors with self-shielded wire | Slag, fumes |\n| TIG (GTAW) | Precise, clean, thin sheet, stainless and aluminium, root passes | Slow, needs skill |\n| Stick (SMAW) | Portable, works on site and in wind | Slow, slag, electrodes must be kept dry |\n| Submerged arc (SAW) | Very high deposition, thick plate, long seams | Flat or horizontal positions only |\n\n**Why preheat?** The **heat-affected zone (HAZ)** next to the weld cools quickly. In hardenable steels it can form martensite, and diffusible hydrogen from moisture or the consumable can then cause **hydrogen-induced (cold) cracking** hours after welding. Preheat slows cooling and lets hydrogen diffuse out.\n\n**Carbon equivalent (IIW formula)**\n- CE = C + Mn/6 + (Cr + Mo + V)/5 + (Ni + Cu)/15\n- Example: C 0.20%, Mn 1.40%, others small: CE ≈ 0.20 + 0.233 ≈ **0.43**\n\nAs a rough guide, steels with CE below about 0.40 weld easily, while above roughly 0.45 preheat becomes likely. The real answer depends on combined thickness, heat input, consumable hydrogen class and restraint. EN 1011-2 and AWS D1.1 give methods for calculating the minimum preheat.\n\n**Other quality points**\n- Common defects: porosity, lack of fusion, undercut, slag inclusions and cracks.\n- Distortion control: balanced weld sequence, presetting and minimum weld size.\n- Procedures are qualified to ISO 15614 or ASME IX; quality systems follow ISO 3834.\n\n**Interview tip:** Never oversize fillet welds \"to be safe\": weld volume, distortion and cost grow with the square of leg length.",
+    "tags": [
+      "welding",
+      "preheat",
+      "carbon-equivalent"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mmq-07",
+    "kind": "Concept",
+    "question": "What do DFM and DFA mean in practice? Give rules you would apply to a machined part, a sheet-metal part and an assembly.",
+    "shortAnswer": "DFM shapes each part to be cheap and reliable to make with its process, and DFA cuts part count and makes parts easy to orient and insert. For machining I avoid deep narrow pockets and sharp internal corners; for sheet metal I respect bend radii and keep holes away from bends. For assembly I question each part's need to exist and design for top-down, self-locating insertion.",
+    "answerMarkdown": "**DFM** aims at low cost and high yield in each process; **DFA** aims at fewer parts and faster, error-proof assembly. Together they are often called **DFMA**, after the Boothroyd–Dewhurst method.\n\n**Machined parts**\n- Internal corners need a radius at least the cutter radius; specify slightly larger than the tool so it does not dwell.\n- Keep pocket depth below about 4 times the cutter diameter.\n- Use standard drill and thread sizes; thread depth beyond about 1.5d adds no strength.\n- Minimise setups: put features on as few faces as possible.\n- Tolerance only what matters; general tolerances (ISO 2768) cover the rest.\n\n**Sheet-metal parts**\n- Inside bend radius at least about the material thickness t for mild steel; more for aluminium and high-strength steel.\n- Keep holes at least about 2–3t plus the bend radius away from a bend, or they distort.\n- Add bend reliefs where a bend meets an edge.\n- Use the K-factor for flat patterns: bend allowance BA = θ(R + K·t), θ in radians. For 90°, R = 2 mm, t = 2 mm, K = 0.33: BA = 1.571 × 2.66 ≈ **4.2 mm**.\n\n**Assembly (DFA)**\n- For every part, ask: does it move relative to others, must it be a different material, must it be separate for access or service? If not, merge it.\n- Design for **top-down** insertion, self-locating features, and symmetry, or obvious asymmetry so parts cannot go in wrong (**poka-yoke**).\n- Prefer snap fits and fewer fastener types.\n- Boothroyd's DFA index is E = 3 s × N_min / total assembly time. For 4 theoretical parts taking 90 s in total, E = 12/90 ≈ 13%, which flags a redesign opportunity.\n\n**Interview tip:** Involve the supplier early, while changes cost only CAD time.",
+    "tags": [
+      "dfm",
+      "dfa",
+      "design-for-manufacturing"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mmq-08",
+    "kind": "Technical",
+    "question": "How do you design a casting to avoid shrinkage defects? Use Chvorinov's rule to size a riser for a 100 mm steel cube.",
+    "shortAnswer": "Shrinkage defects form where metal freezes last without liquid feed, so I aim for directional solidification towards a riser. Chvorinov's rule says freezing time scales with the square of volume over area, and the cube's modulus is 100 over 6, about 16.7 mm. A cylindrical riser with height equal to diameter has modulus D over 6, so 1.2 times the cube's modulus needs D of about 120 mm.",
+    "answerMarkdown": "**Why shrinkage defects form.** Most alloys shrink as they solidify: around 3–7% for steels and aluminium alloys. Regions that freeze last, cut off from liquid metal, form **shrinkage porosity** or cavities. Thick sections, junctions and hot spots are the risk areas.\n\n**Chvorinov's rule**\n- t = B·(V/A)ⁿ, with n ≈ 2. The modulus M = V/A sets the solidification time.\n- B depends on the metal, mould material and pouring temperature.\n\n**Riser sizing for a 100 mm cube**\n- Casting modulus: M_c = a³/(6a²) = a/6 = **16.7 mm**\n- The riser must freeze later, so take M_r ≥ 1.2·M_c = **20 mm**. Its solidification time is then about 1.2² = 1.44 times the casting's.\n- For a cylinder with H = D (all surfaces cooling): V = πD³/4, A = 1.5πD², so M_r = D/6.\n- D = 6 × 20 = **120 mm**, H = 120 mm.\n\nThen check that the riser holds enough feed metal and that feeding distances are within the alloy's limits. Insulating sleeves shrink risers, and solidification simulation confirms the design.\n\n**Design rules for castings**\n- Keep wall thickness as uniform as possible, with gradual transitions.\n- Avoid isolated heavy sections; core them out or add chills.\n- Use generous fillets and avoid X-junctions, which create hot spots; stagger ribs as T-junctions.\n- Add draft (typically 1–3° for sand) and machining allowance on functional faces.\n\n**Other defects to recognise:** gas porosity (round, smooth voids), cold shuts and misruns (low fluidity or temperature), hot tears (restrained contraction) and inclusions.\n\n**Interview tip:** Ask the foundry for its simulation and X-ray results early. A small wall change in CAD is far cheaper than a scrapped pattern.",
+    "tags": [
+      "casting",
+      "chvorinov",
+      "riser-design"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mmq-09",
+    "kind": "Technical",
+    "question": "How do you run a useful FMEA? Why is a ranking by RPN alone misleading, and what replaces it?",
+    "shortAnswer": "I run it with a cross-functional team, starting from functions and requirements, then failure modes, their effects and causes, and the current prevention and detection controls. RPN multiplies severity, occurrence and detection, so a safety-critical mode with low occurrence can rank below a nuisance one. The AIAG-VDA handbook replaces RPN thresholds with Action Priority, which puts severity first.",
+    "answerMarkdown": "**Types**\n- **DFMEA:** design risks; failure causes are design decisions such as material, tolerances and stiffness.\n- **PFMEA:** process risks; causes are process steps such as a wrong torque or a missing part.\n\n**A good process** (the seven steps of the AIAG-VDA FMEA Handbook, 2019)\n1. Plan the scope and team: design, manufacturing, quality and service.\n2. Structure analysis: system, subsystem, component or process steps.\n3. Function analysis: what each element must do, with requirements.\n4. Failure analysis: failure mode, effect at each level, and cause.\n5. Risk analysis: rate **severity (S)**, **occurrence (O)** and **detection (D)**, each 1–10, against current controls.\n6. Optimisation: actions with owners and dates, then re-rate.\n7. Document the results and feed them into control plans and lessons learned.\n\n**Why RPN misleads**\n- RPN = S × O × D, ranging from 1 to 1000.\n- Example A: brake bolt fracture, S = 10, O = 2, D = 2 → RPN **40**.\n- Example B: cosmetic scratch, S = 3, O = 7, D = 6 → RPN **126**.\n- Ranking by RPN puts the scratch first, which is wrong. Identical RPNs can also hide very different risks, and the multiplication treats scales as if they were linear when they are ordinal.\n\n**Action Priority (AP)** uses a lookup table of S, O and D combinations, rated **High, Medium or Low**. Severity dominates: a high-severity mode stays high priority unless occurrence and detection are both very good.\n\n**Making it useful**\n- Prefer **prevention** actions (design changes, poka-yoke) over extra inspection.\n- Link it to the DVP&R, control plan and special characteristics on the drawing.\n- Treat it as a living document, updated after field failures and design changes.\n\n**Interview tip:** Mention that severity can only be reduced by a design change, never by better detection.",
+    "tags": [
+      "fmea",
+      "risk-analysis",
+      "quality"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mmq-10",
+    "kind": "Concept",
+    "question": "A customer reports cracked brackets from your plant. Walk me through an 8D and show where the 5 Whys fits.",
+    "shortAnswer": "I form a team, describe the problem precisely and contain it at once by quarantining stock and screening shipments. Then I find root causes for both occurrence and escape, using is and is-not analysis, a fishbone and 5 Whys, and verify by turning the defect on and off. Verified permanent fixes follow, and I update the FMEA, control plan and standards.",
+    "answerMarkdown": "**The 8 disciplines**\n- **D0 Prepare:** emergency response if safety is involved.\n- **D1 Team:** cross-functional, with a champion.\n- **D2 Describe the problem:** what, where, when and how many, with an **is / is not** analysis. Example: cracks at the bend radius, only on parts from press 3, only on coil lot B, not on press 2.\n- **D3 Containment:** quarantine stock at the plant, in transit and at the customer; 100% screen; protect the customer within 24 hours.\n- **D4 Root cause:** for **occurrence** (why it was made) and **escape** (why it was not detected). Use a fishbone (Ishikawa) diagram to list candidates, then test them.\n- **D5 Choose and verify permanent actions:** prove they work, ideally by turning the defect on and off.\n- **D6 Implement and validate:** with data, such as capability studies and zero defects over a defined run, then remove containment.\n- **D7 Prevent recurrence:** update the PFMEA, control plan, work instructions and lessons-learned for similar parts.\n- **D8 Recognise the team** and close.\n\n**5 Whys in D4 (occurrence)**\n1. Why did it crack? The bend radius was smaller than specified.\n2. Why? The press 3 tool had a worn, sharpened punch nose.\n3. Why worn? It exceeded its regrind interval.\n4. Why exceeded? Hit counts were tracked on paper and the sheet was lost.\n5. Why on paper? Press 3 was never added to the tool-life monitoring system.\n\nRoot cause: a **system** gap, not \"operator error\". Fix: add press 3 to tool monitoring with an automatic stop, plus a gauge for the bend radius.\n\n**Escape chain:** the visual check had no gauge or boundary samples, so the defect passed.\n\n**Interview tip:** Check each \"why\" with evidence; a chain of guesses is not a root cause.",
+    "tags": [
+      "8d",
+      "5-whys",
+      "root-cause-analysis"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mmq-11",
+    "kind": "Concept",
+    "question": "Your team wants to move a machined titanium bracket to laser powder-bed fusion for production. What would you need to address before you approve it?",
+    "shortAnswer": "First the business case: powder-bed fusion pays for low volumes, part consolidation or topology-optimised weight savings, not simple prismatic parts. Then the metallurgy: porosity, residual stress, anisotropy and rough surfaces hurt fatigue, so plan HIP, stress relief and machined critical surfaces. Finally qualification: a frozen process, witness coupons, NDT and allowables from build data.",
+    "answerMarkdown": "**1. Is it the right part?** Laser powder-bed fusion (LPBF) is slow and expensive per kilogram. It pays when it brings part consolidation, topology-optimised mass savings (valuable in aerospace), internal channels, or avoids long lead-time tooling. A simple bracket that is mostly machined away from a plate may not qualify, unless the redesign cuts mass significantly.\n\n**2. Design for AM** (ISO/ASTM 52910 gives guidance)\n- Orientation drives support needs, surface quality, residual stress and anisotropy.\n- Overhangs below about 45° to the build plate usually need supports, which must be removable.\n- Allow machining stock on interfaces and datum features; as-built tolerances are about ±0.1–0.2 mm.\n- Plan powder removal from internal cavities.\n\n**3. Material and fatigue**\n- **Porosity** (lack-of-fusion and gas pores) and **rough as-built surfaces** (Ra roughly 5–15 µm) dominate fatigue. As-built Ti-6Al-4V fatigue strength can be well under half that of machined wrought material.\n- **Hot isostatic pressing** (for Ti-6Al-4V, typically about 900–930 °C at around 100 MPa) closes internal pores. It cannot close pores connected to the surface.\n- Stress relieve before removing parts from the plate, or they distort.\n- Machine or polish fatigue-critical surfaces.\n\n**4. Qualification and control**\n- Freeze the process: machine, parameter set, powder specification and reuse rules, gas, build layout.\n- Run witness coupons in every build for tensile tests and chemistry; use CT scanning to find defects in the first articles.\n- Derive **design allowables** from statistically meaningful test data, including orientation effects.\n- Define NDT acceptance criteria, and a first-article inspection plan.\n\n**5. Supply chain:** dual-source risk, machine-to-machine variation, and cost per part at the real volume including post-processing, which is often half the total cost.\n\n**Interview tip:** Say you would run a pilot with a fatigue test of the actual part geometry, not just coupons.",
+    "tags": [
+      "additive-manufacturing",
+      "lpbf",
+      "qualification"
+    ],
+    "level": "olympian"
+  },
+  {
+    "id": "mmq-12",
+    "kind": "Technical",
+    "question": "The capability study for a bore showed Cpk 1.5, but the customer is finding about 2000 ppm out of tolerance. How do you explain and resolve the gap?",
+    "shortAnswer": "A true Cpk of 1.5 means a few parts per million, so either the study did not represent production or the customer measures differently. I would run gauge R&R and a correlation study, compare short- and long-term variation, and look for instability, mixed streams such as fixtures or spindles, and non-normal data. Then I recompute Ppk on production data and fix the real source.",
+    "answerMarkdown": "**What the numbers imply.** Cpk 1.5 puts the nearer limit 4.5σ from the mean: about **3.4 ppm** if the distribution is normal and the process stable. 2000 ppm corresponds to a limit only about 2.9σ away, so the true long-term Ppk is nearer **0.96**. Something in the study does not represent reality.\n\n**Likely explanations**\n1. **Measurement disagreement.** The customer may use a CMM, an air gauge or a different datum setup. Run a correlation study on the same serialised parts, and a **gauge R&R** per the AIAG MSA manual: a %GRR over 30% of tolerance means the gauge cannot judge the part. Temperature matters too: a 50 mm steel bore grows about 0.6 µm per °C.\n2. **Short-term versus long-term variation.** The study used 30–50 consecutive parts from one tool, one shift and one material lot. Production adds tool wear, thermal drift, setups and lot changes. Compare Cpk (within-subgroup σ) with **Ppk** (overall σ) on real production data.\n3. **Mixed streams.** Multiple fixtures, pallets, spindles or mould cavities each with their own mean. The pooled data look wide or bimodal; stratify by stream.\n4. **Non-normal data.** Bore sizes are often skewed by tool wear or bounded by a physical limit. A normal-based Cpk misjudges the tails; fit a suitable distribution or use the percentile method in ISO 22514-2.\n5. **Instability.** Special causes such as a coolant concentration drift or an occasional chip on the locator. A control chart on production data shows them.\n\n**Resolution path**\n- Contain first: 100% check with a capable gauge.\n- Align measurement methods and datums with the customer.\n- Recalculate capability on stratified, long-term data, fix the dominant source, and add SPC with a reaction plan.\n\n**Interview tip:** A capability index is only as good as the stability, measurement and sampling behind it.",
+    "tags": [
+      "cpk",
+      "msa",
+      "process-capability"
+    ],
+    "level": "olympian"
+  }
+]

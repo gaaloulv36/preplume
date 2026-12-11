@@ -1,0 +1,158 @@
+[
+  {
+    "id": "mmd-01",
+    "kind": "Concept",
+    "question": "How do you select a material for a machine part, and what separates the main families of steel?",
+    "shortAnswer": "I start from what the part must do: loads, stiffness, temperature, environment, weight, cost and how it will be made. Plain carbon steels are cheap and weldable, alloy steels add hardenability and toughness for heat-treated parts, stainless resists corrosion, and tool steels give hardness and wear resistance. Aluminium wins when weight matters and stiffness per kilogram is enough.",
+    "answerMarkdown": "Material selection starts from **function**, not from a favourite grade. I list the requirements, then screen candidates and rank the survivors.\n\n**Requirements to write down**\n- Strength (yield, fatigue) and stiffness (E), since stiffness often governs, and E barely changes between steel grades.\n- Service temperature, corrosion environment, wear.\n- Mass and cost targets, volume, and the manufacturing route (machined, welded, cast, formed).\n\n**Steel families**\n| Family | Example grades | Typical use |\n|---|---|---|\n| Low-carbon (mild) | S235, S355, 1018 | Weldable frames, brackets, sheet |\n| Medium-carbon | C45, 1045 | Shafts, pins, induction-hardened parts |\n| Low-alloy (Cr, Mo, Ni) | 42CrMo4 / 4140, 34CrNiMo6 / 4340 | Highly stressed quenched-and-tempered parts |\n| Stainless | 304, 316 (austenitic), 420, 17-4PH | Corrosion, food, marine, medical |\n| Tool steels | D2, H13, O1 | Dies, punches, cutting edges |\n\nMore carbon raises the hardness you can reach but hurts weldability and toughness. Alloying elements mainly add **hardenability**, so thicker sections harden through.\n\n**Other common choices:** aluminium 6061-T6 or 6082-T6 (about one third the density and one third the stiffness of steel, easy to machine), cast iron (damping and compressive strength for machine bases), and engineering plastics such as POM or PA for low-load, low-friction parts.\n\n**Ranking:** for a light, stiff beam, the merit index is E^(1/2)/ρ, and Ashby charts let you compare whole classes of materials quickly. Then check availability, cost per part and supply-chain risk.\n\n**Interview tip:** Say that you would not pick a stronger steel to fix a deflection problem: all steels have E of about 200–210 GPa, so you change the geometry instead.",
+    "tags": [
+      "material-selection",
+      "steels",
+      "alloys"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "mmd-02",
+    "kind": "Technical",
+    "question": "Two spur gears have a module of 3 mm with 20 and 60 teeth. What are the pitch diameters, centre distance and ratio, and what forces act on the pinion at 10 kW and 1500 rpm?",
+    "shortAnswer": "Pitch diameter is module times teeth, so 60 mm and 180 mm, giving a 120 mm centre distance and a 3 to 1 ratio. The pinion torque is about 63.7 newton metres, so the tangential force at the 30 mm pitch radius is about 2.1 kN. With a 20 degree pressure angle the radial separating force is about 0.77 kN.",
+    "answerMarkdown": "**Geometry (metric, ISO 54 module series)**\n- Pitch diameter d = m·z: pinion 3 × 20 = **60 mm**, gear 3 × 60 = **180 mm**.\n- Centre distance a = (d1 + d2)/2 = **120 mm** (for standard, unshifted gears).\n- Ratio i = z2/z1 = **3**, so the gear turns at 500 rpm.\n- Addendum = m = 3 mm, dedendum ≈ 1.25m = 3.75 mm, so the pinion tip diameter is 66 mm.\n\n**Forces at 10 kW, 1500 rpm**\n- ω = 2π × 1500/60 = 157.1 rad/s\n- T1 = P/ω = 10 000/157.1 = **63.7 N·m**\n- Tangential force Ft = T1/(d1/2) = 63.7/0.030 = **2120 N**\n- Radial force Fr = Ft·tan 20° = 2120 × 0.364 = **773 N**\n- Output torque ≈ 63.7 × 3 × 0.98 ≈ 187 N·m, allowing about 2% mesh loss.\n\nFt and Fr are what you feed into the shaft and bearing calculations. Helical gears add an axial force, Fa = Ft·tan β, which the bearings must take.\n\n**Points interviewers look for**\n- With a 20° pressure angle, a standard pinion under about **17 teeth** undercuts; use a profile shift or more teeth.\n- Choose tooth counts without a common factor (a \"hunting\" ratio, such as 21:61) so wear spreads evenly.\n- Gear strength is checked for **tooth-root bending** and **surface pitting** using ISO 6336 or AGMA 2101, with application, dynamic and load-distribution factors.\n\n**Interview tip:** Mention that ratio is also ω1/ω2 and d2/d1. Keeping those identities consistent is a quick self-check.",
+    "tags": [
+      "gears",
+      "spur-gears",
+      "power-transmission"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "mmd-03",
+    "kind": "Technical",
+    "question": "Explain ISO 286 fits. What clearance or interference does a 25 mm H7/g6 fit give, and when would you use H7/k6 or H7/p6?",
+    "shortAnswer": "ISO 286 combines a letter for the position of the tolerance zone and a number for its width, the IT grade. For 25 mm, H7 is 0 to plus 21 microns and g6 is minus 7 to minus 20, so the clearance runs from 7 to 41 microns, a sliding or locating fit. H7/k6 is a transition fit for hubs and bearing seats, and H7/p6 is a light press fit.",
+    "answerMarkdown": "**How ISO 286 works**\n- The **letter** sets the fundamental deviation, meaning where the zone sits relative to nominal. Capitals are holes, lower case are shafts. **H** holes start at zero; **h** shafts end at zero.\n- The **number** is the IT grade, which sets the zone width for the size range. For 18–30 mm, IT6 = 13 µm and IT7 = 21 µm.\n- Most designs use the **hole-basis** system (H holes), because reamers and plug gauges come in fixed sizes and shafts are easier to grind to any size.\n\n**25 mm examples (hole-basis)**\n| Fit | Hole | Shaft | Result |\n|---|---|---|---|\n| H7/g6 | +0 / +21 µm | −7 / −20 µm | Clearance **7 to 41 µm** |\n| H7/k6 | +0 / +21 µm | +2 / +15 µm | Transition: 19 µm clearance to 15 µm interference |\n| H7/p6 | +0 / +21 µm | +22 / +35 µm | Interference **1 to 35 µm** |\n\nMax clearance = largest hole minus smallest shaft; max interference = largest shaft minus smallest hole.\n\n**Typical uses**\n- **H7/g6:** precise locating pins and sliding parts that must move freely without play.\n- **H7/h6:** location with a small clearance, assembled by hand.\n- **H7/k6:** gear hubs and bearing inner rings under moderate rotating load, assembled with a mallet or light press.\n- **H7/p6** and tighter (s6, u6): press or shrink fits that transmit torque by friction alone.\n\n**Interview tip:** Bearing seats follow the bearing maker's tables, not just a generic fit: a rotating load on a ring needs an interference fit on that ring, or it will creep and fret.",
+    "tags": [
+      "fits",
+      "iso-286",
+      "tolerances"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "mmd-04",
+    "kind": "Technical",
+    "question": "What is the L10 life of a rolling bearing? Estimate it for a ball bearing with C = 30 kN under 3 kN at 1500 rpm.",
+    "shortAnswer": "L10 is the life that 90% of a large group of identical bearings reaches before the first sign of rolling-contact fatigue. For ball bearings, life in millions of revolutions is C over P cubed, so ten cubed gives 1000 million revolutions. At 1500 rpm that is about 11,000 hours, and doubling the load would cut it by a factor of eight.",
+    "answerMarkdown": "**Definition.** The basic rating life **L10** is the number of revolutions (or hours) that 90% of a large population of identical bearings will complete before rolling-contact fatigue (spalling) begins. It is defined in **ISO 281**. The dynamic load rating **C** is the load giving an L10 of one million revolutions.\n\n**Basic equation**\n- L10 = (C/P)^p million revolutions\n- p = 3 for ball bearings, p = 10/3 for roller bearings\n- P is the **equivalent dynamic load**, P = X·Fr + Y·Fa, combining radial and axial loads with the catalogue X and Y factors.\n\n**Worked example:** ball bearing, C = 30 kN, P = 3 kN, n = 1500 rpm.\n- C/P = 10, so L10 = 10³ = **1000 × 10⁶ revolutions**\n- L10h = 10⁹/(1500 × 60) = **11 100 hours**\n\nThat is about 2.5 years of two-shift running, which is reasonable for general machinery. Typical targets are 20 000–50 000 h for continuous industrial plant.\n\n**Sensitivity:** life varies with the cube of load, so a 26% load increase halves life, and doubling the load cuts it eightfold. That is why getting P right (shock factors, gear and belt forces, misalignment) matters more than catalogue precision.\n\n**Modified life:** ISO 281 adds Lnm = a1·a_ISO·L10. The factor a1 adjusts reliability (0.25 for 99%), and a_ISO accounts for lubrication (viscosity ratio κ), contamination and the fatigue load limit. In clean, well-lubricated conditions a_ISO can exceed 1; with dirty oil it can drop below 0.1.\n\n**Interview tip:** Also check static capacity (C0 against peak or shock loads), speed limits and fits. Many bearings fail from lubrication or contamination long before fatigue life.",
+    "tags": [
+      "bearings",
+      "l10-life",
+      "iso-281"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mmd-05",
+    "kind": "Technical",
+    "question": "Size a solid steel shaft to transmit 15 kW at 1450 rpm, using an allowable shear stress of 40 MPa. What else would you check?",
+    "shortAnswer": "The torque is power over angular speed, about 99 newton metres. Solid-shaft torsion gives d cubed equals 16T over pi times the allowable shear, which comes to about 23.3 mm, so I would pick 25 mm. Then I would check combined bending and torsion, fatigue at keyways and shoulders, deflection at the gears and bearings, and critical speed.",
+    "answerMarkdown": "**Torque**\n- ω = 2π × 1450/60 = 151.8 rad/s\n- T = P/ω = 15 000/151.8 = **98.8 N·m** = 98 800 N·mm\n\n**Diameter from torsion**\n- τ = 16T/(πd³), so d = (16T/(π·τ_allow))^(1/3)\n- d = (16 × 98 800/(π × 40))^(1/3) = (12 580)^(1/3) = **23.3 mm**\n- Choose the next standard size, **25 mm**, leaving some margin for a keyway.\n\nThe low allowable stress (40 MPa for a steel with about 350 MPa yield) is a traditional way to cover fatigue, keyways and shock without a detailed analysis. It is a first estimate, not a final check.\n\n**What I would check next**\n1. **Combined loading:** gears, pulleys and sprockets add bending. Use the equivalent stress √(σ² + 3τ²) for yield, with bending usually reversing every revolution.\n2. **Fatigue:** apply a Goodman or similar check at every stress raiser: keyway end (Kt about 2–3), shoulder fillets and retaining-ring grooves. Size the fillet radius generously.\n3. **Deflection:** gear meshes typically tolerate only about 0.1 mm of shaft deflection and around 0.03° of slope. Rolling bearings have slope limits too.\n4. **Torsional stiffness:** twist angle θ = TL/(GJ) matters for indexing and servo drives.\n5. **Critical speed:** keep running speed well below the first bending natural frequency (a common rule is below about 70% of it).\n6. **Standard features:** bearing seat diameters, ISO 286 fits and keyway sizes per DIN 6885 or ISO 773.\n\n**Interview tip:** Say that deflection or a stress raiser, not the plain-torsion size, usually decides the final diameter.",
+    "tags": [
+      "shafts",
+      "torsion",
+      "machine-design"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mmd-06",
+    "kind": "Technical",
+    "question": "Why do bolted joints need preload? Estimate the preload and tightening torque for an M10 class 8.8 bolt.",
+    "shortAnswer": "Preload clamps the joint so external loads mostly reduce the clamp force instead of adding to bolt stress, which protects against fatigue, slip and loosening. A common target is about 75% of proof load: 0.75 times 580 MPa times 58 square millimetres is about 25 kN. With a nut factor of 0.2, the torque is 0.2 times 25 kN times 10 mm, roughly 50 newton metres.",
+    "answerMarkdown": "**Why preload matters**\n- A preloaded bolt and the clamped parts act as springs in parallel. The parts are usually several times stiffer than the bolt, so an external tensile load mostly **unloads the joint** and only a fraction reaches the bolt.\n- That small share keeps bolt **fatigue** stress low, prevents **separation** and leaks, and stops transverse **slip**, the main cause of self-loosening.\n\n**Estimate for M10 class 8.8 (ISO 898-1)**\n- Tensile stress area As = **58.0 mm²**\n- Proof stress Sp = **580 MPa** (for sizes up to M16), yield about 640 MPa\n- Proof load = 580 × 58 = 33.6 kN\n- Target preload Fi ≈ 0.75 × proof load = **25.2 kN**\n\n**Tightening torque:** T ≈ K·Fi·d, where the nut factor K ≈ 0.2 for lightly oiled steel.\n- T ≈ 0.2 × 25 200 N × 0.010 m = **50 N·m**\n\nThat agrees with typical published tables for M10 8.8 at a friction coefficient of about 0.14.\n\n**Caveats**\n- Most torque goes into friction: roughly 50% under the nut and 40% in the threads, leaving about 10% to stretch the bolt. So ±20–30% preload scatter from torque control is normal.\n- Tighter control comes from torque-angle tightening, yield-controlled tightening, ultrasonic bolt-length measurement or direct tension indicators.\n- Embedding, gasket creep and thermal effects lose preload over time.\n\n**Design method:** VDI 2230 gives a full procedure that covers stiffness, load introduction, embedding and fatigue.\n\n**Interview tip:** Say a loose bolt in a cyclic joint sees the full external load as alternating stress, so it fails quickly. Preload is the joint's main fatigue protection.",
+    "tags": [
+      "fasteners",
+      "bolt-preload",
+      "bolted-joints"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mmd-07",
+    "kind": "Technical",
+    "question": "Design check a helical compression spring: 4 mm music wire, 32 mm mean diameter, 8 active coils, 300 N load. What are its rate, deflection and stress?",
+    "shortAnswer": "Spring rate is G d to the fourth over 8 D cubed n, which gives about 9.7 newtons per millimetre with G of 79 GPa, so 300 N compresses it about 31 mm. The nominal shear stress 8FD over pi d cubed is 382 MPa, and with the Wahl factor for index 8 it rises to about 450 MPa. That is acceptable for music wire statically, but I would check fatigue, solid height and buckling.",
+    "answerMarkdown": "**Data:** d = 4 mm, D = 32 mm (mean), n = 8 active coils, G = 79 300 MPa for spring steel, F = 300 N.\n\n**Spring rate**\n- k = G·d⁴/(8·D³·n) = 79 300 × 256/(8 × 32 768 × 8)\n- k = 20 300 800/2 097 152 = **9.68 N/mm**\n- Deflection at 300 N: δ = 300/9.68 = **31 mm**\n\n**Stress**\n- Spring index C = D/d = 8, a comfortable value (4–12 is the practical range).\n- Nominal torsional stress: τ = 8FD/(πd³) = 8 × 300 × 32/(π × 64) = **382 MPa**\n- Wahl factor for curvature and direct shear: Kw = (4C − 1)/(4C − 4) + 0.615/C = 1.107 + 0.077 = **1.18**\n- Corrected stress: τ ≈ **452 MPa**\n\nMusic wire (ASTM A228 or EN 10270-1) of 4 mm has a tensile strength of about 1800 MPa. A common static allowable is about 45% of that, roughly 800 MPa, so the spring has margin.\n\n**Further checks**\n1. **Solid height:** with ground ends, total coils ≈ n + 2 = 10, so solid length ≈ 40 mm. Keep a clash allowance of about 10–15% of working deflection.\n2. **Fatigue:** for cyclic loads use the alternating and mean shear stresses on a Goodman or Zimmerli diagram. Shot peening raises fatigue strength noticeably.\n3. **Buckling:** if free length exceeds about 4 times D, guide the spring on a rod or in a bore.\n4. **Surge:** keep the spring's natural frequency well above the excitation frequency, which matters for valve springs.\n\n**Interview tip:** Note that rate scales with d⁴ and 1/D³, so a small wire change has a large effect.",
+    "tags": [
+      "springs",
+      "helical-spring",
+      "wahl-factor"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mmd-08",
+    "kind": "Concept",
+    "question": "A gear shaft needs a hard, wear-resistant surface and a tough core. Which heat treatments would you consider, and how do you choose?",
+    "shortAnswer": "I would compare through-hardening with case hardening: carburising, nitriding and induction hardening. Carburising a low-carbon alloy steel gives a deep hard case and tough core, the default for heavily loaded gears; nitriding distorts less but the case is thin; induction hardens medium-carbon steel locally. Load, case depth, distortion, volume and cost decide.",
+    "answerMarkdown": "**The basic mechanism.** Steel heated into the austenite range and quenched fast enough forms hard **martensite**. Its hardness depends mainly on carbon content. **Tempering** then trades some hardness for toughness. **Hardenability**, measured with the Jominy end-quench test, says how deep a given steel will harden; alloying (Cr, Mo, Ni, Mn) raises it.\n\n**Options for a hard surface and tough core**\n| Process | Steel | Case depth | Surface | Notes |\n|---|---|---|---|---|\n| Through-harden (Q&T) | 42CrMo4 / 4140 | Whole section | 28–45 HRC | Tough, but not hard enough for heavy wear |\n| Carburise + quench + temper | 18CrNiMo7-6, 20MnCr5, 8620 | 0.5–2 mm | 58–62 HRC | Best contact and bending strength; distortion needs finish grinding |\n| Nitriding / nitrocarburising | 31CrMoV9, 42CrMo4 | 0.1–0.6 mm | 600–1000 HV | Low temperature (about 500–570 °C), little distortion, thin case |\n| Induction hardening | C45, 42CrMo4 | 1–5 mm | 50–58 HRC | Fast and local: journals, splines, gear teeth |\n\n**How I choose**\n- **Contact stress and case depth:** the case must be deeper than the depth of maximum subsurface shear stress, otherwise case crushing occurs. Heavily loaded gears usually need carburising.\n- **Distortion:** nitriding avoids quenching, which helps long, thin or precise parts.\n- **Volume and cost:** induction is cheap per part at volume; carburising is a batch process with long furnace cycles.\n- **Residual stress:** all three leave compressive surface stress, which improves fatigue strength.\n\n**Specify on the drawing:** surface hardness, effective case depth (for example to 550 HV), core hardness, zones to mask, and grinding stock allowance.\n\n**Interview tip:** Mention that you would control quality with hardness traverses on sectioned samples and check for intergranular oxidation or retained austenite in carburised parts.",
+    "tags": [
+      "heat-treatment",
+      "case-hardening",
+      "steels"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mmd-09",
+    "kind": "Concept",
+    "question": "What forms of corrosion do you design against in machinery, and how do you prevent galvanic corrosion between aluminium and stainless steel?",
+    "shortAnswer": "I design against uniform, galvanic, crevice and pitting corrosion, stress corrosion cracking and fretting. Galvanic attack needs dissimilar metals, an electrolyte and an electrical path, and is worst with a small anode beside a large cathode. For aluminium and stainless I insulate the joint, seal out water, coat the cathode and keep the aluminium area large.",
+    "answerMarkdown": "**Main forms of corrosion**\n- **Uniform:** general thinning, handled with a corrosion allowance or coatings.\n- **Galvanic:** dissimilar metals in an electrolyte; the less noble metal (the anode) corrodes faster.\n- **Crevice:** in tight gaps such as under washers and gaskets, where oxygen is depleted and the local chemistry turns aggressive. Stainless steels are especially prone.\n- **Pitting:** local breakdown of a passive film, driven by chlorides. 316 resists better than 304 thanks to its molybdenum; the pitting resistance equivalent number (PREN) ranks alloys.\n- **Stress corrosion cracking (SCC):** a susceptible material plus tensile stress plus a specific environment. Examples are austenitic stainless in warm chlorides and high-strength steels with hydrogen.\n- **Fretting:** small oscillating slip at clamped interfaces, which produces oxide debris and initiates fatigue cracks.\n\n**Galvanic corrosion: aluminium with stainless**\nOn the galvanic series in seawater, aluminium is strongly anodic to passive stainless steel. Three conditions are needed: dissimilar metals, a wet electrolyte and electrical contact. Remove any one of them.\n1. **Isolate:** nylon or PTFE washers and sleeves, or insulating gaskets.\n2. **Keep it dry:** sealants, drainage paths, no water traps.\n3. **Area ratio:** avoid a small anode next to a large cathode. Small stainless fasteners in a large aluminium plate are tolerable; aluminium rivets in a stainless sheet are not.\n4. **Coat:** anodise the aluminium, and painting the cathode as well cuts the current.\n5. **Material choice:** zinc-flake coated steel fasteners sit closer to aluminium in the galvanic series.\n\n**Interview tip:** Mention ISO 9223 for classifying atmospheric corrosivity (C1 to CX), since it drives coating selection and design life.",
+    "tags": [
+      "corrosion",
+      "galvanic-corrosion",
+      "materials"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mmd-10",
+    "kind": "Technical",
+    "question": "When would you choose a belt, chain or gear drive? For a flat belt with 180° wrap and a friction coefficient of 0.3 transmitting 5 kW at 10 m/s, what are the belt tensions?",
+    "shortAnswer": "Belts are quiet, cheap and shock-absorbing over long centres, chains give positive drive at moderate speed, and gears suit compact, precise, high-power drives. The effective pull is 5 kW over 10 m/s, 500 N, and the capstan ratio e to the 0.3 pi is about 2.57. So the slack side carries about 320 N and the tight side about 820 N, ignoring centrifugal tension.",
+    "answerMarkdown": "**Choosing the drive**\n| Drive | Strengths | Limits |\n|---|---|---|\n| Flat or V-belt | Quiet, cheap, damps shock, long centres, can slip as overload protection | Slip (except timing belts), needs tensioning, heat and oil sensitive |\n| Timing (synchronous) belt | Positive drive, no lubrication, light | Noise at high speed, sensitive to misalignment |\n| Roller chain | Positive, high torque at low speed, tolerant of dirt | Needs lubrication, polygon effect causes speed ripple, wear stretches it |\n| Gears | Compact, efficient (about 98% per mesh), precise, high power | Cost, needs housing and lubrication, short centres only |\n\n**Belt tension: the capstan (Euler–Eytelwein) equation**\n- T1/T2 = e^(μθ), with θ in radians\n- θ = π, μ = 0.3: e^(0.942) = **2.57**\n\n**Effective pull:** T1 − T2 = P/v = 5000/10 = **500 N**.\n- T2 = 500/(2.57 − 1) = **319 N** (slack side)\n- T1 = 319 + 500 = **819 N** (tight side)\n- Shaft load ≈ T1 + T2 ≈ 1140 N for 180° wrap, which is what sizes the bearings.\n\n**Refinements**\n- **V-belts:** the wedge in the groove multiplies the friction. For a groove half-angle α, the effective coefficient is μ/sin α, about 2.9 times μ for α = 20°. So V-belts carry more power at lower tension than flat belts.\n- **Centrifugal tension** m·v² adds to both sides at high speed without increasing power capacity.\n- The **smaller pulley** has the smaller wrap angle and governs slip. Widening the centre distance or adding an idler helps.\n- Belt fatigue depends on pulley diameter, so respect the maker's minimum diameter.\n\n**Interview tip:** Mention that you size real belt drives from the maker's power ratings with service factors for shock and hours per day.",
+    "tags": [
+      "belts",
+      "chains",
+      "power-transmission"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mmd-11",
+    "kind": "Technical",
+    "question": "An M12 bolt in a cyclically loaded flange keeps failing by fatigue at the first engaged thread. Use the joint diagram to explain why and what you would change.",
+    "shortAnswer": "With good preload the bolt sees only its stiffness share of the load, perhaps a quarter, so its stress amplitude stays far below the roughly 50 MPa endurance limit of a rolled thread. Fatigue at the first engaged thread usually means preload was lost and the bolt sees the full cycle. I would restore and verify preload, make the bolt more compliant, stiffen the joint and remove bending.",
+    "answerMarkdown": "**Joint diagram.** Bolt stiffness kb and clamped-member stiffness km act as springs. An external axial load F_A splits:\n- Bolt share: ΔF_b = Φ·F_A, where Φ = kb/(kb + km) is the load factor\n- The rest reduces clamp force. The joint separates once (1 − Φ)·F_A exceeds the preload.\n\n**Worked case:** M12 class 8.8, stress area 84.3 mm², preload about 37 kN (75% of proof load), external load cycling 0 to 8 kN.\n- Grip 40 mm, simplified kb ≈ E·A/L = 200 000 × 113/40 ≈ 565 kN/mm. With km ≈ 3kb, Φ ≈ **0.25**.\n- Preloaded: bolt force amplitude = 0.25 × 8/2 = 1 kN, so σa = 1000/84.3 ≈ **12 MPa**.\n- The endurance limit of a rolled thread (rolled before heat treatment) is roughly 0.85(150/d + 45) ≈ **49 MPa** for d = 12 mm (VDI 2230). So the bolt is safe by a factor of about 4.\n- Preload lost and joint separating: the bolt now sees nearly the full 0–8 kN cycle. σa = 4000/84.3 ≈ **47 MPa**, right at the endurance limit. Add some bending and it fails.\n\n**Why the first engaged thread?** Load transfer into the nut peaks there.\n\n**Fixes, roughly in order**\n1. **Preload:** confirm it is reached and held (torque-angle or ultrasonic checks, embedding, hardened washers).\n2. **Lower Φ:** a longer grip with spacer sleeves or a waisted shank makes the bolt more compliant.\n3. **Stiffen the members** and avoid soft gaskets in the clamp path.\n4. **Remove bending:** flat, parallel faces; no prying.\n5. **Stronger threads:** rolled after heat treatment, or a tension nut.\n\n**Interview tip:** Say you would examine the fracture surface: an origin on one side points to bending.",
+    "tags": [
+      "bolted-joints",
+      "fatigue",
+      "vdi-2230"
+    ],
+    "level": "olympian"
+  },
+  {
+    "id": "mmd-12",
+    "kind": "Concept",
+    "question": "Rolling bearings in a gearbox are failing at about 20% of their calculated L10 life. How do you find the root cause?",
+    "shortAnswer": "A fifth of L10 points to an application problem, because L10 assumes clean, well-lubricated, correctly fitted and aligned bearings. I would classify the raceway damage per ISO 15243, then check lubricant viscosity ratio and contamination, fits, misalignment, real loads and stray current. Each damage pattern points to different causes, and the fix follows the evidence.",
+    "answerMarkdown": "**Start from the statistics.** L10 means 10% may fail before it, so a pattern at 20% of life is **systematic**, not scatter.\n\n**Collect evidence before cleaning anything:** bearings, oil samples, vibration and temperature history. Classify the damage with ISO 15243 terms.\n\n| Pattern on the raceways | Likely cause |\n|---|---|\n| Fine surface distress, glazing, micro-pitting | Thin oil film: viscosity ratio κ below about 1 |\n| Dents, indentations, spalls starting at dents | Particle contamination; check filter rating and ISO 4406 cleanliness |\n| Load zone running off-centre or diagonal | Misalignment, or shaft or housing deflection |\n| Spalling all round a ring that should see a stationary load | Larger or different loads than assumed, such as unbalance |\n| Fretting or polished bore, ring creep | Fit too loose for a rotating load |\n| Evenly spaced grey flutes, washboard marks | Electrical current passage, common with VFD drives |\n| Marks at ball spacing from standstill vibration | False brinelling during transport or idle running |\n| Discoloured, cage damage | Overheating, lubricant starvation, excessive preload |\n\n**Then check the design assumptions**\n- **Lubrication:** compare the actual viscosity at operating temperature with the rated viscosity ν1. The a_ISO factor can fall below 0.1 for poor conditions, which alone explains a fivefold life loss.\n- **Loads:** measure them; gear forces and resonance can exceed design values.\n- **Mounting:** fits, axial clearance after thermal growth, and seat roundness.\n- **Current:** check shaft voltage and earthing; specify insulated or hybrid ceramic bearings if needed.\n\n**Close the loop:** fix the cause, then confirm with oil analysis and vibration monitoring at bearing defect frequencies.\n\n**Interview tip:** A bigger bearing without a root cause often just moves the failure.",
+    "tags": [
+      "bearings",
+      "failure-analysis",
+      "root-cause"
+    ],
+    "level": "olympian"
+  }
+]
