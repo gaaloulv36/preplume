@@ -1,0 +1,158 @@
+[
+  {
+    "id": "ece-01",
+    "kind": "Concept",
+    "question": "Explain Ohm's law and Kirchhoff's laws. A 12 V supply feeds two 10 kΩ resistors in series; what is the midpoint voltage, and what happens when you connect a 10 kΩ load across the lower resistor?",
+    "shortAnswer": "Ohm's law says V = IR, Kirchhoff's current law says currents into a node sum to zero, and his voltage law says the voltages round a loop sum to zero. The unloaded divider gives 6 V at the midpoint. A 10 kΩ load puts 5 kΩ in the lower leg, so the output sags to 4 V, which is why dividers only suit high-impedance loads.",
+    "answerMarkdown": "**Ohm's law:** V = I × R for a resistor. Power is P = VI = I²R = V²/R.\n\n**Kirchhoff's laws**\n- **KCL:** the currents entering a node sum to zero, because charge is conserved.\n- **KVL:** the voltage drops around any closed loop sum to zero, because potential has one value at each point.\n\nTogether they solve any linear network by nodal or mesh analysis.\n\n**Worked divider**\n- Unloaded: I = 12 V / 20 kΩ = 0.6 mA, so Vout = 0.6 mA × 10 kΩ = **6 V**.\n- With a 10 kΩ load across the lower resistor: 10 kΩ ∥ 10 kΩ = 5 kΩ, so Vout = 12 × 5/(10 + 5) = **4 V**. The supply current rises to 12 V / 15 kΩ = 0.8 mA.\n- KCL check at the midpoint: 0.8 mA flows in through the top resistor, and 0.4 mA flows out through each 10 kΩ to ground. It balances.\n\n**Lesson:** a divider's output impedance is its two resistors in parallel, here 5 kΩ. A load at least 10 times larger (50 kΩ or more here) keeps the sag under about 10%. Otherwise, buffer the output with an op-amp follower.\n\nA divider is fine for setting a reference into an ADC input or comparator. Never use one as a power supply: its output moves with the load and it wastes power continuously.\n\n**Interview tip:** Check every answer with the other law. If KCL and KVL both balance, your numbers are almost certainly right.",
+    "tags": [
+      "ohms-law",
+      "kirchhoff",
+      "voltage-divider"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "ece-02",
+    "kind": "Technical",
+    "question": "What are Thevenin and Norton equivalents? Find them for a 12 V source feeding two 10 kΩ resistors in series, seen across the lower resistor, and give the maximum power you could deliver to a load.",
+    "shortAnswer": "Any linear two-terminal network behaves like one voltage source in series with one resistance, or one current source in parallel with that same resistance. Here Vth is 6 V and Rth is 5 kΩ, so the Norton current is 1.2 mA. Maximum power goes to a 5 kΩ load: 6 squared over 4 times 5 kΩ, which is 1.8 mW.",
+    "answerMarkdown": "**The idea:** seen from two terminals, any linear network of sources and resistors (or impedances, in AC) can be replaced by:\n- **Thevenin:** a voltage source Vth in series with Rth.\n- **Norton:** a current source In in parallel with the same resistance, where In = Vth / Rth.\n\n**How to find them**\n1. Vth is the open-circuit voltage at the terminals.\n2. Rth is the resistance seen at the terminals with independent voltage sources shorted and current sources opened. With dependent sources, apply a test source and take V/I instead.\n3. In is the short-circuit current.\n\n**Worked example**\n- Vth = 12 × 10/(10 + 10) = **6 V**.\n- Rth = 10 kΩ ∥ 10 kΩ = **5 kΩ**, with the 12 V source shorted.\n- Short the terminals: In = 12 V / 10 kΩ = **1.2 mA**, which matches 6 V / 5 kΩ.\n- With a 10 kΩ load: V = 6 × 10/(5 + 10) = 4 V, the same as solving the full circuit.\n\n**Maximum power transfer:** load power peaks when RL = Rth. P = Vth² / (4 Rth) = 36 / 20 000 = **1.8 mW**. Efficiency at that point is only 50%, so power systems never run there. It matters for signal and RF links, where you match impedances; in AC the load should be the complex conjugate of the source impedance.\n\n**Interview tip:** Say that Thevenin models explain loading, source impedance and why a sensor's output sags when you connect a meter or ADC to it.",
+    "tags": [
+      "thevenin",
+      "norton",
+      "max-power-transfer"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "ece-03",
+    "kind": "Concept",
+    "question": "How does a diode behave in a circuit? Size a current-limiting resistor for an LED with a 2.0 V forward drop at 10 mA from a 5 V supply.",
+    "shortAnswer": "A diode conducts in one direction once its forward voltage is reached, about 0.6 to 0.7 V for silicon and less for a Schottky, and blocks in reverse until breakdown. For the LED, the resistor drops 3 V at 10 mA, so 300 Ω, dissipating 30 mW. I would pick 330 Ω, giving about 9 mA.",
+    "answerMarkdown": "**Behaviour**\n- Forward biased, current rises exponentially with voltage. In practice a silicon diode drops about 0.6–0.7 V, a Schottky about 0.3–0.5 V, and an LED 1.8–3.3 V depending on its colour.\n- Reverse biased, only a small leakage current flows until breakdown. Zener diodes are built to use this region as a voltage reference.\n- The forward drop falls by about 2 mV per °C as temperature rises.\n\n**Common uses:** rectifiers, reverse-polarity protection, flyback (freewheeling) diodes across relay coils, clamps, TVS parts for surge and ESD protection, and Zener references.\n\n**LED resistor**\n- R = (Vs − Vf) / I = (5 − 2.0) / 0.010 = **300 Ω**.\n- Resistor power = 3 V × 10 mA = **30 mW**, so a 0.1 W part has margin.\n- With the common value 330 Ω, the current is 3 / 330 = **9.1 mA**, which looks almost the same.\n- The LED dissipates 2.0 × 0.0091 ≈ 18 mW.\n\nNever drive an LED straight from a voltage source. Its I–V curve is so steep that a small voltage change gives a large current change. For many LEDs or high power, use a constant-current driver.\n\n**Selection details:** check the reverse recovery time for switching rectifiers (fast-recovery or Schottky parts in switching supplies), the peak reverse voltage with margin, and the power loss, which is about Vf × average current.\n\n**Interview tip:** Mention the flyback diode. Without it, the inductive kick from a relay coil at turn-off can destroy the transistor driving it.",
+    "tags": [
+      "diodes",
+      "led",
+      "rectifiers"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "ece-04",
+    "kind": "Technical",
+    "question": "A series circuit has 30 Ω resistance and 40 Ω inductive reactance at 50 Hz, fed from 230 V. Find the impedance, current, power factor and the real, reactive and apparent power.",
+    "shortAnswer": "The impedance is 30 + j40, so 50 Ω at 53.1 degrees, and the current is 230 over 50, or 4.6 A lagging. The power factor is 30 over 50, which is 0.6 lagging. Real power is I squared R, about 635 W, reactive power is about 846 var, and apparent power is 1058 VA.",
+    "answerMarkdown": "**Phasors:** at one frequency, a sinusoid becomes a rotating vector with an RMS magnitude and a phase. Components become impedances: Z_R = R, Z_L = jωL, Z_C = 1/(jωC) = −j/(ωC). Ohm's and Kirchhoff's laws then work with complex numbers.\n\n**Worked example**\n- Z = 30 + j40 Ω. |Z| = √(30² + 40²) = **50 Ω**; angle = arctan(40/30) = **53.13°**.\n- L = X / (2πf) = 40 / 314.16 = **127 mH**.\n- I = 230 / 50 = **4.6 A**, lagging the voltage by 53.13°.\n- PF = cos 53.13° = R/|Z| = **0.6 lagging**.\n- P = I²R = 4.6² × 30 = 21.16 × 30 = **634.8 W**.\n- Q = I²X = 21.16 × 40 = **846.4 var**.\n- S = VI = 230 × 4.6 = **1058 VA**. Check: √(634.8² + 846.4²) = 1058 ✓.\n\n**What the numbers mean:** the source supplies 1058 VA, but only 635 W does work. The reactive part flows back and forth between the source and the inductor's magnetic field every half cycle. It does no net work, yet it still loads the cables and transformer with current.\n\n**Correction:** a parallel capacitor with Xc = V²/Q = 230²/846.4 = 62.5 Ω, so C = 1/(2π × 50 × 62.5) ≈ **51 µF**, would bring the PF to 1. The supply current would fall to 635/230 = **2.76 A**.\n\n**Interview tip:** State lagging or leading every time. Inductive loads lag and capacitive loads lead, and getting this wrong reverses the correction.",
+    "tags": [
+      "ac-phasors",
+      "impedance",
+      "power-factor"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "ece-05",
+    "kind": "Technical",
+    "question": "A series RLC circuit has R = 10 Ω, L = 10 mH and C = 100 nF. Find the resonant frequency, Q factor and bandwidth. What happens to the capacitor voltage at resonance?",
+    "shortAnswer": "Resonance is at 1 over 2π root LC, about 5.03 kHz, where the reactances cancel and only R limits the current. Q is root of L over C divided by R, about 31.6, so the bandwidth is about 159 Hz. At resonance the capacitor and inductor voltages are Q times the source voltage, so 1 V in gives about 32 V across C.",
+    "answerMarkdown": "**Resonance:** in a series RLC, X_L = ωL rises with frequency and X_C = 1/(ωC) falls. They cancel at ω0 = 1/√(LC), where the impedance is purely R and at its minimum.\n\n**Worked numbers**\n- LC = 0.01 × 100×10⁻⁹ = 1×10⁻⁹ s², so √(LC) = 31.62 µs.\n- f0 = 1 / (2π × 31.62 µs) = **5.03 kHz**.\n- Characteristic impedance Z0 = √(L/C) = √(10⁵) = **316 Ω**. This is the reactance of L, and of C, at f0.\n- Q = Z0 / R = 316 / 10 = **31.6**.\n- Bandwidth (−3 dB) = f0 / Q = R / (2πL) = 10 / 0.0628 = **159 Hz**.\n\n**Voltage magnification:** with 1 V RMS at f0, I = 1 / 10 = 100 mA. The capacitor voltage is I × X_C = 0.1 × 316 = **31.6 V**, and the inductor has the same voltage in antiphase. Rate the parts for this voltage, not for the source voltage.\n\n**Parallel resonance** is the dual: the impedance peaks instead of dipping, and current circulates between L and C. In power systems, this is how a capacitor bank and the supply inductance amplify harmonic voltages.\n\n**Where it shows up:** tuned filters, oscillators, LC output filters in switching supplies (which you must damp), resonant converters, and accidental resonances in power networks.\n\n**Interview tip:** Real inductors have winding resistance and core loss, and capacitors have ESR. Both lower Q, so a measured Q below the ideal figure is normal.",
+    "tags": [
+      "resonance",
+      "rlc",
+      "q-factor"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "ece-06",
+    "kind": "Technical",
+    "question": "Design a first-order RC low-pass filter with a cut-off near 1 kHz. How much does it attenuate a 10 kHz signal, and when would you need a higher-order or active filter?",
+    "shortAnswer": "With R = 1.6 kΩ and C = 100 nF, the cut-off 1 over 2πRC is about 995 Hz. A first-order filter falls at 20 dB per decade, so a 10 kHz signal is about 20 dB down, a tenth of its amplitude. When I need a sharper roll-off, as for anti-aliasing, I use second-order or higher active stages such as a Sallen-Key Butterworth.",
+    "answerMarkdown": "**First-order RC low-pass:** H(f) = 1 / (1 + j f/fc), with fc = 1/(2πRC).\n\n**Design**\n- Choose C = 100 nF (a stable C0G or film part in a precision filter).\n- R = 1/(2π × 1000 × 100 nF) = 1.59 kΩ, so use **1.6 kΩ**.\n- fc = 1/(2π × 1600 × 100×10⁻⁹) = **995 Hz**.\n\n**Response**\n- At fc: −3 dB (0.707 of the amplitude) and −45° of phase.\n- At 10 kHz: |H| = 1/√(1 + (10 000/995)²) = 1/10.1, about **−20.1 dB**, with about −84° of phase.\n- The roll-off is −20 dB per decade, or −6 dB per octave.\n\n**Loading:** the source impedance adds to R, and the load sits across C. Drive the filter from a low impedance and feed a high impedance, or buffer it.\n\n**When first order is not enough**\n- **Anti-aliasing before an ADC:** a 12-bit converter needs about 72 dB of rejection at frequencies that would fold back into the band. One pole gives 20 dB per decade, which is far too slow.\n- **Second-order active stages** (Sallen-Key or multiple feedback) give −40 dB per decade each. Cascade them for higher orders.\n- **Response choice:** Butterworth for the flattest passband, Bessel for the best step response (constant group delay), Chebyshev or elliptic for the steepest transition at the cost of ripple.\n\n**Interview tip:** Say that you would simulate the filter in SPICE with the real op-amp model and check tolerances. A 5% capacitor moves the corner by 5%.",
+    "tags": [
+      "filters",
+      "rc-circuits",
+      "anti-aliasing"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "ece-07",
+    "kind": "Technical",
+    "question": "Explain the ideal op-amp rules. Design an inverting amplifier with a gain of −10 and say what limits its bandwidth and large-signal output.",
+    "shortAnswer": "With negative feedback, an ideal op-amp drives its inputs to the same voltage and draws no input current. A 10 kΩ input resistor and a 100 kΩ feedback resistor give a gain of minus 10. Bandwidth is roughly the gain-bandwidth product over the noise gain of 11, so about 91 kHz for a 1 MHz part, and slew rate limits large, fast signals.",
+    "answerMarkdown": "**Ideal rules (with negative feedback)**\n1. The inputs draw no current.\n2. The output does whatever makes V+ equal V− (the virtual short).\n\n**Inverting amplifier**\n- Rin = 10 kΩ, Rf = 100 kΩ, and V+ grounded, so the inverting input is a virtual ground.\n- Gain = −Rf/Rin = **−10**. Input impedance = Rin = 10 kΩ.\n- The same resistors in the non-inverting configuration give 1 + Rf/Rin = 11, with a very high input impedance.\n\n**Real limits**\n- **Gain-bandwidth:** closed-loop bandwidth ≈ GBW / noise gain. The noise gain is 1 + Rf/Rin = 11 in both configurations, so a 1 MHz part gives about **91 kHz**.\n- **Slew rate:** a full-power sine needs SR ≥ 2πf × Vpeak. A 10 V peak at 20 kHz needs 2π × 20 000 × 10 = **1.26 V/µs**. Below that, the output distorts toward a triangle.\n- **Output swing:** rail-to-rail outputs still stop tens of millivolts from the rails under load. Older parts lose 1.5–2 V.\n- **DC errors:** the input offset voltage is multiplied by the noise gain, so 2 mV becomes 22 mV at the output. Bias current through unequal resistances adds more, so match the source resistances or use a CMOS-input part.\n- **Stability:** capacitive loads and stray capacitance at the inverting input erode phase margin. Use an isolation resistor or a small feedback capacitor.\n\n**Interview tip:** Talk about noise gain. Interviewers like candidates who know that it sets bandwidth and offset, not the signal gain.",
+    "tags": [
+      "op-amps",
+      "gain-bandwidth",
+      "slew-rate"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "ece-08",
+    "kind": "Concept",
+    "question": "When would you use a BJT or a MOSFET as a switch? Size the parts to switch a 2 A, 12 V load from a 3.3 V microcontroller pin.",
+    "shortAnswer": "A BJT is current driven and needs base current, while a MOSFET is voltage driven and only needs gate charge, so MOSFETs dominate above a few hundred mA. For 2 A from a 3.3 V pin, I would use a logic-level N-channel MOSFET whose on-resistance is specified at 2.5 V gate drive. With about 20 mΩ it dissipates around 0.1 W, and an inductive load needs a flyback diode.",
+    "answerMarkdown": "**BJT:** collector current is β times base current in the active region. As a switch, you saturate it with a forced β of about 10–20, which costs base current, and it drops V_CE(sat) of 0.1–0.3 V. It suits small, cheap signal switching.\n\n**MOSFET:** the gate is insulated, so there is no DC drive current, only charge to switch it. When on, it behaves like a resistance R_DS(on), so the loss is I²R. MOSFETs win at higher currents and frequencies.\n\n**Design for 2 A at 12 V (low-side switch)**\n- Choose a logic-level N-MOSFET whose R_DS(on) is **specified at V_GS = 2.5 V**, because a 3.3 V pin cannot fully enhance a standard part. V_GS(th) is only where it begins to conduct.\n- Example: R_DS(on) = 20 mΩ at 2.5 V. At 25 °C, P = 2² × 0.02 = 80 mW. Allow about 1.5 times for heating: P = 4 × 0.03 = **0.12 W**, which a small SMD package handles.\n- A gate resistor of about 100 Ω limits ringing, and a 100 kΩ pull-down keeps the FET off while the MCU boots.\n- V_DS rating: at least 30 V for a 12 V rail with transients.\n- For an inductive load (relay, solenoid, motor), fit a **flyback diode** across the load, or the turn-off spike will avalanche the FET.\n\n**BJT alternative:** for a 200 mA load with forced β = 20, I_B = 10 mA and R_B = (3.3 − 0.7)/0.01 = 260 Ω, so 270 Ω. At 2 A, the base would need about 100 mA, far more than a pin can supply.\n\n**Interview tip:** Mention gate drivers. Fast PWM needs amperes of peak gate current, which a GPIO pin cannot provide.",
+    "tags": [
+      "mosfet",
+      "bjt",
+      "load-switching"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "ece-09",
+    "kind": "Technical",
+    "question": "You need 3.3 V at 1 A from a 12 V rail. Compare a linear regulator with a buck converter, including losses and thermal design, and say when you would still choose the linear part.",
+    "shortAnswer": "A linear regulator burns the full 8.7 V headroom times 1 A, so 8.7 W at about 27% efficiency, which needs a real heatsink. A buck at 90% efficiency loses only about 0.37 W and draws about 0.31 A from 12 V. I would still use a linear regulator for low current, small headroom or noise-sensitive analog rails, often as a post-regulator after a buck.",
+    "answerMarkdown": "**Linear regulator**\n- A pass transistor acts as a variable resistor, so the input current is about the output current.\n- Loss = (Vin − Vout) × I = (12 − 3.3) × 1 = **8.7 W**. Efficiency = 3.3/12 = **27.5%**.\n- Thermal check: with θJA = 50 °C/W (a TO-220 without a heatsink), the rise would be 435 °C, which is impossible. To keep Tj ≤ 125 °C at 50 °C ambient, the total θ must be ≤ (125 − 50)/8.7 = **8.6 °C/W**. That needs a substantial heatsink.\n\n**Buck converter**\n- Ideal duty cycle D = Vout/Vin = 0.275.\n- At 90% efficiency the input power is 3.3/0.9 = 3.67 W, so the loss is **0.37 W** and the input current is 3.67/12 ≈ **0.31 A**. This current step-down is why bucks suit high-ratio and battery designs.\n- Costs: switching ripple and EMI, more parts (inductor, capacitors), layout sensitivity, and usually slower transient response than a good LDO.\n\n**When the linear part still wins**\n- Low current (tens of mA), where the watts stay small.\n- Small headroom, such as 3.6 V to 3.3 V, where efficiency is already about 92%.\n- Noise-sensitive rails: ADC references, PLLs, RF and sensor front ends. LDOs reject supply noise well at low frequency and add no switching noise.\n- **Hybrid:** a buck from 12 V to about 3.8 V, then an LDO to 3.3 V. You get close to buck efficiency and a clean output. Check the LDO's rejection at the buck's switching frequency, where it is often poor.\n\n**Interview tip:** Do the thermal arithmetic out loud. Overheating is the most common reason a linear design fails review.",
+    "tags": [
+      "linear-regulators",
+      "buck-converters",
+      "thermal-design"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "ece-10",
+    "kind": "Technical",
+    "question": "Design the power stage of a 12 V to 3.3 V, 2 A buck converter at 500 kHz. Choose the inductor and output capacitor, and say what you would check.",
+    "shortAnswer": "With D about 0.275 and a 30% ripple target of 0.6 A, L is Vout times 1 minus D over the frequency times the ripple, about 8 µH, so I would pick 8.2 µH. Its saturation current must exceed the converter's current limit, not just the 2.3 A peak. A low-ESR 22 µF ceramic gives roughly 10 mV ripple, after I check its DC-bias derating.",
+    "answerMarkdown": "**Duty cycle:** D = Vout/Vin = 3.3/12 = 0.275, slightly higher in practice to cover losses.\n\n**Inductor**\n- Target a ripple current of 20–40% of full load. Take 30%: ΔI = 0.6 A.\n- L = Vout (1 − D) / (fsw × ΔI) = 3.3 × 0.725 / (500 000 × 0.6) = **7.98 µH**, so choose **8.2 µH**.\n- Actual ripple: ΔI = 2.39 / (500 000 × 8.2 µH) = **0.58 A**.\n- Peak current = 2 + 0.29 = **2.29 A**. Saturation current must exceed the converter's current-limit threshold, so choose about 3–3.5 A.\n- Copper loss: with 20 mΩ DCR, 2² × 0.02 = 80 mW.\n- The ripple is worst at maximum input voltage.\n\n**Output capacitor**\n- Ripple ≈ ΔI/(8 fsw C) + ΔI × ESR.\n- With 22 µF ceramic and 5 mΩ ESR: 0.58/(8 × 500 000 × 22 µF) = **6.6 mV**, plus 0.58 × 0.005 = **2.9 mV**. Adding them, about 9.5 mV, is a conservative bound and well under 1% of 3.3 V.\n- **DC-bias derating:** a 22 µF X5R in 0603 can lose over half its capacitance at 3.3 V. Check the maker's curve, or use 2 × 22 µF.\n- Size the output capacitance for load steps too: it must hold the voltage until the loop responds.\n\n**Also check**\n- Input capacitor RMS current ≈ Iout × √(D(1 − D)) = 2 × 0.447 = **0.89 A**.\n- Keep the hot loop (input capacitor and both switches) as small as possible for EMI.\n- Loop compensation and phase margin, soft start, and temperatures at full load.\n\n**Interview tip:** Saying \"saturation above the current limit\" shows you have seen an inductor saturate during a short circuit.",
+    "tags": [
+      "buck-converters",
+      "inductor-selection",
+      "output-ripple"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "ece-11",
+    "kind": "Technical",
+    "question": "A MOSFET switches 10 A from a 48 V bus at 100 kHz with 50% duty. Estimate its conduction and switching losses and the junction temperature, and say how you would reduce them.",
+    "shortAnswer": "Conduction loss is the RMS current squared times the hot on-resistance, about 0.75 W with 15 mΩ at 50% duty. Hard-switching loss is roughly half of V times I times the transition time times the frequency, about 1.2 W for 50 ns, plus a little output-capacitance loss. About 2.1 W through 21 °C/W puts the junction near 84 °C at 40 °C ambient.",
+    "answerMarkdown": "**Conduction loss**\n- R_DS(on) is 10 mΩ at 25 °C, but it rises about 1.5 times when hot, so use 15 mΩ.\n- For a flat 10 A pulse at 50% duty, I_rms² = 10² × 0.5 = 50 A².\n- P_cond = 50 × 0.015 = **0.75 W**.\n\n**Switching loss (hard-switched, inductive load)**\n- During each transition, voltage and current overlap. A first estimate is P_sw ≈ ½ × V × I × (t_r + t_f) × f_sw.\n- With t_r + t_f = 50 ns: ½ × 48 × 10 × 50 ns × 100 kHz = **1.2 W**.\n- Output capacitance loss, ½ C_oss V² f: for 1 nF, ½ × 1 nF × 48² × 100 kHz = **0.12 W**.\n- Gate drive loss, Q_g × V_drive × f = 50 nC × 10 V × 100 kHz = 0.05 W, falls mostly in the driver and gate resistors.\n\n**Thermal**\n- Device total ≈ 0.75 + 1.2 + 0.12 ≈ **2.1 W**.\n- θ_JC 0.5 + θ_CS 0.5 + θ_SA 20 = 21 °C/W, so the rise is about 44 °C, putting Tj near **84 °C** at 40 °C ambient. That is acceptable, but recheck R_DS(on) at that temperature.\n\n**Reducing the loss**\n- Switching dominates here. A stronger gate drive (lower gate resistance) shortens the transitions, at the cost of dv/dt, ringing and EMI.\n- Lower f_sw if the magnetics allow it.\n- Use soft switching (ZVS), or a device with less charge, such as GaN.\n- If conduction dominated, a lower R_DS(on) helps, but bigger dies switch slower, so there is an optimum.\n\n**Interview tip:** Measure as well as calculate. In a half-bridge, the body diode's reverse recovery often adds more loss than the estimate shows.",
+    "tags": [
+      "mosfet",
+      "switching-losses",
+      "thermal-design"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "ece-12",
+    "kind": "Technical",
+    "question": "A 12 V to 24 V, 2 A boost converter with a 10 µH inductor is stable on the bench but oscillates at low input voltage and full load. Explain why, with numbers, and how you would fix and verify it.",
+    "shortAnswer": "A boost in continuous conduction has a right-half-plane zero that adds gain but takes away phase. It falls from about 48 kHz at 12 V in to about 27 kHz at 9 V in and full load, so a loop crossing near 10 to 15 kHz loses its margin at low line. I would cross over below a fifth of the worst-case zero, ideally in current mode, and confirm with a measured Bode plot.",
+    "answerMarkdown": "**Why a boost is harder than a buck:** energy reaches the output only while the switch is off. Raising the duty cycle shrinks the off-time first, so the output dips before it rises. In the small-signal model this is a **right-half-plane zero (RHPZ)**: gain rises at +20 dB per decade like a normal zero, but phase falls by up to 90°. Compensation cannot cancel it.\n\n**Numbers (CCM)**\n- R_load = 24 V / 2 A = 12 Ω, and f_RHPZ = R (1 − D)² / (2πL).\n- At 12 V in: D = 0.5, so f = 12 × 0.25 / (2π × 10 µH) = **47.7 kHz**.\n- At 9 V in: D = 0.625, (1 − D)² = 0.141, so f = **26.9 kHz**.\n- The worst case is minimum input and maximum load, which a nominal bench test hides.\n- In voltage mode the LC double pole also falls (L_eff = L/(1 − D)²): with 100 µF, from about 2.5 kHz to 1.9 kHz.\n\n**Fix**\n- Cross over at no more than about a fifth of the lowest RHPZ, so about 5 kHz here, with at least 45° of phase margin across line, load and temperature.\n- Peak current-mode control removes the double pole and simplifies compensation to type II. You still respect the RHPZ, and you need slope compensation above 50% duty.\n- For faster response, lower L to raise the RHPZ, at the cost of ripple.\n\n**Verify**\n- Measure loop gain with an injection resistor and a frequency-response analyser at the corners of line, load and temperature.\n- Confirm with load steps; ringing means low phase margin.\n\n**Interview tip:** Mention that discontinuous mode has no RHPZ, so a converter can be stable at light load and unstable at full load.",
+    "tags": [
+      "boost-converters",
+      "control-loop",
+      "stability"
+    ],
+    "level": "olympian"
+  }
+]

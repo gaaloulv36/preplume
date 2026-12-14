@@ -1,0 +1,158 @@
+[
+  {
+    "id": "eps-01",
+    "kind": "Concept",
+    "question": "What are real, reactive and apparent power, and what is power factor? Work it out for a 230 V single-phase load drawing 10 A at a power factor of 0.8 lagging.",
+    "shortAnswer": "Real power in watts does useful work, reactive power in vars shuttles energy in and out of magnetic and electric fields, and apparent power in VA is volts times amps. Power factor is real power over apparent power. Here S is 2.3 kVA, P is 1.84 kW and Q is 1.38 kvar, so the cables carry current for 2.3 kVA while only 1.84 kW does work.",
+    "answerMarkdown": "**Definitions (sinusoidal conditions)**\n- **Apparent power** S = V × I, in VA. It sets the current, so it sizes cables, transformers and switchgear.\n- **Real (active) power** P = V I cos φ, in W. It does work and ends up as heat, motion or light.\n- **Reactive power** Q = V I sin φ, in var. It is energy that flows back and forth each half cycle to build magnetic fields (motors, transformers) or electric fields (capacitors). On average it does no work.\n- S² = P² + Q², the power triangle. **Power factor** = P/S, which equals cos φ for sinusoids.\n\n**Worked example**\n- S = 230 × 10 = **2.30 kVA**.\n- P = 2.30 × 0.8 = **1.84 kW**.\n- sin φ = √(1 − 0.8²) = 0.6, so Q = 2.30 × 0.6 = **1.38 kvar**.\n\n**Why low power factor matters**\n- For the same real power, the current is 1/PF times higher: at 0.8, 25% more than at unity.\n- Losses go with I², so they rise by 1/0.8² = 1.56 times.\n- Transformers and generators run out of current capacity before they run out of kW.\n- Utilities often charge commercial users for reactive energy or low power factor.\n\n**Lagging and leading:** inductive loads such as motors draw lagging current and absorb vars. Capacitors draw leading current and supply vars, which is why they correct power factor.\n\n**Caveat:** non-linear loads (rectifiers, LED drivers) add harmonics that lower the true power factor even when the fundamental current is in phase. Then PF = displacement factor × distortion factor.\n\n**Interview tip:** Say that the energy meter bills P, but the cable heats with S.",
+    "tags": [
+      "power-factor",
+      "reactive-power",
+      "ac-power"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "eps-02",
+    "kind": "Technical",
+    "question": "Explain line and phase quantities in star and delta. A balanced 400 V three-phase load takes 50 kW at a power factor of 0.85; what is the line current, and what current flows in each phase if the load is star or delta connected?",
+    "shortAnswer": "Three-phase power is root 3 times line voltage times line current times power factor, so the line current is 50 kW over root 3 times 400 times 0.85, about 84.9 A. In star, each phase sees 231 V and carries the full 84.9 A. In delta, each phase sees 400 V and carries 84.9 over root 3, about 49 A.",
+    "answerMarkdown": "**Star (wye)**\n- Each phase is connected from a line to the neutral point.\n- V_phase = V_line / √3 and I_phase = I_line.\n- On a 400 V system, V_phase = 400/√3 = **231 V**, the familiar 230 V single-phase supply.\n\n**Delta**\n- Each phase is connected between two lines.\n- V_phase = V_line and I_phase = I_line / √3.\n\n**Power, whichever the connection:** P = √3 × V_L × I_L × cos φ = 3 × V_ph × I_ph × cos φ.\n\n**Worked example**\n- I_L = 50 000 / (√3 × 400 × 0.85) = 50 000 / 588.9 = **84.9 A**.\n- Star: each phase has 231 V across it and carries **84.9 A**. Check: 3 × 231 × 84.9 × 0.85 = 50.0 kW ✓.\n- Delta: each phase has 400 V and carries 84.9/√3 = **49.0 A**. Check: 3 × 400 × 49.0 × 0.85 = 50.0 kW ✓.\n- S = 50/0.85 = 58.8 kVA, and Q = √(58.8² − 50²) = **31.0 kvar**.\n\n**Same impedances, different connection:** three identical impedances take **three times** the power in delta as in star on the same supply, because each sees √3 times the voltage. Star-delta motor starting uses this.\n\n**Neutral:** a balanced star load puts no current in the neutral. Unbalanced single-phase loads and triplen harmonics do.\n\n**Interview tip:** Always say whether a voltage is line-to-line or line-to-neutral. Mixing them gives errors of √3, the most common mistake in three-phase problems.",
+    "tags": [
+      "three-phase",
+      "star-delta",
+      "line-phase"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "eps-03",
+    "kind": "Technical",
+    "question": "A 400 V plant draws 200 kW at a power factor of 0.75 lagging. How much capacitor kvar do you need to reach 0.95, and what does it do to the supply current and losses?",
+    "shortAnswer": "The kvar needed is P times the difference of the tangents, 200 times 0.882 minus 0.329, about 111 kvar. Apparent power falls from 267 to 211 kVA, so the line current drops from about 385 to 304 A, and I squared R losses in the supply fall by about 38%. I would use an automatic stepped bank so the site is never overcompensated at light load.",
+    "answerMarkdown": "**Method:** capacitors supply leading vars that cancel part of the load's lagging vars. The real power does not change.\n\nQc = P × (tan φ1 − tan φ2)\n\n**Numbers**\n- PF 0.75: φ1 = 41.4°, tan φ1 = **0.882**.\n- PF 0.95: φ2 = 18.2°, tan φ2 = **0.329**.\n- Qc = 200 × (0.882 − 0.329) = **110.6 kvar**, so a standard 120 kvar bank, for example 6 steps of 20 kvar.\n\n**Effect**\n- Before: S = 200/0.75 = 266.7 kVA, so I = 266 700 / (√3 × 400) = **385 A**.\n- After: S = 200/0.95 = 210.5 kVA, so I = **304 A**, a 21% cut.\n- Feeder and transformer load losses scale with I²: (0.75/0.95)² = 0.62, so they fall by about **38%**.\n- The transformer gains about 56 kVA of headroom, and reactive-energy charges fall or disappear.\n\n**Capacitance:** in a delta-connected bank each phase gives 110.6/3 = 36.9 kvar at 400 V, so C = Q/(ωV²) = 36 900 / (314 × 400²) ≈ **734 µF** per phase.\n\n**Practical points**\n- **Location:** central at the main switchboard (cheapest, but feeders still carry the vars) or at large motors (cuts feeder current too). Never connect capacitors on the output side of a VFD.\n- **Overcompensation** at light load gives a leading power factor and voltage rise, so use an automatic stepped controller.\n- **Harmonics:** with drives on site, plain capacitors can resonate with the supply inductance, so use detuned banks with reactors.\n- **Safety:** capacitors keep their charge after disconnection. Wait the discharge time the maker specifies, then verify zero voltage before touching.\n\n**Interview tip:** Mention self-excitation: a capacitor switched with a motor must be smaller than the motor's no-load magnetising kvar.",
+    "tags": [
+      "power-factor-correction",
+      "capacitor-banks",
+      "losses"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "eps-04",
+    "kind": "Technical",
+    "question": "A 1000 kVA, 11 kV/400 V Dyn11 transformer has 1.7 kW no-load loss and 10.5 kW full-load copper loss. What are its rated currents, what does Dyn11 mean, and at what load is it most efficient?",
+    "shortAnswer": "Rated current is kVA over root 3 times line voltage, so about 52.5 A on the 11 kV side and 1443 A on the 400 V side. Dyn11 means a delta primary and a star secondary with the neutral brought out, with the low-voltage side leading by 30 degrees. Efficiency peaks where copper loss equals iron loss, at root of 1.7 over 10.5, about 40% load.",
+    "answerMarkdown": "**Rated currents**\n- HV: 1 000 000 / (√3 × 11 000) = **52.5 A**.\n- LV: 1 000 000 / (√3 × 400) = **1443 A**.\n- The current ratio is the inverse of the voltage ratio (27.5:1), as expected.\n\n**Dyn11**\n- **D:** HV winding in delta.\n- **yn:** LV winding in star, with the neutral brought out for 230 V single-phase loads and for earthing.\n- **11:** on a clock face, the LV voltage sits at 11 o'clock when the HV is at 12, so it **leads by 30°**.\n- The delta lets triplen harmonic currents circulate and keeps the neutral stable under unbalanced load. Transformers in parallel need the same vector group and ratio, and similar impedance.\n\n**Losses and efficiency**\n- **No-load (iron) loss**, 1.7 kW: hysteresis and eddy currents in the core. It is constant whenever the transformer is energised.\n- **Load (copper) loss**: I²R, which scales with load squared. 10.5 kW at full load, so 10.5 × 0.5² = 2.6 kW at half load.\n- Maximum efficiency is where copper loss equals iron loss: x = √(1.7/10.5) = **0.40**, about 400 kVA.\n- At full load and unity power factor: efficiency = 1000/(1000 + 1.7 + 10.5) = **98.8%**.\n\n**Impedance:** typically 5–6% at this size. It sets the voltage drop under load and limits the LV fault current, roughly I_rated / Z_pu.\n\n**Other checks:** inrush on energisation (around 10 times rated for a few cycles), the tap range (often ±2 × 2.5% off-circuit), the cooling class (ONAN) and temperature rise.\n\n**Interview tip:** Distribution transformers often run lightly loaded, so no-load loss matters more for lifetime cost than the full-load figure.",
+    "tags": [
+      "transformers",
+      "vector-groups",
+      "efficiency"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "eps-05",
+    "kind": "Technical",
+    "question": "Using per-unit, estimate the three-phase fault current at the 400 V terminals of a 1000 kVA, 5% impedance transformer fed from an 11 kV network with a 250 MVA fault level. Why do engineers use per-unit?",
+    "shortAnswer": "On a 1 MVA base, the source is 1 over 250, or 0.004 per unit, and the transformer is 0.05, so the total is 0.054. The LV base current is 1443 A, so the fault current is 1443 over 0.054, about 26.7 kA, against 28.9 kA for an infinite source. Per-unit removes the turns ratios, so impedances on both sides of a transformer simply add.",
+    "answerMarkdown": "**Per-unit:** choose one base power for the whole system and a base voltage in each zone, linked by the transformer ratios. Every quantity becomes a fraction of its base.\n- Transformer impedances are the same in per-unit from either side.\n- Nameplate values such as 5% plug in directly.\n- Errors stand out: a 3 pu voltage is obviously wrong.\n- To change base: Z_new = Z_old × (S_new / S_old) × (V_old / V_new)².\n\n**Worked example (S_base = 1 MVA)**\n- Source: Z = S_base / S_fault = 1/250 = **0.004 pu**.\n- Transformer: **0.05 pu**, already on its own 1 MVA rating.\n- Total 0.054 pu, treating both as reactance. This is a conservative simplification.\n- LV base current = 1 MVA / (√3 × 400 V) = 1443 A.\n- I_fault = 1443 / 0.054 = **26.7 kA** symmetrical RMS.\n- With an infinite source: 1443 / 0.05 = 28.9 kA. The transformer dominates.\n\n**What this quick method leaves out**\n- **Motor contribution:** running motors feed the fault for a few cycles at roughly 4–6 times their rated current. 500 kW of motors adds a few kA.\n- **Cables:** a fault 50 m down a feeder sees much less current.\n- **Voltage factor and tolerances:** IEC 60909 applies a voltage factor c (1.05 or 1.10 for maximum LV currents) and impedance corrections. Use a proper study in ETAP, PowerFactory or similar for equipment ratings.\n- **Peak current:** the DC offset makes the first peak about 2.2–2.5 times the symmetrical RMS value.\n\n**Use:** breaker breaking capacity (here 36 kA or more, allowing for motors and margin), busbar withstand, cable thermal checks and protection settings. Minimum fault current matters too, for protection sensitivity.\n\n**Interview tip:** State your assumptions: base, voltage factor, source X/R and whether motors are included.",
+    "tags": [
+      "per-unit",
+      "short-circuit",
+      "fault-level"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "eps-06",
+    "kind": "Concept",
+    "question": "What is selectivity (discrimination) in a protection scheme, and how do you achieve it between fuses, circuit breakers and relays?",
+    "shortAnswer": "Selectivity means only the device closest to a fault trips, so the rest of the installation stays on. I achieve it by grading current settings and time delays, checking the curves never cross up to the maximum fault current, and using the makers' selectivity tables or zone interlocking where time grading runs out. Between fuses, a rating ratio of about 1.6 or 2 to 1 is common.",
+    "answerMarkdown": "**Goal:** for any fault, the device immediately upstream clears it and nothing further up operates. The next device up still acts as backup if that one fails, only slower.\n\n**Methods**\n- **Current grading:** the upstream pickup is set above the fault current at the far end of the downstream circuit. It works across a transformer or long cable, where fault levels differ, but not along a busbar.\n- **Time grading:** the upstream device waits longer. A typical margin between numerical relays is 0.25–0.4 s, covering breaker clearing time, relay overshoot and CT errors.\n- **Inverse-time grading:** IDMT relays combine both. Check the margin at the maximum fault current at the downstream device, where the curves are closest.\n- **Energy selectivity:** the let-through energy (I²t) of a current-limiting downstream device must stay below what trips or melts the upstream one. Use the manufacturer's selectivity tables, not just the curves.\n- **Fuses:** the upstream fuse's pre-arcing I²t must exceed the downstream fuse's total clearing I²t. For gG fuses this often means a 1.6:1 or 2:1 rating ratio, per the maker's data.\n- **Zone selective interlocking and unit protection:** a downstream device sends a blocking signal, so the upstream device can trip fast when the fault is in its own zone. Differential protection is inherently selective.\n\n**Process**\n1. Calculate the maximum and minimum fault currents at each bus.\n2. Plot all curves on one log-log chart at a common voltage, with cable and transformer damage curves and motor starting.\n3. Adjust until no curves cross below the maximum fault current, then confirm sensitivity at the minimum fault current.\n\n**Interview tip:** Selectivity is often only partial, up to a stated current. Read that limit in the table.",
+    "tags": [
+      "selectivity",
+      "protection",
+      "fuses-breakers"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "eps-07",
+    "kind": "Technical",
+    "question": "Two IEC standard inverse overcurrent relays are in series on a radial feeder. The downstream relay has 200 A pickup and TMS 0.1; the upstream relay has 400 A pickup. For a 4 kA fault, set the upstream TMS for a 0.3 s grading margin.",
+    "shortAnswer": "The standard inverse curve is t equals TMS times 0.14 over M to the power 0.02 minus 1. Downstream, M is 20, so it trips in about 0.227 s, and the upstream relay must take at least 0.527 s. Upstream, M is 10 and the curve gives 2.97 s at TMS 1, so a TMS of 0.18 gives 0.535 s.",
+    "answerMarkdown": "**Standard inverse curve (IEC 60255):** t = TMS × 0.14 / (M^0.02 − 1), where M = I_fault / I_pickup.\n\n**Downstream relay**\n- M = 4000/200 = 20.\n- 20^0.02 = e^(0.02 × ln 20) = e^0.0599 = 1.0618.\n- t = 0.1 × 0.14 / 0.0618 = **0.227 s**.\n\n**Upstream relay**\n- Required time ≥ 0.227 + 0.3 = **0.527 s**.\n- M = 4000/400 = 10, and 10^0.02 = 1.0471.\n- Time at TMS 1 = 0.14 / 0.0471 = 2.97 s.\n- TMS = 0.527 / 2.97 = 0.177, so set **0.18**, giving t = 0.18 × 2.97 = **0.535 s**.\n\n**The 0.3 s margin** covers the downstream breaker's clearing time (about 50–100 ms), relay overshoot, CT and timing errors, and a safety allowance. Electromechanical schemes used about 0.4 s.\n\n**Checks a senior engineer adds**\n- Grade at the **maximum** fault current at the downstream relay's location, where the curves come closest. At lower currents the margin grows.\n- Check that the **minimum** fault current (line end, arcing fault, minimum source) still trips each relay reliably, typically at M of 1.5 or more.\n- **CT saturation** at high current slows the relay. Check the knee-point voltage and burden, including DC offset.\n- Add **instantaneous (50)** elements upstream only where they cannot see faults beyond the next device, set above transient overreach.\n- The upstream pickup must exceed maximum load, with allowance for cold-load pickup and motor starting.\n- Earth-fault elements need their own grading study.\n\n**Interview tip:** Work one curve point by hand. It shows you understand the formula and not only the software.",
+    "tags": [
+      "protection-coordination",
+      "idmt-relays",
+      "grading"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "eps-08",
+    "kind": "Technical",
+    "question": "How do you choose the neutral earthing of an 11 kV system? Size a neutral earthing resistor that limits an earth fault to 400 A.",
+    "shortAnswer": "Solid earthing gives high fault current and low overvoltage, an isolated neutral can keep running through one earth fault but risks arcing overvoltages, and resistance earthing sits in between. For 400 A, the resistor sees the phase voltage, 11 kV over root 3, about 6.35 kV, so R is about 15.9 Ω. It must carry 400 A for its rated time, often 10 s.",
+    "answerMarkdown": "**Options**\n- **Solidly earthed:** earth-fault current approaches three-phase levels, so protection is simple and fast, and healthy-phase voltages stay near normal. Fault damage and touch voltages are severe. Common at LV and transmission levels.\n- **Resistance earthed:** limits the fault current, typically to 100–1000 A at MV. There is less damage to machine cores, yet enough current for selective earth-fault relays. Common in industrial MV networks.\n- **Isolated (unearthed):** a single earth fault draws only the capacitive charging current, so supply can continue. The healthy phases rise to line voltage relative to earth, and intermittent arcing faults can cause much higher transient overvoltages. It needs insulation monitoring and fast fault location.\n- **Resonant (Petersen coil):** a coil tuned to the network capacitance cancels most of the fault current, so many overhead-line faults self-extinguish. It needs sensitive or transient earth-fault protection.\n\n**Resistor sizing**\n- In a solid earth fault, the resistor sees the phase voltage: 11 000/√3 = **6351 V**.\n- R = 6351/400 = **15.9 Ω**.\n- Power during the fault: I²R = 400² × 15.9 = **2.54 MW**, about 25 MJ for a 10 s rating. This is a large stainless-steel grid resistor.\n- The resistor current must be at least the system's total capacitive charging current, or transient overvoltages are not controlled.\n\n**Where the neutral comes from:** the star point of a transformer or generator winding. On a delta system, a zigzag earthing transformer creates one.\n\n**Protection:** time-graded earth-fault relays on each feeder, with pickups well below 400 A, for example 10–20%, to catch high-resistance faults.\n\n**Interview tip:** Name the trade-off in one line: fault current against overvoltage and continuity of supply.",
+    "tags": [
+      "neutral-earthing",
+      "earth-faults",
+      "medium-voltage"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "eps-09",
+    "kind": "Concept",
+    "question": "Where do harmonics come from in an industrial plant, what problems do they cause, and how do you measure and mitigate them?",
+    "shortAnswer": "Non-linear loads draw distorted current: six-pulse drives mainly the 5th and 7th, single-phase supplies the 3rd. Harmonics overheat transformers, neutrals and capacitors, cause nuisance trips and distort the voltage. I measure THD and TDD at the point of common coupling, then mitigate with chokes, multi-pulse or active-front-end drives, or active filters.",
+    "answerMarkdown": "**Sources**\n- **Six-pulse rectifiers** (VFDs, DC drives, UPS): characteristic harmonics h = 6k ± 1, so the 5th, 7th, 11th and 13th. Without a choke, current THD can exceed 80%.\n- **Single-phase rectifiers** (IT equipment, LED drivers): a strong 3rd harmonic.\n- Saturated magnetics, arc furnaces and welders.\n\n**Problems**\n- **Transformers:** eddy-current loss rises with frequency squared, so harmonic loads need derating or a K-rated design.\n- **Neutral overload:** triplen harmonics (3rd, 9th) from the three phases are in phase in the neutral, so they **add**. If each phase carries 30 A of 3rd harmonic, the neutral carries 90 A, even with balanced loads.\n- **Capacitors:** their impedance falls with frequency, so they absorb harmonic current, overheat and can resonate with the supply.\n- **Voltage distortion:** harmonic currents through the source impedance distort the voltage for every user on the bus.\n- RMS-sensing nuisance trips, motor heating and torque ripple.\n\n**Measurement**\n- A class A power quality analyser at the point of common coupling, logged for at least a week.\n- Current **THD** is relative to the present fundamental, which exaggerates at light load. **TDD** is relative to maximum demand current and is the basis of the IEEE 519 limits. Voltage THD limits are typically 5–8%, depending on the voltage level.\n\n**Mitigation**\n- AC or DC chokes of 3–5% on drives: THDi drops to roughly 35–45%.\n- 12- or 18-pulse rectifiers with phase-shifting transformers.\n- Active front-end drives or active harmonic filters: typically below 5%.\n- Passive tuned filters and detuned capacitor banks.\n- Oversized neutrals and K-rated transformers.\n\n**Interview tip:** Say that you would model the harmonic spectrum before buying filters, and separate the plant's own distortion from the background.",
+    "tags": [
+      "harmonics",
+      "power-quality",
+      "thd"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "eps-10",
+    "kind": "Technical",
+    "question": "An 11 kV radial feeder is 5 km long with R = 0.2 Ω/km and X = 0.35 Ω/km per phase. It supplies 4 MW and 2 Mvar at its end. Estimate the voltage drop, then show the effect of a 1.5 Mvar capacitor bank at the load.",
+    "shortAnswer": "For a short line, the drop is about P R plus Q X over the line voltage. With R of 1 Ω and X of 1.75 Ω, that is 4 MW times 1 plus 2 Mvar times 1.75, over 11 kV, about 682 V or 6.2%. A 1.5 Mvar bank cuts the vars to 0.5 Mvar and the drop to about 443 V or 4.0%, because reactive flow drives much of the drop.",
+    "answerMarkdown": "**Approximate drop:** for short lines, ΔV ≈ (P R + Q X) / V. With three-phase P and Q and line-to-line V, it gives the line-to-line drop.\n\n**Base case**\n- R = 5 × 0.2 = 1.0 Ω; X = 5 × 0.35 = 1.75 Ω per phase.\n- ΔV = (4×10⁶ × 1.0 + 2×10⁶ × 1.75) / 11 000 = 7.5×10⁶ / 11 000 = **682 V**, or **6.2%**.\n- S = √(4² + 2²) = 4.47 MVA, so I = 4.47 MVA / (√3 × 11 kV) = **235 A**.\n- Losses = 3 I² R = 3 × 235² × 1.0 = **165 kW**, about 4% of the load.\n\n**With 1.5 Mvar of capacitors at the load**\n- Q = 2 − 1.5 = 0.5 Mvar.\n- ΔV = (4×10⁶ × 1.0 + 0.5×10⁶ × 1.75) / 11 000 = **443 V**, or **4.0%**.\n- S = 4.03 MVA, I = **212 A**, and losses ≈ **134 kW**.\n\n**What this shows**\n- On overhead MV lines X/R is often above 1, so reactive flow drives much of the voltage drop. Voltage control is largely a reactive-power problem.\n- Real power transfer depends mainly on the angle across the line; voltage magnitude depends mainly on Q.\n\n**Other tools**\n- On-load tap changers at the primary substation, and line voltage regulators.\n- A higher operating voltage or a parallel circuit.\n- Distributed generation can reverse the flow and cause **voltage rise** at the feeder end, the opposite problem.\n- Switched capacitors must not push the voltage too high at light load.\n\n**Limits:** compare with the statutory supply tolerance (often ±6% or ±10%) and the network operator's planning limits.\n\n**Interview tip:** Confirm the approximation with a load-flow study for meshed networks, long lines or large angles.",
+    "tags": [
+      "voltage-drop",
+      "distribution-feeders",
+      "reactive-power"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "eps-11",
+    "kind": "Technical",
+    "question": "A 400 V main switchboard has a prospective symmetrical fault current of 40 kA with X/R = 10. A breaker rated 40 kA Icu was proposed. Is it adequate, and how does the fault asymmetry affect the breaker, the CTs and protection coordination?",
+    "shortAnswer": "With X/R of 10, the peak factor is about 1.75, so the first peak reaches about 99 kA. A 40 kA breaker is only tested for a making peak of 2.1 times 40, or 84 kA, at a lower X/R, so it is not adequate. The same DC offset can saturate CTs, slowing relays and upsetting differential and instantaneous elements, so coordination must use the asymmetrical currents.",
+    "answerMarkdown": "**Why asymmetry happens:** current in an inductive circuit cannot jump, so a fault at an unfavourable point on the wave adds a decaying DC offset. It decays with τ = L/R = (X/R)/ω = 10/314 = **32 ms**.\n\n**Peak current (IEC 60909 method)**\n- κ = 1.02 + 0.98 e^(−3/(X/R)) = 1.02 + 0.98 × e^(−0.3) = 1.02 + 0.98 × 0.741 = **1.746**.\n- i_p = κ × √2 × I_k = 1.746 × 1.414 × 40 = **98.8 kA**.\n\n**The breaker**\n- IEC 60947-2 tests breakers in the 20–50 kA band at a power factor of 0.25, which is X/R ≈ 3.9. The rated making capacity is 2.1 × Icu = **84 kA** peak.\n- The site's 98.8 kA peak exceeds it, so the 40 kA breaker is **not adequate**. Choose the next rating, such as 50 kA Icu (105 kA making), or apply the maker's X/R correction.\n- Busbars must also withstand the peak forces and the I²t.\n\n**CTs**\n- The DC component pushes the core flux toward saturation. In the worst case the CT needs about 1 + X/R = 11 times the flux capability of the symmetrical case.\n- A saturated CT under-reports the current within a few milliseconds. Overcurrent relays slow down, and differential relays can see false spill current on through-faults. Specify transient-rated CTs (PX or TPY) where it matters, or relays with saturation detection.\n\n**Coordination**\n- Set instantaneous elements above the **asymmetrical** current for faults beyond the next device, or a relay without DC filtering can overreach.\n- Current-limiting devices cut the peak within the first half cycle, so use the maker's let-through and selectivity tables, not the symmetrical curves.\n- Check sensitivity at the minimum fault current after the offset decays.\n\n**Interview tip:** Quote X/R with every fault level.",
+    "tags": [
+      "fault-asymmetry",
+      "breaker-rating",
+      "ct-saturation"
+    ],
+    "level": "olympian"
+  },
+  {
+    "id": "eps-12",
+    "kind": "Technical",
+    "question": "After a site installed 400 kvar of plain capacitors on the 400 V bus of a 1000 kVA, 6% transformer, VFD-heavy loads began to cause capacitor failures and nuisance trips. Explain the mechanism with numbers and design the fix.",
+    "shortAnswer": "The capacitors and supply inductance resonate in parallel at an order of root of 16.7 MVA over 400 kvar, about 6.5. That sits between the drives' 5th and 7th harmonics, so those currents are amplified and distort the voltage. The fix is a detuned bank with 7% reactors, tuned near the 3.8th harmonic, with capacitors rated for the higher voltage.",
+    "answerMarkdown": "**Mechanism**\n- From the bus, the transformer looks like an inductance in parallel with the capacitors. At resonance their combined impedance peaks, so the drives' harmonic current produces a large harmonic voltage, and large currents circulate.\n- Resonant order: h_r ≈ √(S_sc / Q_c).\n- S_sc ≈ 1000 kVA / 0.06 = **16.7 MVA**, ignoring the upstream source.\n- h_r = √(16 700/400) = √41.7 = **6.5**, about 323 Hz on a 50 Hz system.\n- Six-pulse drives inject 5th (250 Hz) and 7th (350 Hz) currents, both close to resonance, so amplification of several times is common.\n- With a stepped bank the resonance moves: at 200 kvar, h_r = √83.3 = **9.1**. Some steps are worse than others, which is why the problem looks intermittent.\n- Symptoms: blown capacitor fuses, bulging cans, high voltage THD and drives tripping on overvoltage.\n\n**Fix: a detuned capacitor bank**\n- Put a series reactor in each step. With a relative impedance p = 7%, each branch tunes to h = 1/√p = 1/√0.07 = **3.78**, or 189 Hz.\n- Below that frequency the branch is capacitive and still corrects power factor. Above it the branch is inductive, so no parallel resonance can form at the 5th, 7th or higher.\n- The capacitor voltage rises to U/(1 − p) = 400/0.93 = **430 V**, plus harmonic voltage, so specify capacitors rated 480 V or more. The effective kvar per step changes too, so recheck the step sizes.\n- Use p = 14% (h ≈ 2.7) if there is a significant 3rd harmonic.\n\n**Further measures:** drive chokes or an active filter, and measurements with the bank on and off.\n\n**Interview tip:** A tuned filter sits near a harmonic to absorb it. A detuned bank deliberately avoids every harmonic present.",
+    "tags": [
+      "harmonic-resonance",
+      "detuned-capacitors",
+      "power-quality"
+    ],
+    "level": "olympian"
+  }
+]

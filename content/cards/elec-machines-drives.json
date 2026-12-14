@@ -1,0 +1,158 @@
+[
+  {
+    "id": "emd-01",
+    "kind": "Concept",
+    "question": "How does a three-phase induction motor produce torque? A 4-pole, 50 Hz motor runs at 1460 rpm at full load; what are its synchronous speed, slip and rotor frequency?",
+    "shortAnswer": "The stator's three-phase currents create a rotating magnetic field, which induces currents in the rotor bars, and those currents drag the rotor round just behind the field. Synchronous speed is 120 f over p, so 1500 rpm, and the slip is 40 over 1500, about 2.7%. The rotor currents run at slip times supply frequency, about 1.3 Hz.",
+    "answerMarkdown": "**Principle**\n1. Three windings spaced 120° apart and fed with three-phase currents produce a magnetic field of constant strength that rotates at synchronous speed.\n2. The field sweeps past the rotor bars (a squirrel cage of aluminium or copper) and induces voltages and currents in them.\n3. Those currents interact with the field to produce torque in the direction of rotation.\n4. The rotor must turn slower than the field. At synchronous speed nothing would cut the bars, so there would be no current and no torque. The difference is the **slip**.\n\n**Worked numbers**\n- n_s = 120 f / p = 120 × 50 / 4 = **1500 rpm**.\n- s = (1500 − 1460) / 1500 = **0.0267**, or 2.7%.\n- Rotor frequency f_r = s × f = 0.0267 × 50 = **1.33 Hz**.\n\n**What slip tells you**\n- Near the operating point, torque is roughly proportional to slip, so slip rises with load. At no load the motor runs close to 1500 rpm.\n- Rotor copper loss = slip × air-gap power. At 2.7% slip, about 2.7% of the power crossing the air gap becomes heat in the rotor, which is why high-slip running is inefficient.\n- Typical full-load slip is 1–5%, lower for large, efficient motors.\n\n**Reversing:** swap any two supply phases, and the field rotates the other way.\n\n**Why industry uses it:** pumps, fans, compressors and conveyors. It is rugged and cheap and has no brushes.\n\n**Interview tip:** Know the synchronous speeds for 2, 4 and 6 poles at 50 and 60 Hz, for example 3000 and 3600 rpm for a 2-pole motor.",
+    "tags": [
+      "induction-motors",
+      "slip",
+      "synchronous-speed"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "emd-02",
+    "kind": "Technical",
+    "question": "A motor nameplate reads 15 kW, 400 V Δ / 690 V Y, 1460 rpm, efficiency 91%, power factor 0.85. What current and torque should you expect at full load, and how do you connect it to a 400 V supply?",
+    "shortAnswer": "The 15 kW is shaft output, so the input is 15 over 0.91, about 16.5 kW, and the current is that over root 3 times 400 times 0.85, about 28 A. Rated torque is 9550 times kW over rpm, about 98 N·m. On a 400 V supply it must be connected in delta, which also allows star-delta starting.",
+    "answerMarkdown": "**Rated power is output**\n- The nameplate kW is mechanical power at the shaft.\n- Electrical input = 15 / 0.91 = **16.48 kW**.\n\n**Current**\n- I = P_in / (√3 × V × PF) = 16 480 / (√3 × 400 × 0.85) = 16 480 / 588.9 = **28.0 A** in delta at 400 V.\n- In star on 690 V: 28.0 × 400/690 = **16.2 A**, for the same power.\n\n**Torque**\n- T = P / ω = 15 000 / (1460 × 2π/60) = 15 000 / 152.9 = **98.1 N·m**.\n- Shortcut: T [N·m] = 9550 × P [kW] / n [rpm].\n\n**Connection**\n- Each winding is designed for 400 V.\n- On a 400 V supply, connect in **delta**, so each winding sees 400 V.\n- On a 690 V supply, connect in **star**, so each winding sees 690/√3 = 400 V.\n- A motor that runs in delta at the supply voltage can use star-delta starting: it starts in star and switches to delta.\n- Left in star on 400 V, each winding sees only 231 V, so the motor has about one third of its torque and stalls or overheats under load.\n\n**Other nameplate items**\n- Insulation class (F), temperature rise class (B), duty type (S1 continuous), IP rating, efficiency class (IE3), the locked-rotor current ratio, and the service factor on NEMA motors.\n- Set the overload relay to the nameplate full-load current for the connection actually used.\n\n**Interview tip:** Mention that current does not scale linearly at part load, because the power factor falls sharply at light load.",
+    "tags": [
+      "motor-nameplate",
+      "motor-current",
+      "torque"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "emd-03",
+    "kind": "Concept",
+    "question": "Sketch and explain the torque-speed curve of an induction motor. How does it interact with the load, and what happens if the supply voltage drops by 10%?",
+    "shortAnswer": "From standstill the motor gives locked-rotor torque, dips to a pull-up minimum, rises to breakdown torque, then falls steeply to zero at synchronous speed. It runs where its curve crosses the load curve, on the steep low-slip part. Torque scales with voltage squared, so 90% voltage gives about 81% torque, which lengthens starts and can stall a heavily loaded motor.",
+    "answerMarkdown": "**The curve, from zero to synchronous speed**\n- **Locked-rotor (starting) torque:** typically 1.5–2.5 times rated torque, at 6–8 times rated current.\n- **Pull-up torque:** the minimum during acceleration. It must stay above the load torque, or the motor hangs at low speed drawing high current.\n- **Breakdown (pull-out) torque:** the maximum, typically 2–3 times rated.\n- **Operating region:** between breakdown and synchronous speed, torque is roughly proportional to slip. Full load sits at 1–5% slip.\n\n**Matching the load**\n- The motor accelerates while its torque exceeds the load torque: T_motor − T_load = J dω/dt.\n- The steady operating point is where the curves cross on the stable, steep side.\n- Load types: centrifugal pumps and fans have torque ∝ speed², so they start easily. Conveyors and positive-displacement pumps need roughly constant torque, so they start hard. Large fans and mills have high inertia, so they take a long time.\n\n**10% undervoltage**\n- At any slip, torque ∝ V², and 0.9² = **0.81**, so the starting, pull-up and breakdown torques all fall by about 19%.\n- Running at full load, slip rises by about 1/0.81 = 1.23 times and the current rises to compensate, so winding temperature increases.\n- A high-inertia or constant-torque load may start much more slowly or not at all.\n\n**Design classes:** IEC designs N and H, or NEMA designs B and C, shape the curve. Design H or C gives higher starting torque for hard-starting loads.\n\n**Interview tip:** Mention that a large motor's own starting current dips the supply voltage, so the motor fights its own voltage drop.",
+    "tags": [
+      "torque-speed-curve",
+      "induction-motors",
+      "undervoltage"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "emd-04",
+    "kind": "Technical",
+    "question": "Compare DOL, star-delta, soft-starter and VFD starting. For a motor with 28 A full-load current, 7 times locked-rotor current and 2.2 times starting torque, what current and torque does each method give?",
+    "shortAnswer": "Direct-on-line gives the full 196 A and 2.2 times rated torque. Star-delta cuts both line current and torque to a third, about 65 A and 0.73 times rated torque, with a current spike at changeover. A soft starter limited to 3.5 times full-load current gives only a quarter of the DOL torque, while a VFD can give rated torque at roughly rated current.",
+    "answerMarkdown": "**Direct on line (DOL)**\n- Full voltage at once: I = 7 × 28 = **196 A**, starting torque 2.2 × rated.\n- Simplest and cheapest, but limited by voltage dip and mechanical shock.\n\n**Star-delta**\n- It starts in star, so each winding sees 1/√3 of its voltage. Line current and torque are each **one third** of DOL.\n- I ≈ 196/3 = **65 A**; torque ≈ 2.2/3 = **0.73 × rated**.\n- Only suits light starting loads (fans, unloaded compressors). An open transition at changeover can cause a current and torque spike close to DOL.\n- The motor must be rated for delta at the supply voltage, with six leads.\n\n**Soft starter**\n- Thyristors ramp the voltage. Current falls in proportion to voltage, but torque falls with voltage squared.\n- Limiting the current to 3.5 × FLC = **98 A**, half of DOL, gives (3.5/7)² = **25%** of DOL torque, or 0.55 × rated.\n- It gives smooth acceleration and controlled stops (useful against water hammer), but no speed control. The motor still runs at high slip during the start, so rotor heating is not reduced.\n- Usually a bypass contactor closes after the start.\n\n**VFD**\n- It changes frequency and voltage together, so the motor runs at low slip throughout.\n- It can give **rated torque at about rated current** from standstill, and around 150% for short periods.\n- It adds speed control and energy savings, at the cost of price, harmonics, insulation stress and EMC work.\n\n**Choosing**\n1. Compare each method's torque with the load's torque-speed curve.\n2. Check the voltage-dip limit at the point of connection.\n3. Check the starts per hour and the motor's thermal capacity.\n\n**Interview tip:** A soft starter limits current; it cannot start a load that DOL torque barely starts.",
+    "tags": [
+      "motor-starting",
+      "star-delta",
+      "soft-starters"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "emd-05",
+    "kind": "Technical",
+    "question": "Explain how a VFD controls an induction motor. For a 400 V, 50 Hz motor, what voltage does V/f control apply at 25 Hz, what is the DC bus voltage, and what happens above 50 Hz?",
+    "shortAnswer": "A VFD rectifies the mains to a DC bus of about 540 V for a 400 V supply, then an IGBT inverter uses PWM to make variable-frequency, variable-voltage AC. V/f control holds 8 V per hertz to keep the flux constant, so about 200 V at 25 Hz. Above 50 Hz the voltage cannot rise further, so the motor runs in field weakening, with constant power and torque falling inversely with speed.",
+    "answerMarkdown": "**Power stage**\n1. **Rectifier:** usually a six-pulse diode bridge.\n2. **DC bus:** capacitors, often with a choke, smooth the rectified voltage. For 400 V, the peak is √2 × 400 = 566 V and the loaded average is about 1.35 × 400 = **540 V**.\n3. **Inverter:** six IGBTs switching at 2–16 kHz. Pulse-width modulation makes a voltage whose average follows a sine wave, and the motor inductance smooths the current.\n\n**V/f control**\n- Air-gap flux ∝ V/f. To keep rated flux, and so rated torque per ampere, keep V/f constant: 400/50 = **8 V/Hz**.\n- At 25 Hz: 8 × 25 = **200 V**. Synchronous speed halves to 750 rpm for a 4-pole motor, and the shaft runs slightly slower because of slip.\n- At low frequency the stator resistance drop matters, so drives add **voltage boost** (IR compensation).\n\n**Above base speed (field weakening)**\n- The output voltage is capped near the supply voltage, so V/f falls and the flux weakens.\n- Available torque falls ∝ 1/f, which is constant power. Breakdown torque falls ∝ 1/f², which limits the range, typically to 1.5–2 times base speed.\n- Check mechanical limits (bearings, balance, the driven machine) before running above nameplate speed.\n\n**Better control modes**\n- **Sensorless vector:** estimates flux and torque from the measured currents, giving high torque near zero speed and better speed holding.\n- **Closed-loop vector** with an encoder: full torque at zero speed, for hoists and winders.\n\n**Practical points**\n- Self-cooled motors lose cooling at low speed, so constant-torque loads may need a separate fan.\n- Enter the motor data, run an auto-tune, and set the ramps, current limit and motor overload model.\n\n**Interview tip:** Mention that the DC bus voltage rises when the motor regenerates, which leads to braking.",
+    "tags": [
+      "vfd",
+      "v-f-control",
+      "field-weakening"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "emd-06",
+    "kind": "Concept",
+    "question": "What protection does a low-voltage induction motor need, and how do you set its overload relay?",
+    "shortAnswer": "A motor needs short-circuit and overload protection, and often phase-loss, earth-fault and winding thermistor protection. I set the overload relay to the nameplate full-load current for the actual connection, and pick the trip class from the start time: class 10 for normal starts, 20 or 30 for heavy ones. Larger motors add stall and unbalance functions in a motor-protection relay.",
+    "answerMarkdown": "**What can go wrong, and what protects against it**\n- **Short circuit:** fuses (aM or gG) or a motor-protection circuit breaker whose magnetic trip sits above the starting inrush, typically around 12–14 times its rated current.\n- **Overload:** a thermal or electronic overload relay. It models winding heating, so it tolerates the start for a set time but trips on sustained overcurrent.\n- **Phase loss and unbalance:** on two phases the remaining windings carry much more current and overheat. A small voltage unbalance causes a current unbalance several times larger. Electronic relays detect both.\n- **Earth fault:** the supply's earth-fault protection or an RCD, or a core-balance CT on larger motors.\n- **Over-temperature:** PTC thermistors in the windings measure the real temperature. They catch blocked cooling, high ambient and slow running on a VFD, which current sensing misses.\n- **Stall, undervoltage and too many starts:** motor-protection relays for larger or critical motors.\n\n**Setting the overload relay**\n- **Current:** the nameplate full-load current at the actual voltage and connection. In star-delta starters, where the relay sits in the phase windings, set it to FLC/√3, about 0.58 × FLC.\n- **Trip class:** the maximum trip time at 7.2 times the setting from cold. Class 10 (up to 10 s) suits normal starts. Class 20 or 30 suits high-inertia loads, but only if the motor's own thermal limits allow it.\n- **Reset:** manual, so a faulty motor is not restarted automatically.\n\n**Coordination:** the contactor, overload relay and short-circuit device should be a tested combination. With Type 2 coordination (IEC 60947-4-1), the starter can be used again after a short circuit, allowing only light, easily separated contact welding.\n\n**Interview tip:** A VFD has its own electronic motor overload model, which must be set from the motor data.",
+    "tags": [
+      "motor-protection",
+      "overload-relays",
+      "thermistors"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "emd-07",
+    "kind": "Technical",
+    "question": "A 220 V separately excited DC motor has an armature resistance of 0.5 Ω and draws 40 A at 1000 rpm. Find the back-EMF, torque constant and torque, and explain why it needs a starter.",
+    "shortAnswer": "The back-EMF is 220 minus 40 times 0.5, so 200 V, and k phi is 200 over 104.7 rad/s, about 1.91 V·s per radian, giving about 76 N·m at 40 A. At standstill there is no back-EMF, so only 0.5 Ω limits the current, to 440 A or eleven times rated. A starter resistor or a controlled converter ramps the armature voltage instead.",
+    "answerMarkdown": "**Equations**\n- Armature: V = E + I_a R_a.\n- Back-EMF: E = kφ × ω.\n- Torque: T = kφ × I_a, the same constant in SI units.\n\n**Worked numbers**\n- E = 220 − 40 × 0.5 = **200 V**.\n- ω = 1000 × 2π/60 = 104.7 rad/s, so kφ = 200 / 104.7 = **1.91 V·s/rad**, which is also N·m/A.\n- T = 1.91 × 40 = **76.4 N·m**. Check: E × I = 8000 W = T × ω = 76.4 × 104.7 ✓. The armature input is 8800 W, so 800 W is armature copper loss, before mechanical and core losses.\n\n**Why a starter**\n- At standstill E = 0, so I = 220 / 0.5 = **440 A**, 11 times rated. That risks commutator flashover, brush damage, supply disturbance and mechanical shock.\n- Classic starters cut out series resistors in steps as E builds. Modern drives use a thyristor or chopper converter that ramps the armature voltage under a current limit.\n\n**Speed control**\n- **Armature voltage** (below base speed): ω ≈ (V − I_a R_a)/kφ, so speed is roughly proportional to voltage, with constant torque capability.\n- **Field weakening** (above base speed): reducing φ raises speed at constant power. **Never lose the field** on a running motor, because the speed can run away. Drives include field-loss protection.\n\n**Where DC still appears:** older mills, traction, cranes and small brushed motors in actuators. Most new industrial drives use induction or permanent-magnet AC motors with VFDs, which avoid brush maintenance.\n\n**Interview tip:** The same machine becomes a generator when E exceeds V, which is how regenerative braking works.",
+    "tags": [
+      "dc-motors",
+      "back-emf",
+      "motor-starting"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "emd-08",
+    "kind": "Concept",
+    "question": "How does a synchronous machine differ from an induction machine, and how do excitation and load angle control its real and reactive power? Use an 11 kV machine with E = 7.5 kV per phase, X_s = 20 Ω and a 20° load angle.",
+    "shortAnswer": "A synchronous machine runs at exactly synchronous speed with a DC-excited rotor, so real power is set by the load angle and reactive power by the excitation. With 6.35 kV per phase, 7.5 kV internal EMF, 20 Ω and 20 degrees, P is 3 V E sine delta over X, about 2.44 MW, against a pull-out limit of about 7.1 MW. Over-excited, it exports vars like a capacitor bank.",
+    "answerMarkdown": "**Differences from an induction machine**\n- The rotor carries a DC field, or permanent magnets, and locks to the rotating stator field. There is no slip: speed is exactly 120f/p.\n- As a motor it cannot start on its own without damper windings or a VFD.\n- Its power factor is adjustable through the field current.\n\n**Power equations (round rotor, resistance neglected)**\n- P = 3 V E sin δ / X_s, with V and E per phase and δ the load angle between them.\n- Reactive output: Q = 3 V (E cos δ − V) / X_s.\n\n**Worked numbers**\n- V = 11 000/√3 = **6351 V** per phase.\n- P = 3 × 6351 × 7500 × sin 20° / 20 = 3 × 6351 × 7500 × 0.342 / 20 ≈ **2.44 MW**.\n- Q = 3 × 6351 × (7500 × 0.940 − 6351) / 20 = 3 × 6351 × 697 / 20 ≈ **0.66 Mvar** exported, because E cos δ exceeds V.\n- Steady-state pull-out at δ = 90°: P_max = 3 × 6351 × 7500 / 20 ≈ **7.1 MW**. Beyond it the machine slips poles.\n\n**Control**\n- **Real power** comes from the prime mover (generator) or the load (motor) and shows up as a change in δ.\n- **Reactive power** comes from the excitation. Over-excited, the machine supplies vars. Under-excited, it absorbs them, but the stability margin shrinks and stator end-region heating rises.\n- The capability chart bounds operation: stator current, field current, prime-mover power and the under-excitation stability limit.\n\n**Uses:** large constant-speed drives (compressors, mills) that also correct plant power factor, synchronous condensers, and almost all generators.\n\n**Interview tip:** The AVR controls excitation, and loss-of-excitation protection exists because an under-excited machine can pull out of step.",
+    "tags": [
+      "synchronous-machines",
+      "excitation",
+      "load-angle"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "emd-09",
+    "kind": "Technical",
+    "question": "A 55 kW centrifugal pump is throttled with a valve. What could a VFD save at 80% flow, and what would you check when selecting the drive and motor for this pump versus a conveyor?",
+    "shortAnswer": "By the affinity laws, power scales with speed cubed, so at 80% speed the ideal shaft power is about 51%, roughly 28 kW, before static head and efficiency effects. A pump is a variable-torque load, so a normal-duty drive usually suffices. A conveyor needs constant torque from standstill, so I would pick a heavy-duty rating and check motor cooling at low speed.",
+    "answerMarkdown": "**Affinity laws (same pump, same fluid)**\n- Q ∝ n, H ∝ n², P ∝ n³.\n- At 80% speed: flow 80%, head 64%, power 0.8³ = **51.2%**.\n- Ideal shaft power ≈ 0.512 × 55 = **28 kW**, against roughly 45–50 kW with a throttling valve, which only moves the operating point along the pump curve.\n\n**Caveats**\n- **Static head:** with a high lift the system curve does not pass through zero, so the cube law overstates savings, and below some speed the pump delivers no flow. Plot the reduced-speed pump curves against the system curve.\n- Pump and motor efficiency fall at part speed, and the drive itself loses 2–3%.\n- Stay inside the pump's allowable flow range to avoid recirculation and vibration.\n\n**Drive and motor checks for the pump**\n- **Variable torque:** torque ∝ speed², so a normal-duty rating (about 110% for 60 s) usually suffices.\n- Size the drive on **motor current**, not kW.\n- Skip any speeds that excite mechanical resonance.\n- Harmonics and EMC: chokes or a filter, and screened motor cable.\n\n**Conveyor (constant torque)**\n- Needs full torque from standstill plus break-away torque, so a **heavy-duty** rating (150% for 60 s) and vector control.\n- **Cooling:** a shaft-mounted fan at 20% speed moves little air. Check the motor's derating curve or add a separately powered fan.\n- Inclined conveyors can overhaul when stopping, which needs braking.\n- Multiple drives on one belt need master-follower torque sharing.\n\n**Business case:** saving about 20 kW for 6000 h per year at €0.15/kWh is worth about €18 000 per year, so payback is often under a year.\n\n**Interview tip:** Mention checking older motors for PWM insulation and bearing-current stress before retrofitting a drive.",
+    "tags": [
+      "vfd",
+      "affinity-laws",
+      "drive-sizing"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "emd-10",
+    "kind": "Concept",
+    "question": "A motor fed by a VFD over a 100 m cable failed with a winding insulation breakdown after a year, and its bearings show fluting. Explain both failures and how you would prevent them.",
+    "shortAnswer": "Fast IGBT edges reflect at the motor end of a long cable, so peaks can approach twice the DC bus, over 1 kV on a 400 V drive, stressing the first turns. Common-mode voltage discharges through the bearing grease, pitting the races into fluting. I would fit a dv/dt or sine filter, use inverter-duty insulation, insulated bearings or a shaft grounding ring, and screened symmetrical cable.",
+    "answerMarkdown": "**Reflected wave (insulation failure)**\n- An IGBT switches in about 50–200 ns. The pulse travels down the cable at roughly half the speed of light, about 150 m/µs, and reflects at the motor, whose surge impedance is much higher than the cable's.\n- Once the cable is longer than about v × t_r / 2 (7.5 m for a 100 ns edge), the reflection adds almost fully, so peaks approach **twice the DC bus**: about 2 × 560 = 1120 V on a 400 V drive, more with ringing and double pulses.\n- The steep front drops mostly across the first turns of the winding, and repeated partial discharge erodes standard insulation.\n\n**Bearing currents (fluting)**\n- PWM output is not balanced at every instant, so there is a **common-mode voltage** relative to earth.\n- It couples through the winding-to-rotor and winding-to-frame capacitances. The shaft voltage builds until the grease film breaks down, and each discharge melts a micro-crater. Over time the races develop a washboard pattern (fluting), then noise and failure.\n- Poor high-frequency earthing adds circulating currents through the bearings.\n\n**Prevention**\n- **Motor:** insulation designed for inverter pulses (see IEC 60034-25 or NEMA MG1 Part 31), insulated or ceramic-ball bearings, usually at the non-drive end, and a shaft grounding ring.\n- **Filters:** a dv/dt filter or output reactor slows the edges, a sine filter removes them, and a common-mode choke reduces bearing current.\n- **Cabling:** symmetrical three-core screened cable with the screen bonded 360° at both ends, and a low-impedance high-frequency bond between motor frame and drive.\n- Keep within the drive maker's cable length limit, or move the drive closer.\n\n**Interview tip:** Confirm with a shaft-voltage measurement and a vibration spectrum before you only replace the bearings.",
+    "tags": [
+      "reflected-wave",
+      "bearing-currents",
+      "vfd"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "emd-11",
+    "kind": "Technical",
+    "question": "A 400 V VFD stopping a large fan (J = 50 kg·m² at 1480 rpm) trips on DC-bus overvoltage whenever the ramp-down is shorter than a minute. Explain why and size a solution for a 10 s stop.",
+    "shortAnswer": "While decelerating, the motor generates and returns the fan's kinetic energy, about 600 kJ, to the DC bus, and a diode rectifier cannot pass it back, so the bus climbs to the trip level near 800 V. A 10 s linear stop averages 60 kW and peaks near 120 kW. I would add a brake chopper with a resistor of about 4.8 Ω or less, but not below the drive's minimum, or a regenerative front end.",
+    "answerMarkdown": "**Why it trips**\n- To slow down, the drive sets its frequency below rotor speed, so slip turns negative and the motor generates into the DC bus.\n- A diode rectifier cannot return energy to the mains, so the bus capacitors charge from their normal 540–560 V toward a trip at roughly 800 V.\n\n**Energy and power**\n- ω = 1480 × 2π/60 = **155 rad/s**.\n- E = ½ J ω² = 0.5 × 50 × 155² = **600 kJ**.\n- Over 10 s that averages 60 kW. A linear ramp needs constant braking torque, so power T × ω is highest at the start: about **120 kW** peak, falling to zero.\n- Fan drag helps at high speed, so the real peak is lower.\n\n**Brake chopper and resistor**\n- The chopper switches the resistor across the bus at about 760 V.\n- For 120 kW: R ≤ V²/P = 760²/120 000 = **4.8 Ω**, and never below the drive's minimum resistance for its chopper transistor.\n- **Energy rating:** up to 600 kJ per stop. Size the resistor's thermal duty for the stops per hour, not only the peak power.\n- Fit a thermal switch wired to stop the drive.\n\n**Alternatives**\n- **Longer ramps**, or the drive's overvoltage controller, which stretches the ramp automatically, if a 60 s stop is acceptable.\n- A **common DC bus** that passes the energy to motoring drives.\n- An **active front end** that returns power to the supply, worth it for frequent stops or cranes.\n- **Flux braking**, which burns some energy in the motor at the cost of motor heating.\n\n**Interview tip:** A coast stop is often acceptable for fans and needs no hardware.",
+    "tags": [
+      "regenerative-braking",
+      "dc-bus",
+      "brake-chopper"
+    ],
+    "level": "olympian"
+  },
+  {
+    "id": "emd-12",
+    "kind": "Technical",
+    "question": "A 200 kW, 4-pole motor starting a high-inertia fan direct on line (total J = 80 kg·m²) trips during restarts after a short stop. How do you analyse whether it can start the load safely, and what would you change?",
+    "shortAnswer": "I compute the start time from inertia and accelerating torque, and the rotor heat, which in a DOL start is at least the kinetic energy at synchronous speed, about 1 MJ here. A start near 8 s at full voltage grows sharply with supply dips, and a hot motor has less margin, so I compare with the maker's hot and cold safe stall times. A VFD removes the problem; otherwise I limit hot restarts.",
+    "answerMarkdown": "**Start time**\n- t = J Δω / T_acc, where T_acc is the average of motor torque minus load torque over the start.\n- Rated torque = 200 000 / (1490 × 2π/60) = 200 000 / 156 = **1282 N·m**.\n- If the average accelerating torque is 1500 N·m: t = 80 × 156 / 1500 = **8.3 s**.\n- At 85% voltage, motor torque falls to 72%, so T_acc can halve and the start time can double.\n\n**Rotor heating**\n- For a fixed-frequency start against zero load torque, the energy lost in the rotor equals the kinetic energy given to the load at synchronous speed. Load torque adds more.\n- ω_s = 157 rad/s, so E = ½ × 80 × 157² ≈ **0.99 MJ** in the rotor, plus stator loss in proportion to the stator-to-rotor resistance ratio.\n- The cage heats almost adiabatically. If the start approaches the **safe stall time**, bars or end rings overheat, and a hot restart has the least margin.\n\n**Analysis**\n1. Get the motor's torque-speed and current-speed curves, and its hot and cold safe stall times.\n2. Get the load torque curve and the inertia referred to the motor shaft.\n3. Simulate the start with the voltage dip calculated from the source fault level.\n4. Check that the start time is well inside the hot safe stall time and the relay's thermal model.\n\n**Fixes**\n- A **VFD** keeps slip low throughout, so rotor loss and current fall dramatically.\n- A motor designed for heavy starts, with suitable rotor bars.\n- Starts-per-hour limits and an interlock that blocks hot restarts until the motor cools.\n- Never raise the trip class without the motor maker's approval.\n\n**Interview tip:** Mention zero-speed switch protection for motors whose start time exceeds their safe stall time.",
+    "tags": [
+      "motor-starting",
+      "high-inertia",
+      "rotor-heating"
+    ],
+    "level": "olympian"
+  }
+]

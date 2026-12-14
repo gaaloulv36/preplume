@@ -90,10 +90,19 @@ public class ContentTests
         ["mech-design"] = ["mech-machine-design"],
         ["mech-manufacturing"] = ["mech-manufacturing-quality"],
         ["mech-cad"] = ["mech-cad-gdt-fea"],
+        ["elec-circuits"] = ["elec-circuits-electronics"],
+        ["elec-power"] = ["elec-power-systems"],
+        ["elec-machines"] = ["elec-machines-drives"],
+        ["elec-automation"] = ["elec-automation-control"],
+        ["elec-embedded"] = ["elec-embedded-signals"],
+        ["elec-safety"] = ["elec-safety-installation"],
     };
 
     private static readonly string[] MechanicalSections =
         ["mech-mechanics", "mech-thermal", "mech-fluids", "mech-design", "mech-manufacturing", "mech-cad"];
+
+    private static readonly string[] ElectricalSections =
+        ["elec-circuits", "elec-power", "elec-machines", "elec-automation", "elec-embedded", "elec-safety"];
 
     [Test]
     public void Sections_MatchSpecMapping()
@@ -154,6 +163,15 @@ public class ContentTests
     [TestCase("mech-manufacturing-quality")]
     [TestCase("mech-cad-gdt-fea")]
     public void MechanicalPart2_HasAtLeast10CardsPerTopic(string topicId)
+    {
+        var count = Catalog.Value.Cards.Count(c => c.TopicId == topicId);
+        Assert.That(count, Is.GreaterThanOrEqualTo(10), $"topic '{topicId}' has {count} cards");
+    }
+
+    [TestCase("elec-circuits-electronics")]
+    [TestCase("elec-power-systems")]
+    [TestCase("elec-machines-drives")]
+    public void ElectricalPart1_HasAtLeast10CardsPerTopic(string topicId)
     {
         var count = Catalog.Value.Cards.Count(c => c.TopicId == topicId);
         Assert.That(count, Is.GreaterThanOrEqualTo(10), $"topic '{topicId}' has {count} cards");
@@ -523,6 +541,63 @@ public class ContentTests
     }
 
     [Test]
+    public void JobMatcher_SoftwareAdWithCanEthernetSpiAndEmbedded_HitsNoElectricalTopic()
+    {
+        const string ad = """
+            Senior Site Reliability Engineer - Data Platform
+            You can own our Kubernetes clusters and can debug Ethernet and TCP/IP issues across data centres.
+            Our SPI-free ingestion pipeline feeds embedded analytics dashboards; experience with embedded BI tools,
+            Grafana and Prometheus is a plus. You will build CI/CD with Docker, keep the power to roll back any deploy,
+            and design circuit breakers and retries for our microservices. A degree in Computer Science or Electrical
+            Engineering is welcome. We react quickly to incidents and drive reliability across systems.
+            """;
+
+        var match = new JobMatcher(Catalog.Value.Topics).Match(ad);
+        var hits = match.Strengths.Concat(match.Gaps).Select(h => h.TopicId).ToList();
+
+        Assert.That(hits, Is.Not.Empty, "the ad should still hit software topics");
+        Assert.That(hits.Where(id => id.StartsWith("elec-")), Is.Empty, string.Join(", ", hits));
+    }
+
+    [Test]
+    public void JobMatcher_SoftwareAd_ScopedToSoftware_IsUnchangedByElectricalTopics()
+    {
+        const string ad = """
+            Backend developer with C#, ASP.NET Core, SQL Server and Docker. Firmware experience in embedded C
+            and CAN bus is a plus. Kubernetes and Azure knowledge helps.
+            """;
+
+        var matcher = new JobMatcher(Catalog.Value.Topics);
+        var scoped = matcher.Match(ad, TopicIdsFor("software"));
+        var withoutElectrical = new JobMatcher(Catalog.Value.Topics.Where(t => !t.Id.StartsWith("elec-")).ToList())
+            .Match(ad, TopicIdsFor("software"));
+
+        Assert.That(scoped.Strengths.Concat(scoped.Gaps).Select(h => h.TopicId),
+            Is.EqualTo(withoutElectrical.Strengths.Concat(withoutElectrical.Gaps).Select(h => h.TopicId)));
+        Assert.That(scoped.Strengths.Concat(scoped.Gaps).Select(h => h.TopicId).Where(id => id.StartsWith("elec-")), Is.Empty);
+    }
+
+    [Test]
+    public void JobMatcher_ElectricalAd_ScopedToElectrical_FindsElectricalTopics()
+    {
+        const string ad = """
+            Electrical Engineer - Industrial Power and Drives
+            You will run power system studies in ETAP, including load flow, short circuit studies and protection
+            coordination, specify switchgear and power transformers, and design power factor correction.
+            You will select and commission VFDs and induction motors, and review power electronics and
+            analog circuit design for our control boards.
+            """;
+
+        var scope = TopicIdsFor("electrical");
+        var match = new JobMatcher(Catalog.Value.Topics).Match(ad, scope);
+        var hits = match.Strengths.Concat(match.Gaps).Select(h => h.TopicId).ToList();
+
+        Assert.That(hits, Is.SupersetOf(new[] { "elec-power-systems", "elec-machines-drives", "elec-circuits-electronics" }),
+            string.Join(", ", hits));
+        Assert.That(hits, Is.SubsetOf(scope), "every scored topic is in the electrical field or core");
+    }
+
+    [Test]
     public void JobMatcher_OrdinaryProse_HasNoFalseHits()
     {
         // Everyday job-ad wording that must not be mistaken for technical skills.
@@ -588,9 +663,13 @@ public class ContentTests
         Assert.That(catalog.FindSection("soft")!.Track, Is.EqualTo(Tracks.Core));
         Assert.That(catalog.Sections.Where(s => MechanicalSections.Contains(s.Id)).Select(s => s.Track),
             Is.All.EqualTo("mechanical"));
-        Assert.That(catalog.Sections.Where(s => s.Id != "soft" && !MechanicalSections.Contains(s.Id)).Select(s => s.Track),
+        Assert.That(catalog.Sections.Where(s => ElectricalSections.Contains(s.Id)).Select(s => s.Track),
+            Is.All.EqualTo("electrical"));
+        var softwareSections = SectionMapping.Keys.Except(MechanicalSections).Except(ElectricalSections).Where(id => id != "soft");
+        Assert.That(catalog.Sections.Where(s => softwareSections.Contains(s.Id)).Select(s => s.Track),
             Is.All.EqualTo("software"));
-        Assert.That(catalog.SectionIdsFor("software"), Is.EquivalentTo(SectionMapping.Keys.Except(MechanicalSections)));
+        Assert.That(catalog.SectionIdsFor("software"), Is.EquivalentTo(softwareSections.Append("soft")));
         Assert.That(catalog.SectionIdsFor("mechanical"), Is.EquivalentTo(MechanicalSections.Append("soft")));
+        Assert.That(catalog.SectionIdsFor("electrical"), Is.EquivalentTo(ElectricalSections.Append("soft")));
     }
 }

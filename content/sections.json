@@ -15,5 +15,11 @@
   { "id": "mech-fluids", "name": "Fluids, Hydraulics & Pneumatics", "icon": "waves", "description": "Bernoulli, Reynolds number, pressure losses, pumps and cavitation, hydraulic and pneumatic circuits.", "track": "mechanical" },
   { "id": "mech-design", "name": "Machine Design & Materials", "icon": "cog", "description": "Shafts, bearings, gears, fasteners, springs, fits and tolerances, material selection and heat treatment.", "track": "mechanical" },
   { "id": "mech-manufacturing", "name": "Manufacturing & Quality", "icon": "factory", "description": "Machining, casting, forming, welding, additive, DFM, lean, SPC, FMEA and root cause analysis.", "track": "mechanical" },
-  { "id": "mech-cad", "name": "Drawings, GD&T, CAD & Simulation", "icon": "compass", "description": "Drawing standards, GD&T, tolerance stack-ups, CAD practice and finite element analysis.", "track": "mechanical" }
+  { "id": "mech-cad", "name": "Drawings, GD&T, CAD & Simulation", "icon": "compass", "description": "Drawing standards, GD&T, tolerance stack-ups, CAD practice and finite element analysis.", "track": "mechanical" },
+  { "id": "elec-circuits", "name": "Circuits & Electronics", "icon": "cpu", "description": "Circuit laws, Thevenin and Norton, AC phasors, resonance, filters, op-amps, diodes, transistors and power supplies.", "track": "electrical" },
+  { "id": "elec-power", "name": "Power Systems & Distribution", "icon": "zap", "description": "Three-phase power, power factor correction, transformers, per-unit, fault current, protection and harmonics.", "track": "electrical" },
+  { "id": "elec-machines", "name": "Electrical Machines & Drives", "icon": "cog", "description": "Induction, synchronous and DC machines, motor starting, VFDs, braking and motor protection.", "track": "electrical" },
+  { "id": "elec-automation", "name": "Automation, PLC & Control", "icon": "factory", "description": "PLC scan cycle, IEC 61131-3 languages, I/O and interlocks, SCADA and HMI, PID tuning, sensors and fieldbus.", "track": "electrical" },
+  { "id": "elec-embedded", "name": "Embedded, Digital & Signals", "icon": "binary", "description": "Digital logic, microcontrollers, interrupts, ADCs and sampling, serial buses, PCB layout, signal integrity and EMC.", "track": "electrical" },
+  { "id": "elec-safety", "name": "Standards, Safety & Installation", "icon": "shield", "description": "Earthing systems, cable sizing and voltage drop, RCDs and breakers, arc flash, lockout/tagout, testing and hazardous areas.", "track": "electrical" }
 ]
