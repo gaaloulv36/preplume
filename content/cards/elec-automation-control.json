@@ -1,0 +1,166 @@
+[
+  {
+    "id": "eac-01",
+    "kind": "Concept",
+    "question": "How does a PLC scan cycle work? If a PLC scans every 10 ms, can it reliably see a 2 ms pulse from a sensor, and what is its worst-case response time?",
+    "shortAnswer": "A PLC copies all inputs into an image table, runs the program against that snapshot, writes the output image to the outputs, then does communication and housekeeping, and repeats. A 2 ms pulse can fall entirely between two input reads, so a 10 ms scan can miss it. Worst-case response is roughly the input filter plus two scans plus the output delay.",
+    "answerMarkdown": "**The cycle**\n1. **Input scan:** the CPU reads every input into the process image.\n2. **Program execution:** the logic runs top to bottom against that frozen image.\n3. **Output update:** the output image is written to the physical outputs.\n4. **Housekeeping:** communication, diagnostics and the watchdog check. If a scan overruns the watchdog time, the CPU stops.\n\n**Consequences**\n- An input cannot change halfway through a scan, so the logic always sees a consistent picture.\n- If two rungs write the same output, the last one wins. This \"double coil\" is a classic bug.\n- Some controllers (for example ControlLogix) update I/O asynchronously at a set RPI, so copy inputs to internal tags at the start of a routine if consistency matters.\n\n**The 2 ms pulse:** the input is read once every 10 ms, so a 2 ms pulse can begin and end between two reads. Options:\n- a high-speed counter or a latching (pulse-catch) input module;\n- a hardware interrupt input that runs a short event task;\n- stretching the pulse in the sensor or with a timer relay.\n\n**Worst-case response**\n- Input filter (say 3 ms) + up to two scans (the change arrives just after the input read, then waits for the next program pass) + output delay (about 1 ms for a transistor, around 10 ms for a relay).\n- With a 10 ms scan and a transistor output, about 3 + 20 + 1 = **24 ms**.\n\n**Interview tip:** Mention cyclic interrupt tasks (such as Siemens OB35 or a periodic task in Studio 5000) for PID loops, because a free-running scan time jitters.",
+    "tags": [
+      "plc",
+      "scan-cycle",
+      "io"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "eac-02",
+    "kind": "Concept",
+    "question": "Name the IEC 61131-3 programming languages. When would you choose ladder logic, function block diagram, structured text or sequential function charts?",
+    "shortAnswer": "IEC 61131-3 defines ladder diagram, function block diagram, structured text, sequential function chart and the old instruction list, which is deprecated. I use ladder for discrete interlocks that maintenance staff must read, FBD for continuous control, structured text for maths, data handling and reusable blocks, and SFC for step-by-step sequences.",
+    "answerMarkdown": "**The languages**\n- **Ladder diagram (LD):** contacts and coils, like a relay schematic. Easy for electricians to troubleshoot online.\n- **Function block diagram (FBD):** blocks wired by signals. Natural for PID loops, scaling and analog signal chains.\n- **Structured text (ST):** a Pascal-like text language with IF, CASE, loops and arrays.\n- **Sequential function chart (SFC):** steps, transitions and actions, for sequences and batch phases.\n- **Instruction list (IL):** assembler-like. It was deprecated in the third edition, so avoid it for new work.\n\n**How I choose**\n- **Ladder:** motor starters, permissives, interlocks and anything the night shift must fault-find at 3 a.m.\n- **FBD:** analog conditioning, PID and loops where the signal flow is the story.\n- **ST:** calculations, recipe handling, string and array work, communication parsing, and the inside of reusable function blocks. It is also the easiest to diff in version control.\n- **SFC:** machine sequences (home, fill, heat, drain) and unit procedures, because the active step is visible online.\n\n**Common practice:** mix them. A motor or valve function block is written in ST, but it is called from ladder or FBD so it is still readable on site.\n\n**The other part of the standard:** it also defines the software model: configuration, resources, tasks, programs, function blocks with instance data, functions, and data types. Function blocks with instances are how you build a reusable device library.\n\n**Vendor names:** Siemens TIA Portal calls them LAD, FBD, SCL and GRAPH. Rockwell Studio 5000 offers ladder, FBD, ST and SFC.\n\n**Interview tip:** Say you pick the language for whoever maintains the code, not for the author.",
+    "tags": [
+      "plc",
+      "iec-61131-3",
+      "programming"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "eac-03",
+    "kind": "Concept",
+    "question": "What is the difference between sinking and sourcing I/O, and how do you wire a PNP proximity sensor? Which interlocks belong in the PLC program and which must not depend on it?",
+    "shortAnswer": "A PNP sensor sources 24 V into the input when active, so it needs a sinking input whose common goes to 0 V; an NPN sensor needs a sourcing input. Process interlocks and permissives belong in the PLC program. Emergency stops, guard interlocks and other safety functions must use safety-rated hardware such as a safety relay or safety PLC, never only standard PLC logic.",
+    "answerMarkdown": "**Sinking and sourcing**\n- **PNP (sourcing) sensor:** brown to +24 V, blue to 0 V, black output switches +24 V to the input. The input module must **sink**: its common goes to 0 V. Usual in Europe.\n- **NPN (sinking) sensor:** the output pulls the input to 0 V, so the module must **source**, with its common at +24 V.\n- Mixing them gives an input that never turns on. Check the module wiring diagram, not just the label.\n\n**Fail-safe wiring habits**\n- Stop buttons and limit switches that stop motion use **normally closed** contacts, so a broken wire stops the machine.\n- Use run feedback from a contactor auxiliary contact, not just the command bit.\n- Put flyback diodes or suppressors on DC coils, and interposing relays for loads beyond the output rating.\n\n**Interlocks in the PLC program**\n- Permissives: a pump starts only if its suction valve is open and the tank level is above low-low.\n- Process trips: stop a heater on high temperature or lost flow.\n- Sequencing interlocks between machines.\n\n**What must not depend on standard PLC logic**\n- Emergency stop, guard doors, light curtains, two-hand controls and similar safety functions.\n- They must be built from safety-rated parts: a safety relay, a safety PLC or safety I/O, designed to ISO 13849-1 or IEC 62061. The emergency stop function is also covered by IEC 60204-1 and ISO 13850.\n- A standard PLC can monitor and report them, but the stop must not rely on its output alone.\n- In process plants, safety instrumented functions sit in a separate SIS designed to IEC 61511.\n\n**Interview tip:** Say that the basic control system and the safety system must not share a single point of failure.",
+    "tags": [
+      "plc",
+      "io-wiring",
+      "interlocks",
+      "functional-safety"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "eac-04",
+    "kind": "Technical",
+    "question": "A 0 to 10 bar pressure transmitter gives 4 to 20 mA into a 250 Ω PLC input. What current and voltage do you expect at 6.5 bar, why does the signal start at 4 mA, and how do you check the loop power budget from a 24 V supply?",
+    "shortAnswer": "Current is 4 plus 16 times 0.65, which is 14.4 mA, giving 3.6 V across 250 Ω. The live zero lets the system tell a real zero from a broken wire and lets a two-wire transmitter power itself. The loop budget is supply voltage minus the transmitter's minimum terminal voltage, divided by the highest loop current.",
+    "answerMarkdown": "**Scaling**\n- I = 4 + 16 × (6.5/10) = 4 + 10.4 = **14.4 mA**.\n- Across 250 Ω: V = 14.4 mA × 250 Ω = **3.6 V**. The span 4–20 mA becomes 1–5 V.\n- In the PLC: pressure = (I − 4)/16 × 10 bar.\n\n**Why a live zero**\n- 0 mA means a fault (broken wire, dead transmitter), not zero pressure.\n- A two-wire transmitter powers itself from the loop, so it must run on less than 4 mA, which the live zero always provides.\n- NAMUR NE 43 treats roughly 3.8–20.5 mA as the measuring range. Currents at or below 3.6 mA, or at or above 21 mA, signal a failure, and the transmitter can be set to fail upscale or downscale.\n- Current loops ignore voltage drop in the wire and resist noise far better than a 0–10 V signal.\n\n**Loop power budget**\n- Each element takes voltage: transmitter minimum (say 12 V from the datasheet), the 250 Ω input, cable, and any isolator or IS barrier.\n- Budget at the highest current the transmitter can drive, say 22 mA: (24 − 12) V / 0.022 A = **545 Ω** maximum.\n- Minus 250 Ω for the input leaves about **295 Ω** for cable and barrier.\n- Check at the minimum supply voltage, not the nominal.\n\n**HART:** a digital FSK signal rides on the 4–20 mA loop and needs a loop resistance of at least about 230 Ω, which the 250 Ω input provides.\n\n**Interview tip:** Say how you would set fault detection in the PLC: flag under 3.6 mA and over 21 mA, and decide what the control logic does with a bad value.",
+    "tags": [
+      "4-20ma",
+      "instrumentation",
+      "transmitters"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "eac-05",
+    "kind": "Technical",
+    "question": "Explain the P, I and D actions of a PID controller. A step test on a heater shows a gain of 2 °C per % output, 30 s dead time and a 300 s time constant. Tune a PI or PID controller.",
+    "shortAnswer": "P reacts to the present error, I removes steady-state offset, and D reacts to the rate of change. Ziegler-Nichols reaction-curve rules give a gain of 6 % per °C, 60 s integral and 15 s derivative, which is aggressive. Lambda tuning with a 60 s closed-loop time constant gives a calmer PI: gain about 1.7 % per °C and integral time 300 s.",
+    "answerMarkdown": "**The three actions**\n- **P:** output ∝ error. Alone it leaves an offset on most processes.\n- **I:** output grows while error persists, so it removes offset, but too much causes overshoot and slow oscillation.\n- **D:** reacts to the rate of change and adds damping, but amplifies noise. Apply it to the PV, not the error, and filter it.\n\n**Model from the step test (first order plus dead time)**\n- K = 2 °C/%, θ = 30 s, τ = 300 s. τ/θ = 10, so the loop is easy to control.\n\n**Ziegler-Nichols reaction curve**\n- Kc = 1.2 τ/(K θ) = 1.2 × 300/(2 × 30) = **6 %/°C**.\n- Ti = 2θ = **60 s**, Td = 0.5θ = **15 s**.\n- It aims for quarter-amplitude decay, so expect overshoot. It is a starting point, not an answer.\n\n**Lambda (IMC) tuning for PI**\n- Kc = τ/(K (λ + θ)) and Ti = τ.\n- With λ = 60 s: Kc = 300/(2 × 90) = **1.67 %/°C**, Ti = **300 s**.\n- A larger λ is slower and more robust. Lambda gives no overshoot on setpoint changes and suits loops that interact.\n\n**Practical points**\n- Check units: many controllers use gain in %/% of span, so convert using the PV range.\n- Add anti-windup so the integral stops when the output saturates.\n- Use bumpless transfer between manual and auto.\n- Run the controller at a fixed sample time, about a tenth of θ or faster.\n\n**Interview tip:** Say you would test with small setpoint steps and a load disturbance, not just one setpoint change.",
+    "tags": [
+      "pid",
+      "control-loops",
+      "tuning"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "eac-06",
+    "kind": "Concept",
+    "question": "What is the difference between SCADA, a DCS and an HMI? What makes an operator display and alarm system good?",
+    "shortAnswer": "An HMI is the operator interface to a machine or unit, SCADA supervises geographically spread assets through PLCs and RTUs, and a DCS integrates control of a whole process plant on one engineering database. A good system shows abnormal conditions at a glance, uses colour only for meaning, and has rationalised alarms, each needing an operator action, at a rate one person can handle.",
+    "answerMarkdown": "**The terms**\n- **HMI:** a panel or PC screen for one machine or unit. Start, stop, setpoints, local alarms.\n- **SCADA:** supervisory control and data acquisition across sites (pipelines, water networks, wind farms). PLCs or RTUs do the real control; SCADA polls them, often over slow or unreliable links, and keeps history and alarms.\n- **DCS:** a distributed control system for a continuous process plant (refinery, chemicals, power). Controllers, I/O, displays, history and alarms come from one vendor and one database, with strong redundancy and online changes.\n- The lines blur: modern SCADA packages and PLC-based systems now do a lot of what a DCS does.\n\n**Good displays (ISA-101 ideas)**\n- Grey, low-contrast backgrounds. Bright colour is reserved for abnormal states and alarms.\n- Show trends and values against limits, not just numbers.\n- A hierarchy: plant overview, area, unit and detail faceplates.\n- Consistent symbols and navigation, and never use colour as the only cue.\n\n**Alarm management (ISA-18.2, EEMUA 191)**\n- Every alarm must indicate an abnormal condition that needs a timely operator action. If no action exists, it is an event, not an alarm.\n- Rationalise: document cause, consequence, response and priority for each alarm.\n- Targets: on the order of one alarm per 10 minutes per operator in normal running. ISA-18.2 calls 10 or more alarms in 10 minutes a flood.\n- Fix chattering alarms with deadbands and delays, and use state-based suppression.\n\n**Security:** segment the control network and apply IEC 62443 practices. Never connect SCADA directly to the internet.\n\n**Interview tip:** Give an example of an alarm you removed or redesigned and why.",
+    "tags": [
+      "scada",
+      "hmi",
+      "dcs",
+      "alarm-management"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "eac-07",
+    "kind": "Concept",
+    "question": "Compare Modbus, PROFIBUS, PROFINET, EtherNet/IP, EtherCAT, IO-Link and OPC UA. How would you choose a network for a new machine?",
+    "shortAnswer": "Modbus is simple register polling; PROFIBUS is the older serial fieldbus; PROFINET and EtherNet/IP are the main real-time Ethernet networks for Siemens and Rockwell; EtherCAT gives very fast cycles for motion. IO-Link links single smart sensors, and OPC UA carries structured data to SCADA and IT. I choose by controller vendor, timing need and device support.",
+    "answerMarkdown": "**The networks**\n- **Modbus RTU / TCP:** client-server (master-slave) polling of 16-bit registers and coils. No data types or device profiles. RTU uses RS-485 with 120 Ω termination at both ends. Universal and simple, but slow and loosely defined.\n- **PROFIBUS DP:** RS-485 fieldbus up to 12 Mbit/s with a cyclic master. Huge installed base, now mostly replaced by PROFINET. PROFIBUS PA serves process instruments.\n- **PROFINET:** Siemens' Ethernet I/O system. RT for normal cyclic I/O at millisecond cycles; IRT with scheduled switches for motion. Device names and GSDML files.\n- **EtherNet/IP:** Rockwell's, built on CIP. Producer-consumer I/O connections at a requested packet interval (RPI); CIP Motion and CIP Safety on top.\n- **EtherCAT:** each frame passes through every slave, which reads and inserts data on the fly. Cycles well under 1 ms with distributed clocks, ideal for multi-axis motion.\n- **IO-Link:** a three-wire point-to-point link from a master port to one sensor or actuator, for parameters and diagnostics. Not a fieldbus.\n- **OPC UA:** a vendor-neutral information model with security, for SCADA, MES and cloud links. Client-server or PubSub; real-time only with TSN.\n- **CANopen and DeviceNet:** CAN-based, still common on mobile machines and small drives.\n\n**How I choose**\n- Follow the controller platform: PROFINET for Siemens, EtherNet/IP for Rockwell.\n- Hard motion sync: EtherCAT, PROFINET IRT or CIP Motion.\n- Check that the drives, valve islands and safety devices support it, including the safety profile (PROFIsafe, CIP Safety, FSoE).\n- Plan diagnostics, the topology (line, ring with MRP or DLR), and the separation from the plant network.\n\n**Interview tip:** Ask about the maintenance team's skills and spares, not just the datasheet speed.",
+    "tags": [
+      "fieldbus",
+      "industrial-ethernet",
+      "profinet",
+      "modbus"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "eac-08",
+    "kind": "Concept",
+    "question": "What are SIL and Performance Level? Explain how IEC 61508, IEC 61511, IEC 62061 and ISO 13849-1 relate, and walk through designing a guard-door interlock.",
+    "shortAnswer": "SIL and Performance Level both express how much risk reduction a safety function must deliver, with targets for probability of dangerous failure. IEC 61508 is the generic base standard, IEC 61511 applies it to process plants, and IEC 62061 and ISO 13849-1 apply to machinery. For a guard door I assess the risk, set the required PL, design the architecture, calculate and validate it.",
+    "answerMarkdown": "**The concepts**\n- A **safety function** reduces a specific risk, such as \"opening the guard stops the spindle and keeps it stopped\".\n- **SIL 1–4** (IEC 61508 family) and **PL a–e** (ISO 13849-1) both rate its integrity.\n- High-demand targets are in dangerous failures per hour: PL d and SIL 2 both mean 10⁻⁷ to 10⁻⁶ per hour; PL e and SIL 3 mean 10⁻⁸ to 10⁻⁷.\n- Low-demand process functions use average probability of failure on demand: SIL 1 is 10⁻² to 10⁻¹, SIL 2 is 10⁻³ to 10⁻², SIL 3 is 10⁻⁴ to 10⁻³.\n- Hardware numbers are not enough: you also need systematic capability (a managed life cycle, software rules) and architectural constraints (hardware fault tolerance).\n\n**How the standards relate**\n- **IEC 61508:** the generic standard for electrical, electronic and programmable safety systems and devices.\n- **IEC 61511:** the process-sector version for users and integrators of safety instrumented systems.\n- **IEC 62061:** machinery, expressed in SIL.\n- **ISO 13849-1:** machinery, expressed in PL, using categories (B, 1, 2, 3, 4), MTTFd, diagnostic coverage and common cause failure.\n- **ISO 12100** covers the machinery risk assessment that comes first.\n\n**Guard-door interlock walk-through**\n1. Risk assessment: a severe injury (S2), frequent access (F2), avoidance hardly possible (P2) gives **PLr e** on the risk graph. A less frequent or less severe case may give PL d.\n2. Architecture: two-channel coded interlock switches, a monitored safety relay or safety PLC, and two contactors with mirrored feedback, which is category 3 or 4.\n3. Calculate PL from MTTFd, DCavg and CCF (often in SISTEMA) and check it meets PLr.\n4. Validate per ISO 13849-2: fault injection, function test, documented results.\n\n**Interview tip:** Mention defeat resistance: an interlock that is easy to bypass is not safe in practice.",
+    "tags": [
+      "functional-safety",
+      "sil",
+      "performance-level",
+      "machinery-safety"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "eac-09",
+    "kind": "Technical",
+    "question": "A reactor temperature loop drives a steam valve directly and upsets every time the steam header pressure swings. How would you restructure it with cascade and feedforward control, and how would you commission it?",
+    "shortAnswer": "Add an inner steam-flow loop so the temperature controller sets a flow setpoint and header pressure swings are corrected in seconds. Add feedforward from measured feed flow so the steam demand changes before the temperature moves. Commission inside out: tune the flow loop first, then close the temperature loop in cascade, then add and trim the feedforward.",
+    "answerMarkdown": "**Why the single loop struggles:** a header pressure drop cuts steam flow at a fixed valve position, and the temperature only shows it after the reactor's thermal lag.\n\n**Cascade**\n- Inner (secondary) loop: a steam flow controller moving the valve.\n- Outer (primary) loop: the temperature controller, whose output is the flow setpoint.\n- The flow loop rejects pressure upsets in seconds and also linearises the valve.\n- Rule of thumb: the inner loop should be at least 3–5 times faster than the outer loop, or they fight.\n\n**Feedforward**\n- Measure the main load disturbance, such as feed flow or feed temperature, and add a steam flow demand in proportion.\n- Static gain from an energy balance: steam needed per kg of feed.\n- Add dynamic compensation (lead-lag and dead time) if the disturbance and the steam reach the temperature at different speeds.\n- Feedback still trims what the model misses.\n\n**Commissioning sequence**\n1. Check the flow transmitter and valve. Do a stroke test for deadband and stiction.\n2. Tune the flow loop in auto with setpoint steps. A fast, slightly damped response is fine.\n3. Put it in cascade mode and do a step test of the outer loop with flow setpoint as the manipulated variable.\n4. Tune the temperature loop more slowly, for example with lambda tuning.\n5. Add feedforward at about half gain, watch the response to a feed change, then increase it.\n\n**Details that matter**\n- Bumpless transfer: the primary must track the secondary setpoint when not in cascade.\n- Windup: if the valve saturates, the outer integral must stop. Use external reset feedback from the inner loop's actual flow.\n- Clamp the flow setpoint range.\n\n**Interview tip:** Say how you prove the benefit: trend temperature deviation during a header pressure swing before and after.",
+    "tags": [
+      "cascade-control",
+      "feedforward",
+      "pid",
+      "commissioning"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "eac-10",
+    "kind": "Concept",
+    "question": "How would you structure the PLC software for a packaging line with several machines so that it is reusable, testable and easy to maintain?",
+    "shortAnswer": "I use a layered model like ISA-88: reusable control modules for motors, valves and sensors, equipment modules for functions, and a unit state machine such as PackML on top. Every device block has the same modes, alarms and interfaces. The project is in version control, tested in simulation, and proven in FAT and SAT.",
+    "answerMarkdown": "**Layers**\n- **Control modules:** one tested function block per device type (motor, VFD, valve, analog input). Each has the same pattern: commands, modes (auto, manual, out of service), interlocks, feedback timeout alarms, and an HMI faceplate interface.\n- **Equipment modules:** groups that perform a function, such as an infeed conveyor or a glue unit.\n- **Unit or machine:** a state machine coordinating the equipment.\n- This follows the ISA-88 physical model. ISA-88 also covers recipes and procedures for batch plants.\n\n**State machine**\n- PackML (ISA-TR88.00.02) defines standard states: Stopped, Starting, Idle, Execute, Completing, Complete, Held, Suspended, Stopping, Aborting, Aborted, Resetting, Clearing.\n- Standard states let line controllers and MES coordinate machines from different builders, and give standard OEE data.\n- Implement it as a CASE statement in structured text or as SFC, with one owner for each state change.\n\n**Conventions**\n- Naming and tag standards, and UDTs for each device type.\n- No logic hidden in the HMI. The PLC owns every decision.\n- Interlocks visible: show which permissive blocks a start.\n- Alarm classes and texts defined in the device block, not hand-written per instance.\n\n**Testing**\n- Unit-test device blocks in a simulator (PLCSIM Advanced, Studio 5000 Logix Emulate or CODESYS soft PLC).\n- A virtual commissioning model of the line, if the budget allows.\n- FAT at the builder's site, then SAT on site with I/O loop checks.\n\n**Version control:** export the project in text form (for example TIA Portal Openness, L5X files or PLCopen XML) into Git, with reviews. At least keep dated archives and a change log.\n\n**Interview tip:** Say that a good library cuts commissioning time because every motor behaves and fails the same way.",
+    "tags": [
+      "plc",
+      "software-architecture",
+      "isa-88",
+      "packml"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "eac-11",
+    "kind": "Technical",
+    "question": "A flow loop cycles with a period of about 40 s. The flow moves in near-square steps while the controller output ramps up and down in a triangle. Lowering the gain only makes the period longer. Diagnose it and fix it.",
+    "shortAnswer": "The pattern points to valve stiction: the integral term ramps the output until the stem breaks free and jumps, overshoots, and the cycle repeats. Gain changes only stretch the cycle, because the sticking band stays. Confirm with a manual test and small output steps, then repair the valve; meanwhile reduce integral action or add compensation.",
+    "answerMarkdown": "**Reading the pattern**\n- Flow is a fast, self-regulating loop. With a sticky valve the stem stays put while the output changes, then jumps once the force beats static friction.\n- The PV therefore moves in steps (square-ish), while the integral keeps ramping the output (triangle).\n- Lower gain means the output ramps more slowly to the breakaway point, so the period grows but the cycle remains.\n- An over-tuned loop looks different: smooth, sine-like waves that die away when the gain drops.\n\n**Confirming it**\n1. Put the loop in manual. If the cycling stops, the cause is in the loop, not an external disturbance.\n2. Step the output in small increments (0.5%, then 1%, then 2%), waiting each time. Note the step at which flow finally moves: that is the stick band, say 2%.\n3. Compare output, positioner feedback and flow. If the positioner shows the stem not moving, stiction is confirmed. If the stem moves but flow does not, look at the valve trim or sizing.\n4. Check the operating point. An oversized valve working at 5–10% open makes any stick band worse because the flow gain is high there.\n\n**Size of the effect:** with a 2% stick band and a valve gain of 5 m³/h per %, each jump is about 10 m³/h. No tuning can control finer than that.\n\n**Fixes**\n- Root cause: maintain the valve. Packing, actuator size, positioner calibration, or resize the valve.\n- Meanwhile: reduce integral action or add a small deadband so the loop stops hunting.\n- Stiction compensation, for example a \"knocker\" that adds short pulses to the output, can help but wears the valve.\n- Verify after repair with the same small-step test.\n\n**Interview tip:** Say that stiction is common and often wrongly blamed on tuning.",
+    "tags": [
+      "control-valves",
+      "stiction",
+      "loop-diagnostics",
+      "pid"
+    ],
+    "level": "olympian"
+  },
+  {
+    "id": "eac-12",
+    "kind": "Technical",
+    "question": "A high-pressure trip needs SIL 2 in low demand. It uses one transmitter (λDU 3×10⁻⁷ per hour), a certified logic solver (PFDavg 1×10⁻⁴) and one shutdown valve (λDU 2×10⁻⁶ per hour), proof-tested yearly. Does it meet SIL 2, and what would you change?",
+    "shortAnswer": "With PFDavg about λDU times T over 2, the transmitter gives 1.3×10⁻³, the valve 8.8×10⁻³ and the logic solver 1×10⁻⁴, about 1.0×10⁻² in total. That is just above the SIL 2 limit of 10⁻², so the loop only reaches SIL 1. A second valve in 1oo2 brings the total to about 2.4×10⁻³, which is SIL 2 with margin.",
+    "answerMarkdown": "**Simplified formulas (low demand, no diagnostics, perfect proof test)**\n- 1oo1: PFDavg ≈ λDU × T/2.\n- 1oo2: PFDavg ≈ (λDU T)²/3 + β λDU T/2, where β is the common cause fraction.\n- T = 8760 h.\n\n**Single-channel loop**\n- Transmitter: 3×10⁻⁷ × 4380 = **1.31×10⁻³**.\n- Logic solver: **1.0×10⁻⁴**.\n- Valve: 2×10⁻⁶ × 4380 = **8.76×10⁻³**.\n- Total ≈ **1.02×10⁻²**, just outside the SIL 2 band (10⁻³ to 10⁻²). It is SIL 1.\n- The final element dominates, which is typical.\n\n**Options**\n1. **1oo2 valves** in series, either closing trips. λDU T = 0.0175, so (0.0175)²/3 = 1.0×10⁻⁴, and with β = 10%, 0.1 × 8.76×10⁻³ = 8.8×10⁻⁴. Valves ≈ 9.8×10⁻⁴. Total ≈ **2.4×10⁻³**: SIL 2 with a factor of about 4 margin. Common cause, not the redundancy, now dominates, so use diverse valves or separate solenoids.\n2. **Proof test every 6 months:** total ≈ 6.6×10⁻⁴ + 1×10⁻⁴ + 4.4×10⁻³ = 5.1×10⁻³. SIL 2, but only a factor of 2 margin, and it needs more downtime.\n3. **Partial stroke testing** of the valve to find some dangerous failures online. It helps, but take only credit you can justify.\n\n**What the simple sum hides**\n- Imperfect proof tests: undetected failures build up over the valve's life, so model proof test coverage.\n- Architectural constraints and systematic capability under IEC 61511: hardware fault tolerance, prior use or certified devices.\n- Spurious trips: 1oo2 doubles them. 2oo3 transmitters balance safety and availability.\n- Use credible failure data for the actual service, not just the catalogue.\n\n**Interview tip:** Say that a SIL verification is only as good as its failure rates and its proof test procedure.",
+    "tags": [
+      "functional-safety",
+      "sil-verification",
+      "pfd",
+      "safety-instrumented-systems"
+    ],
+    "level": "olympian"
+  }
+]

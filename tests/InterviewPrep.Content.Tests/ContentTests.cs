@@ -177,6 +177,29 @@ public class ContentTests
         Assert.That(count, Is.GreaterThanOrEqualTo(10), $"topic '{topicId}' has {count} cards");
     }
 
+    [TestCase("elec-automation-control")]
+    [TestCase("elec-embedded-signals")]
+    [TestCase("elec-safety-installation")]
+    public void ElectricalPart2_HasAtLeast10CardsPerTopic(string topicId)
+    {
+        var count = Catalog.Value.Cards.Count(c => c.TopicId == topicId);
+        Assert.That(count, Is.GreaterThanOrEqualTo(10), $"topic '{topicId}' has {count} cards");
+    }
+
+    [Test]
+    public void Electrical_IsReady_WithNoFeatures_AndCardsInEverySection()
+    {
+        var catalog = Catalog.Value;
+        var electrical = catalog.FindTrack("electrical")!;
+        Assert.That(electrical.Status, Is.EqualTo(TrackStatus.Ready));
+        Assert.That(electrical.Features, Is.Empty, "no code judge or IL explorer");
+        foreach (var section in ElectricalSections)
+        {
+            var topics = catalog.TopicsInSection(section).Select(t => t.Id).ToHashSet();
+            Assert.That(catalog.Cards.Count(c => topics.Contains(c.TopicId)), Is.GreaterThanOrEqualTo(10), section);
+        }
+    }
+
     [Test]
     public void Mechanical_IsReady_WithNoFeatures_AndCardsInEverySection()
     {
@@ -598,6 +621,35 @@ public class ContentTests
     }
 
     [Test]
+    public void JobMatcher_AutomationAd_ScopedToElectrical_FindsElectricalTopics_AndDropsSoftware()
+    {
+        const string ad = """
+            Electrical and Automation Engineer - Process Plant
+            You will do PLC programming in TIA Portal and Studio 5000, build SCADA and HMI screens, and handle PID tuning
+            on PROFINET and Modbus networks. You will design control panels in EPLAN, select VFDs and motor control
+            centres, and write embedded C for STM32 microcontrollers with CAN bus links, including PCB layout in Altium.
+            You will do cable sizing to IEC 60364, arc flash studies and testing and commissioning in ATEX hazardous areas.
+            Experience with Python, SQL Server and Docker for our data logging is a plus.
+            """;
+
+        var scope = TopicIdsFor("electrical");
+        var matcher = new JobMatcher(Catalog.Value.Topics);
+        var scopedMatch = matcher.Match(ad, scope);
+        var scoped = scopedMatch.Strengths.Concat(scopedMatch.Gaps).Select(h => h.TopicId).ToList();
+
+        var elecHits = scoped.Where(id => id.StartsWith("elec-")).ToList();
+        Assert.That(elecHits, Has.Count.GreaterThanOrEqualTo(4), string.Join(", ", elecHits));
+        Assert.That(elecHits, Is.SupersetOf(new[] { "elec-automation-control", "elec-embedded-signals", "elec-safety-installation" }));
+        Assert.That(scoped, Is.SubsetOf(scope), "every scored topic is in the electrical field or core");
+
+        // Unscoped, the same ad also hits software topics; the electrical scope is what removes them.
+        var unscoped = matcher.Match(ad);
+        var softwareHits = unscoped.Strengths.Concat(unscoped.Gaps).Select(h => h.TopicId).Where(id => !scope.Contains(id)).ToList();
+        Assert.That(softwareHits, Is.Not.Empty, "the unscoped ad should hit at least one software topic");
+        Assert.That(scoped.Intersect(softwareHits), Is.Empty, "the electrical scope drops the software topics the unscoped match found");
+    }
+
+    [Test]
     public void JobMatcher_OrdinaryProse_HasNoFalseHits()
     {
         // Everyday job-ad wording that must not be mistaken for technical skills.
@@ -627,7 +679,7 @@ public class ContentTests
         [
             ("software", "Software Engineering", "code-2", "violet", TrackStatus.Ready, ["codeJudge", "ilExplorer"]),
             ("mechanical", "Mechanical Engineering", "cog", "orange", TrackStatus.Ready, []),
-            ("electrical", "Electrical & Electronics", "zap", "yellow", TrackStatus.ComingSoon, []),
+            ("electrical", "Electrical & Electronics", "zap", "yellow", TrackStatus.Ready, []),
             ("marketing", "Marketing", "megaphone", "pink", TrackStatus.ComingSoon, []),
         ];
         var tracks = Catalog.Value.Tracks;
@@ -650,6 +702,7 @@ public class ContentTests
         Assert.That(ready, Is.Not.Empty);
         Assert.That(ready, Does.Contain("software"));
         Assert.That(ready, Does.Contain("mechanical"));
+        Assert.That(ready, Does.Contain("electrical"));
     }
 
     [Test]

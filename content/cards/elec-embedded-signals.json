@@ -1,0 +1,167 @@
+[
+  {
+    "id": "ees-01",
+    "kind": "Concept",
+    "question": "What is the difference between combinational and sequential logic? Explain setup and hold time, and why an asynchronous input needs a synchronizer.",
+    "shortAnswer": "Combinational logic outputs depend only on the present inputs, while sequential logic also stores state in flip-flops clocked by an edge. Data must be stable for the setup time before the clock edge and the hold time after it. An asynchronous input can violate that and leave a flip-flop metastable, so it passes through two flip-flops in series before the logic uses it.",
+    "answerMarkdown": "**Combinational vs sequential**\n- **Combinational:** gates, multiplexers, adders, decoders. Output = f(inputs now), after a propagation delay.\n- **Sequential:** flip-flops, registers, counters, state machines. Output depends on inputs and stored state, updated on a clock edge.\n- Synchronous design puts combinational logic between registers, all on one clock.\n\n**Timing**\n- **Setup time:** the data must be stable this long before the active clock edge.\n- **Hold time:** it must stay stable this long after the edge.\n- Maximum clock: f ≤ 1/(t_clk-to-Q + t_logic + t_setup). With 2 ns + 5 ns + 1 ns = 8 ns, f ≤ **125 MHz**. Clock skew and jitter eat into this.\n- Hold violations are fixed by adding delay, not by slowing the clock.\n\n**Metastability**\n- A button, a UART line or a signal from another clock domain can change at any moment, including inside the setup-hold window.\n- The flip-flop can then hover between 0 and 1 for an unbounded, though usually short, time. Downstream logic may read it differently in different places.\n- **Fix:** a two flip-flop synchronizer. The first may go metastable; it has a whole clock period to resolve before the second samples it. The mean time between failures grows exponentially with the time allowed, so two stages are usually enough, and three for very fast clocks.\n- A synchronizer works for single bits only. For buses across clock domains, use a handshake or an asynchronous FIFO with Gray-code pointers.\n\n**Microcontrollers:** GPIO inputs already have synchronizer stages, but you still need debouncing for mechanical contacts.\n\n**Interview tip:** Say that most \"random\" FPGA bugs are unsynchronised inputs or missed clock-domain crossings.",
+    "tags": [
+      "digital-logic",
+      "timing",
+      "metastability"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "ees-02",
+    "kind": "Technical",
+    "question": "A push button connects a 3.3 V microcontroller input to ground. Why do you need a pull-up, what value would you choose, and how do you debounce the button?",
+    "shortAnswer": "Without a pull-up the input floats and reads random values, so a resistor holds it high until the button pulls it low. A 10 kΩ pull-up draws only 0.33 mA when pressed and is stiff enough against noise. Contacts bounce for a few milliseconds, so debounce in hardware with an RC filter and Schmitt trigger, or in software by requiring several stable samples.",
+    "answerMarkdown": "**Why a pull-up**\n- A CMOS input has almost no input current, so an unconnected pin floats. It picks up noise and can sit mid-rail, which also raises supply current.\n- The pull-up defines the released state as 1, and the button pulls the pin to 0 (active low).\n\n**Choosing the value**\n- Current when pressed: I = 3.3 V / 10 kΩ = **0.33 mA**. Fine for most designs; use 47–100 kΩ for battery products.\n- Too high a value makes the input sensitive to leakage and noise, and slows the edge with stray capacitance.\n- Internal pull-ups (typically 30–50 kΩ on many MCUs) are fine on the board, but use a stronger external one for long wires to a front panel.\n\n**Bounce:** mechanical contacts chatter for roughly 1–10 ms, sometimes longer when worn. The MCU sees several presses.\n\n**Hardware debounce**\n- An RC low-pass with a time constant of a few milliseconds, for example 10 kΩ and 470 nF, τ = 4.7 ms.\n- Feed it into a Schmitt-trigger input so the slow edge gives one clean transition.\n- Add a small series resistor so the capacitor does not discharge straight through the contacts.\n\n**Software debounce**\n- Sample the pin every 5 ms from a timer and accept a new state only after 3–4 identical readings (about 15–20 ms).\n- Do not debounce with a blocking delay inside an interrupt.\n- A pin-change interrupt can wake the device, then the timer takes over.\n\n**Also:** a button on a front panel is exposed to ESD, so add a TVS diode or series resistor near the connector.\n\n**Interview tip:** Say which you prefer: software debounce costs no parts, hardware debounce suits interrupts and wake-up.",
+    "tags": [
+      "gpio",
+      "microcontrollers",
+      "debouncing"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "ees-03",
+    "kind": "Concept",
+    "question": "Compare UART, SPI, I²C and CAN. When would you use each one?",
+    "shortAnswer": "UART is a simple asynchronous point-to-point link for consoles and modules; SPI is a fast, full-duplex bus with a chip select per device for ADCs, displays and flash; I²C uses two open-drain wires and addresses for many slow on-board sensors. CAN is a differential, multi-master bus with arbitration and strong error handling, for robust links between boards and vehicles.",
+    "answerMarkdown": "**UART**\n- Asynchronous: both ends agree the baud rate. Start bit, 8 data bits, optional parity, stop bit.\n- 115 200 baud with 8N1 sends 10 bits per byte, so **11 520 bytes/s**.\n- Clocks must match within a few percent overall. Use RS-232 or RS-485 transceivers for longer wires.\n- Use for debug consoles, GPS and modem modules.\n\n**SPI**\n- Synchronous, full duplex: SCLK, MOSI (COPI), MISO (CIPO) and one chip select per device.\n- Four modes set by clock polarity and phase (CPOL, CPHA). Getting these wrong is the classic bug.\n- Tens of MHz on a board. No addressing, no acknowledge, no standard error checking.\n- Use for ADCs, DACs, displays, flash memory and SD cards.\n\n**I²C**\n- Two open-drain wires (SDA, SCL) with pull-ups. 7-bit addresses, acknowledge after each byte.\n- 100 kHz, 400 kHz or 1 MHz (Fast-mode Plus). Bus capacitance is limited (400 pF in standard and fast mode), which sizes the pull-ups.\n- A slave can hang the bus by holding SDA low; recover by clocking SCL nine times.\n- Use for many low-speed sensors, EEPROMs and power management chips on one board.\n\n**CAN**\n- Differential pair (CAN_H, CAN_L), 120 Ω termination at both ends.\n- Multi-master: message IDs arbitrate bit by bit without losing data. CRC, acknowledge and automatic retransmission.\n- Classic CAN up to 1 Mbit/s over short buses; CAN FD speeds up the data phase.\n- Use for vehicles, machines, robots, and links between boards in noisy places.\n\n**Interview tip:** Pick by distance, speed, number of devices and noise, and mention that SPI and I²C are meant for one board, not long cables.",
+    "tags": [
+      "serial-buses",
+      "uart",
+      "spi",
+      "i2c",
+      "can-bus"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "ees-04",
+    "kind": "Technical",
+    "question": "What happens on an ARM Cortex-M when an interrupt fires? What belongs in an interrupt service routine, and how do you share data safely with the main loop?",
+    "shortAnswer": "The NVIC checks priority, the core stacks eight registers in hardware, loads the vector and runs the handler, typically in 12 cycles on a Cortex-M3 or M4. Keep the ISR short: clear the flag, move data to a buffer and signal a task. Share data with volatile variables, a lock-free ring buffer or brief critical sections.",
+    "answerMarkdown": "**What the hardware does**\n- The peripheral sets a pending bit; the NVIC compares its priority with the running code. On Cortex-M, a lower number means a higher priority.\n- The core automatically stacks R0–R3, R12, LR, PC and xPSR (eight words; more with the FPU), loads the handler address from the vector table and enters handler mode.\n- Entry takes about 12 cycles on M3 and M4 with zero-wait memory. Tail-chaining skips the unstack and restack between back-to-back interrupts.\n- A higher-priority interrupt can pre-empt a lower one. Priority grouping splits preemption and sub-priority.\n\n**What goes in an ISR**\n- Read the data, clear the interrupt flag, put the data in a buffer, set a flag or give a semaphore, return.\n- Do not block, call printf, allocate memory or wait on a peripheral.\n- Clear the flag early. A late clear followed by a fast return can re-enter the ISR because of bus write buffering; a read back or DSB prevents it.\n- With an RTOS, call only the FromISR APIs and keep ISRs that call them below the RTOS's maximum syscall priority.\n\n**Sharing data safely**\n- Mark shared variables **volatile** so the compiler re-reads them. Volatile does not make them atomic.\n- A 32-bit aligned read or write is atomic on Cortex-M; a read-modify-write or a 64-bit value is not.\n- Single producer, single consumer: a ring buffer where only the ISR writes the head and only the main loop writes the tail needs no lock.\n- Otherwise use a short critical section: disable interrupts (or raise BASEPRI), copy, restore.\n- LDREX and STREX give lock-free updates on M3 and above.\n\n**Interview tip:** Say how you would measure interrupt latency: toggle a GPIO on entry and watch it on a scope.",
+    "tags": [
+      "interrupts",
+      "cortex-m",
+      "embedded-c",
+      "concurrency"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "ees-05",
+    "kind": "Technical",
+    "question": "A sensor signal with content up to 1 kHz is sampled by a 12-bit ADC at 10 kS/s with a 3.3 V reference. There is interference near 9.2 kHz. What is the LSB size, what is the Nyquist frequency, and what anti-aliasing approach do you need?",
+    "shortAnswer": "One LSB is 3.3 V over 4096, about 0.81 mV, and the Nyquist frequency is 5 kHz. The 9.2 kHz interference folds to 0.8 kHz, inside the signal band, where no digital filter can remove it. You need a steep analog filter before the ADC, or better, oversample at about 100 kS/s with a simple filter and then filter and decimate digitally.",
+    "answerMarkdown": "**Resolution**\n- LSB = 3.3 V / 4096 = **0.806 mV**.\n- Ideal SNR = 6.02 × 12 + 1.76 = **74 dB**. Real converters lose 1–2 bits to noise and distortion (check ENOB).\n\n**Nyquist and aliasing**\n- Nyquist = fs/2 = **5 kHz**. Anything above it folds back: f_alias = |f − k × fs|.\n- 9.2 kHz aliases to |9.2 − 10| = **0.8 kHz**, right in the 0–1 kHz band. After sampling it is indistinguishable from real signal.\n- Not everything above Nyquist is equally harmful. Only frequencies near multiples of fs (9–11 kHz, 19–21 kHz, ...) fold into 0–1 kHz. An interference at 7 kHz would fold to 3 kHz, outside the band, and a digital filter could remove it.\n\n**Option 1: analog filter at 10 kS/s**\n- The filter must pass 1 kHz but reject 9 kHz, only 3 octaves away.\n- A second-order filter at 1.5 kHz gives about 40 log(9/1.5) = **31 dB** at 9 kHz, far short of 74 dB.\n- You would need a high-order active filter, with its cost, tolerance and phase issues.\n\n**Option 2: oversample**\n- Sample at 100 kS/s. The first band that folds into 0–1 kHz is now 99–101 kHz.\n- A second-order filter at 2 kHz gives about 40 log(99/2) = **68 dB** there, close to the 12-bit floor.\n- A digital low-pass removes the 9.2 kHz interference, then decimate by 10 to 10 kS/s. Averaging also adds some resolution for white noise.\n\n**Also:** place the anti-aliasing RC close to the ADC, and size its capacitor for the sampling kickback of a SAR converter.\n\n**Interview tip:** Say that anti-aliasing must happen before the sampler; afterwards it is too late.",
+    "tags": [
+      "adc",
+      "nyquist",
+      "aliasing",
+      "signal-processing"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "ees-06",
+    "kind": "Technical",
+    "question": "You want to use a 10-bit PWM output from a timer clocked at 64 MHz as a cheap DAC for a 0 to 100 Hz signal, with less than 10 mV of ripple at 3.3 V. What PWM frequency do you get, and what filter do you need?",
+    "shortAnswer": "With 1024 counts the PWM runs at 64 MHz over 1024, which is 62.5 kHz. A single RC needs a time constant of about 1.3 ms to keep ripple under 10 mV at 50% duty, which puts its corner near 120 Hz and attenuates the signal band. A second-order filter around 500 Hz gives over 80 dB of rejection at 62.5 kHz and leaves the band flat.",
+    "answerMarkdown": "**PWM frequency**\n- f_PWM = 64 MHz / 1024 = **62.5 kHz**, period T = 16 µs.\n- More bits means a lower frequency: 12 bits would give only 15.6 kHz, which is harder to filter.\n\n**Single RC filter**\n- For τ much greater than T, the peak-to-peak ripple ≈ V × D(1 − D) × T/τ. It is worst at D = 0.5.\n- For ≤ 10 mV: τ ≥ 3.3 × 0.25 × 16 µs / 0.01 V = **1.32 ms**.\n- Corner frequency = 1/(2π × 1.32 ms) ≈ **120 Hz**. A 100 Hz signal would already drop by about 2 dB and lag by about 40°. A first-order filter forces a bad trade-off.\n\n**Second-order filter**\n- A Sallen-Key low-pass (or two buffered RC stages) at 500 Hz rolls off at 40 dB per decade.\n- At 62.5 kHz: (62 500/500)² = 15 625, about **84 dB**.\n- The fundamental of a 50% square wave of 3.3 V has a peak of (4/π) × 1.65 = 2.1 V. After 84 dB it is about 0.13 mV, well under the target.\n- The 100 Hz band now sees only a small loss, and the op-amp buffer also gives a low output impedance.\n\n**Accuracy limits**\n- The output is only as good as the supply that the GPIO switches between, so a noisy 3.3 V rail appears in the output. Use a clean supply or a buffer with a reference.\n- GPIO output resistance and unequal rise and fall times add error near 0% and 100%.\n\n**Alternatives:** a real DAC on the MCU, an external SPI DAC, or a higher PWM frequency with fewer bits plus dithering.\n\n**Interview tip:** Say you would check the result with an FFT on a scope, not just a ripple reading.",
+    "tags": [
+      "pwm",
+      "dac",
+      "filters",
+      "microcontrollers"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "ees-07",
+    "kind": "Concept",
+    "question": "What layout rules do you follow on a four-layer mixed-signal PCB with a buck converter, a microcontroller and a precision ADC?",
+    "shortAnswer": "Use a solid ground plane next to the signal layers and keep every return path unbroken under its trace. Make the buck converter's hot loop tiny, keep the switch node small and away from analog parts, and put decoupling capacitors right at each supply pin. Place parts in zones, power, digital and analog, so noisy currents never flow through the ADC area.",
+    "answerMarkdown": "**Stack-up**\n- A common four-layer choice: signal, ground, power, signal. Every signal layer then sits next to a reference plane.\n- Keep the ground plane solid. Splitting it usually creates more problems than it solves; zone the parts instead.\n\n**Return paths**\n- At high frequency, return current flows in the plane directly under the trace. A slot or gap under the trace forces a detour, a loop antenna and crosstalk.\n- When a signal changes layer, put a ground via or stitching capacitor next to its via.\n\n**Buck converter**\n- The **hot loop** (input capacitor, high-side switch, low-side switch) carries sharp current edges. Make it as small as possible, with the input capacitor right at the switches.\n- Keep the switch node copper small: it has large dV/dt and couples capacitively.\n- Route the feedback trace from the output capacitor away from the inductor and the switch node.\n\n**Decoupling**\n- A 100 nF capacitor at each supply pin, with short vias to the planes, plus bulk capacitance nearby.\n\n**Precision ADC**\n- Place the anti-aliasing RC and the reference capacitor right at the ADC pins.\n- Keep digital lines and the switching supply away from the analog front end. Route SPI so its return current does not pass under the input.\n- Connect AGND and DGND pins of the converter to the same plane at the chip, as most datasheets recommend.\n\n**Other checks**\n- Trace widths for current (IPC-2152 charts), thermal vias under hot parts.\n- Creepage and clearance where mains is present.\n- Test points, fiducials and a DFM review with the board maker.\n\n**Interview tip:** Say that you think about where each return current flows, not just where the trace goes.",
+    "tags": [
+      "pcb-layout",
+      "mixed-signal",
+      "grounding"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "ees-08",
+    "kind": "Technical",
+    "question": "Explain CAN bus arbitration and bit timing. At 500 kbit/s, what is the bit time, roughly how long can the bus be, and why does it need exactly two 120 Ω terminations?",
+    "shortAnswer": "A dominant 0 overrides a recessive 1, so nodes transmit their ID bit by bit and drop out when they lose, and the lowest ID wins without corrupting the frame. At 500 kbit/s a bit lasts 2 µs, and the round-trip delay must fit before the sample point, which limits the bus to about 100 m. Two 120 Ω resistors match the cable at both ends, giving 60 Ω across the lines.",
+    "answerMarkdown": "**Arbitration**\n- The bus is wired-AND: a dominant bit (0) overrides recessive (1).\n- Each node sends its identifier and reads the bus. A node that sends recessive but reads dominant stops and becomes a receiver.\n- The lowest ID wins and its frame continues untouched, so arbitration is non-destructive and IDs set priority.\n- Every node must see each bit within the same bit time, which ties bus length to bit rate.\n\n**Bit timing**\n- Bit time at 500 kbit/s = **2 µs**.\n- It is split into time quanta: sync segment, propagation segment, phase segment 1, sample point, phase segment 2. For example 16 quanta of 125 ns with the sample point at 14/16 = **87.5%**, a common recommendation.\n- The propagation segment must cover the round trip: cable delay (about 5 ns/m) both ways plus transceiver and controller delays.\n- Rule-of-thumb lengths: 1 Mbit/s ~40 m, 500 kbit/s ~**100 m**, 250 kbit/s ~250 m, 125 kbit/s ~500 m.\n\n**Termination**\n- A twisted pair has a characteristic impedance of about 120 Ω. A 120 Ω resistor at **each end** stops reflections.\n- Measured between CAN_H and CAN_L with power off, a correct bus reads about **60 Ω**. 120 Ω means one is missing; 40 Ω means one too many.\n- Keep stubs short; long stubs reflect.\n\n**Robustness**\n- Bit stuffing after five equal bits keeps nodes synchronised.\n- CRC, acknowledge, and error counters. A node goes error passive when a counter exceeds 127 and bus-off when its transmit error counter exceeds 255, so a faulty node cannot jam the bus forever.\n\n**Interview tip:** Mention CAN FD, which raises the data-phase rate after arbitration and carries up to 64 data bytes.",
+    "tags": [
+      "can-bus",
+      "arbitration",
+      "bit-timing",
+      "serial-buses"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "ees-09",
+    "kind": "Technical",
+    "question": "When must a PCB trace be treated as a transmission line? For a 50 Ω microstrip driven by an edge with a 1 ns rise time, estimate the critical length and choose a termination.",
+    "shortAnswer": "Treat a trace as a transmission line when its delay is a sizeable fraction of the edge rise time; a common rule is longer than about a sixth of the distance the edge travels. On FR-4 microstrip signals move about 15 cm per ns, so with a 1 ns edge that is about 25 mm. For a point-to-point line, a series resistor at the driver of about 50 Ω minus its output impedance is the usual fix.",
+    "answerMarkdown": "**Why rise time matters, not clock frequency**\n- The edge contains energy up to about 0.35/t_r to 0.5/t_r, here **350–500 MHz**, whatever the clock rate.\n- A 10 MHz clock with a 1 ns edge needs the same care as a 100 MHz one.\n\n**Critical length**\n- Speed on FR-4 microstrip ≈ c/√ε_eff, with ε_eff ≈ 3 to 3.4, so roughly **15 cm/ns** (stripline is slower, about 14.5 cm/ns).\n- Edge length = 1 ns × 150 mm/ns = 150 mm.\n- Rule of thumb: lines longer than 1/6 of that, about **25 mm**, need controlled impedance and termination. Some engineers use 1/4; either way, lines of a few centimetres matter.\n\n**Reflections**\n- Γ = (Z_L − Z0)/(Z_L + Z0). A CMOS input is nearly open, so Γ ≈ +1 and the voltage doubles at the load, giving overshoot and ringing.\n\n**Termination choices**\n- **Series (source):** R = Z0 − R_out. With a driver of about 17 Ω, use **33 Ω**. No DC power, works for one load at the end of the line. Loads in the middle of the line see a half-height step.\n- **Parallel (end):** 50 Ω to ground or a Thevenin pair. Clean edges for several loads, but draws DC current.\n- **AC termination:** R in series with C at the end; no DC current, but the edge rate changes.\n- **Differential pairs:** 100 Ω across the receiver (LVDS, USB, Ethernet).\n\n**Other signal integrity points**\n- Keep the reference plane continuous under the trace.\n- Crosstalk: space aggressive lines at least three trace widths apart, and limit parallel run length.\n- Check with an IBIS-based simulation.\n\n**Interview tip:** Say that slower edges, when the protocol allows, are the cheapest signal integrity and EMC fix.",
+    "tags": [
+      "signal-integrity",
+      "transmission-lines",
+      "pcb-layout"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "ees-10",
+    "kind": "Concept",
+    "question": "Your product fails radiated emissions at 150 MHz, and the peak disappears when the USB cable is removed. How do you find the source and fix it?",
+    "shortAnswer": "The cable is acting as an antenna, driven by common-mode current, and a few microamps can be enough to fail class B. I find the harmonic source, here likely the sixth harmonic of a 25 MHz clock, measure cable current with a clamp probe, then fix the coupling path. Typical fixes are a solid connector-to-chassis reference, a common-mode choke or filtering at the connector, and better return paths.",
+    "answerMarkdown": "**Why the cable matters**\n- Differential currents in a small loop radiate weakly. Common-mode current, flowing the same way on all wires of a cable, turns the cable into a monopole antenna.\n- A simple estimate shows that only a few **microamps** of common-mode current at 150 MHz on a cable of about a metre reach the class B limits.\n\n**Finding the source**\n1. Identify the frequency: 150 MHz is 6 × 25 MHz, so suspect a 25 MHz crystal, an Ethernet PHY or a clock-derived bus.\n2. Measure the cable's common-mode current with an RF current clamp and a spectrum analyser. Track changes in dB; you do not need absolute field strength.\n3. Use a near-field H-probe over the board to find where the 150 MHz energy is strongest: clock traces, a regulator, a chip.\n4. Clip a ferrite on the cable. If the peak drops, the cable path is confirmed.\n\n**Common coupling paths**\n- The board ground at the connector is noisy relative to the chassis or the cable shield, because return currents cross a split or a narrow neck.\n- Shields bonded with a pigtail instead of 360° to the chassis.\n- A clock trace routed near the connector or over a plane gap.\n\n**Fixes, cheapest first**\n- Reduce the source: slow edge rates, series resistors on clocks, spread-spectrum clocking, turn off unused clock outputs.\n- Fix return paths and connect the connector ground to the chassis at the entry point.\n- Filter at the connector: a common-mode choke rated for the USB data rate, ESD and filter parts placed at the entry.\n- Shielding as a last resort.\n\n**Interview tip:** Say that EMC is cheapest at the layout stage and most expensive after tooling.",
+    "tags": [
+      "emc",
+      "emissions",
+      "common-mode",
+      "pcb-layout"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "ees-11",
+    "kind": "Technical",
+    "question": "You must remove 50 Hz mains hum from a sensor signal sampled at 1 kS/s on a Cortex-M4. Compare a moving-average FIR with an IIR notch, and explain how you would implement them.",
+    "shortAnswer": "A 20-sample moving average spans exactly one 50 Hz period, so it nulls 50 Hz and its harmonics, but it also cuts the signal above about 22 Hz. An IIR biquad notch at 50 Hz with pole radius 0.98 removes only a band about 6 Hz wide and keeps the rest. On a Cortex-M4 with an FPU, I would run the biquad in single-precision float with CMSIS-DSP.",
+    "answerMarkdown": "**Moving average (FIR)**\n- N = fs/50 = 1000/50 = **20** samples, exactly one mains period.\n- Its response has zeros at multiples of fs/N = 50 Hz, so it removes 50 Hz and every harmonic.\n- It is also a low-pass: the −3 dB point is about 0.44 × fs/N ≈ **22 Hz**.\n- Linear phase, group delay (N − 1)/2 = **9.5 ms**, always stable, and cheap with a running sum.\n\n**IIR notch (biquad)**\n- Zeros on the unit circle at ω0 = 2π × 50/1000 = 0.314 rad; poles at the same angle with radius r.\n- H(z) = (1 − 2cos ω0 z⁻¹ + z⁻²) / (1 − 2r cos ω0 z⁻¹ + r² z⁻²), with cos ω0 = 0.951, scaled to unity gain at DC.\n- Notch width ≈ (1 − r) fs/π. With r = 0.98: about **6.4 Hz**, enough to cover normal mains frequency drift.\n- Signals above and below the notch pass, but the phase shifts near 50 Hz, and harmonics need more notches.\n\n**Implementation**\n- The M4F has a single-precision FPU, so float biquads (for example CMSIS-DSP arm_biquad_cascade_df1_f32) are fast and avoid scaling.\n- In fixed point, poles near the unit circle are sensitive to coefficient rounding: use Q31 coefficients, a 64-bit accumulator, Direct Form I, and check for limit cycles.\n- Run the filter in the ADC DMA callback or a fixed-rate task, so the sample rate is exact.\n- If the mains frequency drifts beyond the notch, track it with a frequency measurement or use an adaptive notch.\n\n**Interview tip:** Also ask whether the hum can be removed at the source: shielding, differential inputs, grounding.",
+    "tags": [
+      "dsp",
+      "digital-filters",
+      "fir",
+      "iir"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "ees-12",
+    "kind": "Technical",
+    "question": "A 16-bit SAR ADC with a 4.096 V reference shows about 6 LSB RMS noise on a steady input, while the datasheet promises about 1 LSB. The front end is a gain-of-10 op-amp stage with 20 nV/√Hz noise and 1 MHz bandwidth. How do you budget and find the noise?",
+    "shortAnswer": "One LSB is 62.5 µV, so 6 LSB is 375 µV RMS. The amplifier alone gives 20 nV/√Hz over about 1.57 MHz of noise bandwidth times a gain of 10, about 250 µV, so it explains most of it, and the rest comes from the ADC side. Band-limit the front end to the signal bandwidth, then hunt the remainder with a shorted-input test and an FFT.",
+    "answerMarkdown": "**Budget in RMS terms**\n- LSB = 4.096 V / 65 536 = **62.5 µV**. Measured 6 LSB = **375 µV RMS**.\n- Uncorrelated noise adds as a root sum of squares.\n\n**Front-end noise**\n- Noise bandwidth of a single-pole 1 MHz response ≈ 1.57 MHz.\n- Input-referred: 20 nV/√Hz × √1.57 MHz ≈ 25 µV. Times a gain of 10: **≈ 250 µV**, or 4 LSB.\n- The signal only needs, say, 10 kHz. A filter there gives a noise bandwidth of about 15.7 kHz and front-end noise of 20 nV × √15 700 × 10 ≈ **25 µV**, ten times less.\n\n**What remains**\n- √(375² − 250²) ≈ **280 µV** (about 4.5 LSB) comes from somewhere else.\n- **Shorted-input test:** short the ADC input at the chip to its reference ground. If the noise is still about 4.5 LSB, the problem is the reference, layout or digital activity, not the front end.\n- **Input at zero vs near full scale:** reference noise scales with the code, so if noise grows at full scale, decouple the reference better (a large low-ESR capacitor right at the pin) or use a quieter reference.\n- **FFT the codes:** spikes reveal coupled tones. A 500 kHz buck sampled at 150 kS/s aliases to 50 kHz; 50 Hz and its harmonics point to grounding.\n- **Timing:** SPI activity or GPIO edges during the conversion couple into the input. Read data only in the quiet phase, as the datasheet recommends.\n\n**Then improve**\n- Band-limit the front end, fix the reference and layout, then average: averaging N samples reduces white noise by √N.\n\n**Interview tip:** Say that you always convert every noise source to the same units at the same point before comparing them.",
+    "tags": [
+      "adc",
+      "noise-analysis",
+      "analog-front-end",
+      "mixed-signal"
+    ],
+    "level": "olympian"
+  }
+]
