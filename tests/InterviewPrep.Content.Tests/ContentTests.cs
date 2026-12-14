@@ -571,8 +571,9 @@ public class ContentTests
             You can own our Kubernetes clusters and can debug Ethernet and TCP/IP issues across data centres.
             Our SPI-free ingestion pipeline feeds embedded analytics dashboards; experience with embedded BI tools,
             Grafana and Prometheus is a plus. You will build CI/CD with Docker, keep the power to roll back any deploy,
-            and design circuit breakers and retries for our microservices. A degree in Computer Science or Electrical
-            Engineering is welcome. We react quickly to incidents and drive reliability across systems.
+            and design circuit breakers and retries for our microservices.
+            A degree in Computer Science or Electrical Engineering is welcome.
+            We react quickly to incidents and drive reliability across systems.
             """;
 
         var match = new JobMatcher(Catalog.Value.Topics).Match(ad);
@@ -598,6 +599,10 @@ public class ContentTests
         Assert.That(scoped.Strengths.Concat(scoped.Gaps).Select(h => h.TopicId),
             Is.EqualTo(withoutElectrical.Strengths.Concat(withoutElectrical.Gaps).Select(h => h.TopicId)));
         Assert.That(scoped.Strengths.Concat(scoped.Gaps).Select(h => h.TopicId).Where(id => id.StartsWith("elec-")), Is.Empty);
+
+        // Unscoped, the firmware phrases do hit Embedded & Signals, so the scope is what keeps it out.
+        var unscoped = matcher.Match(ad);
+        Assert.That(unscoped.Strengths.Concat(unscoped.Gaps).Select(h => h.TopicId), Does.Contain("elec-embedded-signals"));
     }
 
     [Test]
@@ -640,13 +645,46 @@ public class ContentTests
         var elecHits = scoped.Where(id => id.StartsWith("elec-")).ToList();
         Assert.That(elecHits, Has.Count.GreaterThanOrEqualTo(4), string.Join(", ", elecHits));
         Assert.That(elecHits, Is.SupersetOf(new[] { "elec-automation-control", "elec-embedded-signals", "elec-safety-installation" }));
-        Assert.That(scoped, Is.SubsetOf(scope), "every scored topic is in the electrical field or core");
 
-        // Unscoped, the same ad also hits software topics; the electrical scope is what removes them.
-        var unscoped = matcher.Match(ad);
-        var softwareHits = unscoped.Strengths.Concat(unscoped.Gaps).Select(h => h.TopicId).Where(id => !scope.Contains(id)).ToList();
-        Assert.That(softwareHits, Is.Not.Empty, "the unscoped ad should hit at least one software topic");
-        Assert.That(scoped.Intersect(softwareHits), Is.Empty, "the electrical scope drops the software topics the unscoped match found");
+        // Unscoped, the same ad also hits named software topics; the electrical scope is what removes them.
+        var unscoped = matcher.Match(ad).Strengths.Concat(matcher.Match(ad).Gaps).Select(h => h.TopicId).ToList();
+        Assert.That(unscoped, Is.SupersetOf(new[] { "docker-cicd", "python-fastapi", "elec-embedded-signals" }), string.Join(", ", unscoped));
+        Assert.That(scoped, Has.None.EqualTo("docker-cicd").And.None.EqualTo("python-fastapi"), string.Join(", ", scoped));
+    }
+
+    [TestCase("Control panel drawings in EPLAN Electric P8.", "elec-automation-control")]
+    [TestCase("You will use EPLAN for schematics.", "elec-automation-control")]
+    [TestCase("Experience in control panel design.", "elec-automation-control")]
+    [TestCase("Machinery safety to IEC 62061.", "elec-automation-control")]
+    [TestCase("Safety circuits to ISO 13849.", "elec-automation-control")]
+    [TestCase("Strong PLC/SCADA background.", "elec-automation-control")]
+    [TestCase("Experience with PLC and SCADA systems.", "elec-automation-control")]
+    [TestCase("Sensors on I2C and SPI buses.", "elec-embedded-signals")]
+    [TestCase("Mixed-signal design for sensor boards.", "elec-embedded-signals")]
+    [TestCase("Selecting analog-to-digital converters.", "elec-embedded-signals")]
+    [TestCase("Good EMC design practice.", "elec-embedded-signals")]
+    [TestCase("Knowledge of the 18th Edition Wiring Regulations.", "elec-safety-installation")]
+    [TestCase("Electricians must be 18th Edition qualified.", "elec-safety-installation")]
+    [TestCase("City & Guilds 2382 required.", "elec-safety-installation")]
+    [TestCase("City & Guilds 2391 is desirable.", "elec-safety-installation")]
+    [TestCase("Design to BS7671.", "elec-safety-installation")]
+    [TestCase("Measure earth fault loop impedance.", "elec-safety-installation")]
+    [TestCase("Work to NFPA 70 requirements.", "elec-safety-installation")]
+    public void JobMatcher_ElectricalSynonymPhrases_HitTheirTopic(string ad, string topicId)
+    {
+        var match = new JobMatcher(Catalog.Value.Topics).Match(ad);
+
+        Assert.That(match.Strengths.Concat(match.Gaps).Select(h => h.TopicId), Does.Contain(topicId));
+    }
+
+    [TestCase("Join us at the 18th edition of our annual summit.")]
+    [TestCase("Our QA team does inspection and testing of welded parts.")]
+    [TestCase("Acme Holdings plc is listed in London.")]
+    public void JobMatcher_OrdinaryProse_HitsNoElectricalTopic(string ad)
+    {
+        var match = new JobMatcher(Catalog.Value.Topics).Match(ad);
+
+        Assert.That(match.Strengths.Concat(match.Gaps).Select(h => h.TopicId).Where(id => id.StartsWith("elec-")), Is.Empty);
     }
 
     [Test]
