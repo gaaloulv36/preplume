@@ -96,6 +96,12 @@ public class ContentTests
         ["elec-automation"] = ["elec-automation-control"],
         ["elec-embedded"] = ["elec-embedded-signals"],
         ["elec-safety"] = ["elec-safety-installation"],
+        ["mkt-strategy"] = ["mkt-strategy-brand"],
+        ["mkt-digital"] = ["mkt-digital-channels"],
+        ["mkt-analytics"] = ["mkt-analytics-metrics"],
+        ["mkt-content"] = ["mkt-content-social"],
+        ["mkt-growth"] = ["mkt-product-growth"],
+        ["mkt-cases"] = ["mkt-cases-budget"],
     };
 
     private static readonly string[] MechanicalSections =
@@ -103,6 +109,9 @@ public class ContentTests
 
     private static readonly string[] ElectricalSections =
         ["elec-circuits", "elec-power", "elec-machines", "elec-automation", "elec-embedded", "elec-safety"];
+
+    private static readonly string[] MarketingSections =
+        ["mkt-strategy", "mkt-digital", "mkt-analytics", "mkt-content", "mkt-growth", "mkt-cases"];
 
     [Test]
     public void Sections_MatchSpecMapping()
@@ -181,6 +190,15 @@ public class ContentTests
     [TestCase("elec-embedded-signals")]
     [TestCase("elec-safety-installation")]
     public void ElectricalPart2_HasAtLeast10CardsPerTopic(string topicId)
+    {
+        var count = Catalog.Value.Cards.Count(c => c.TopicId == topicId);
+        Assert.That(count, Is.GreaterThanOrEqualTo(10), $"topic '{topicId}' has {count} cards");
+    }
+
+    [TestCase("mkt-strategy-brand")]
+    [TestCase("mkt-digital-channels")]
+    [TestCase("mkt-analytics-metrics")]
+    public void MarketingPart1_HasAtLeast10CardsPerTopic(string topicId)
     {
         var count = Catalog.Value.Cards.Count(c => c.TopicId == topicId);
         Assert.That(count, Is.GreaterThanOrEqualTo(10), $"topic '{topicId}' has {count} cards");
@@ -688,6 +706,175 @@ public class ContentTests
     }
 
     [Test]
+    public void JobMatcher_FrontEndAd_HitsNoMarketingTopic()
+    {
+        // Each trap phrase stays on one line, because the matcher compares phrases literally.
+        const string ad = """
+            Senior Front-End Developer
+            You will build fast landing pages in Angular and TypeScript, and own technical SEO and Core Web Vitals.
+            You will instrument Google Analytics and Google Tag Manager, run A/B testing and improve conversion.
+            You will work on conversion rate optimization and web analytics with our marketing manager and copywriters.
+            You will render content from a headless CMS and follow our brand guidelines and value proposition.
+            We are a digital marketing agency with a product-led growth mindset and go-to-market teams in Berlin.
+            SEO, content, landing pages, conversion, analytics, campaigns, funnels, social media and email matter to us.
+            """;
+
+        var match = new JobMatcher(Catalog.Value.Topics).Match(ad);
+        var hits = match.Strengths.Concat(match.Gaps).Select(h => h.TopicId).ToList();
+
+        Assert.That(hits, Does.Contain("angular-typescript"), "the ad should still hit software topics");
+        Assert.That(hits.Where(id => id.StartsWith("mkt-")), Is.Empty, string.Join(", ", hits));
+    }
+
+    [TestCase("SEO")]
+    [TestCase("Google Analytics")]
+    [TestCase("A/B testing")]
+    [TestCase("content")]
+    [TestCase("landing pages")]
+    [TestCase("conversion")]
+    public void MarketingTopics_DoNotUseFrontEndTermsAsSynonyms(string term)
+    {
+        var terms = Catalog.Value.Topics.Where(t => t.Id.StartsWith("mkt-")).SelectMany(t => t.Synonyms.Append(t.Name)).ToList();
+
+        Assert.That(terms, Is.Not.Empty);
+        Assert.That(terms, Has.None.EqualTo(term).IgnoreCase);
+    }
+
+    [TestCase("You have experience with marketing strategy.", "mkt-strategy-brand")]
+    [TestCase("You have experience with marketing strategies.", "mkt-strategy-brand")]
+    [TestCase("You have experience with marketing strategist.", "mkt-strategy-brand")]
+    [TestCase("You have experience with brand strategy.", "mkt-strategy-brand")]
+    [TestCase("You have experience with brand strategist.", "mkt-strategy-brand")]
+    [TestCase("You have experience with brand management.", "mkt-strategy-brand")]
+    [TestCase("You have experience with brand manager.", "mkt-strategy-brand")]
+    [TestCase("You have experience with brand marketing.", "mkt-strategy-brand")]
+    [TestCase("You have experience with brand positioning.", "mkt-strategy-brand")]
+    [TestCase("You have experience with brand awareness.", "mkt-strategy-brand")]
+    [TestCase("You have experience with brand equity.", "mkt-strategy-brand")]
+    [TestCase("You have experience with brand campaigns.", "mkt-strategy-brand")]
+    [TestCase("You have experience with brand tracking.", "mkt-strategy-brand")]
+    [TestCase("You have experience with market segmentation.", "mkt-strategy-brand")]
+    [TestCase("You have experience with customer segmentation strategy.", "mkt-strategy-brand")]
+    [TestCase("You have experience with consumer insights.", "mkt-strategy-brand")]
+    [TestCase("You have experience with conduct market research.", "mkt-strategy-brand")]
+    [TestCase("You have experience with conducting market research.", "mkt-strategy-brand")]
+    [TestCase("You have experience with performance marketing.", "mkt-digital-channels")]
+    [TestCase("You have experience with performance marketer.", "mkt-digital-channels")]
+    [TestCase("You have experience with digital marketing manager.", "mkt-digital-channels")]
+    [TestCase("You have experience with digital marketing specialist.", "mkt-digital-channels")]
+    [TestCase("You have experience with digital marketing executive.", "mkt-digital-channels")]
+    [TestCase("You have experience with digital marketing campaigns.", "mkt-digital-channels")]
+    [TestCase("You have experience with paid search.", "mkt-digital-channels")]
+    [TestCase("You have experience with paid social.", "mkt-digital-channels")]
+    [TestCase("You have experience with paid media.", "mkt-digital-channels")]
+    [TestCase("You have experience with ppc campaigns.", "mkt-digital-channels")]
+    [TestCase("You have experience with ppc specialist.", "mkt-digital-channels")]
+    [TestCase("You have experience with google ads.", "mkt-digital-channels")]
+    [TestCase("You have experience with meta ads.", "mkt-digital-channels")]
+    [TestCase("You have experience with facebook ads.", "mkt-digital-channels")]
+    [TestCase("You have experience with linkedin ads.", "mkt-digital-channels")]
+    [TestCase("You have experience with search engine marketing.", "mkt-digital-channels")]
+    [TestCase("You have experience with seo specialist.", "mkt-digital-channels")]
+    [TestCase("You have experience with seo manager.", "mkt-digital-channels")]
+    [TestCase("You have experience with seo strategy.", "mkt-digital-channels")]
+    [TestCase("You have experience with link building.", "mkt-digital-channels")]
+    [TestCase("You have experience with marketing automation.", "mkt-digital-channels")]
+    [TestCase("You have experience with hubspot.", "mkt-digital-channels")]
+    [TestCase("You have experience with marketo.", "mkt-digital-channels")]
+    [TestCase("You have experience with pardot.", "mkt-digital-channels")]
+    [TestCase("You have experience with klaviyo.", "mkt-digital-channels")]
+    [TestCase("You have experience with email marketing.", "mkt-digital-channels")]
+    [TestCase("You have experience with email campaigns.", "mkt-digital-channels")]
+    [TestCase("You have experience with lifecycle marketing.", "mkt-digital-channels")]
+    [TestCase("You have experience with affiliate marketing.", "mkt-digital-channels")]
+    [TestCase("You have experience with influencer marketing.", "mkt-digital-channels")]
+    [TestCase("You have experience with media buying.", "mkt-digital-channels")]
+    [TestCase("You have experience with media buyer.", "mkt-digital-channels")]
+    [TestCase("You have experience with media planning.", "mkt-digital-channels")]
+    [TestCase("You have experience with programmatic advertising.", "mkt-digital-channels")]
+    [TestCase("You have experience with demand generation.", "mkt-digital-channels")]
+    [TestCase("You have experience with lead nurturing.", "mkt-digital-channels")]
+    [TestCase("You have experience with marketing analytics.", "mkt-analytics-metrics")]
+    [TestCase("You have experience with marketing analyst.", "mkt-analytics-metrics")]
+    [TestCase("You have experience with customer acquisition cost.", "mkt-analytics-metrics")]
+    [TestCase("You have experience with customer lifetime value.", "mkt-analytics-metrics")]
+    [TestCase("You have experience with ltv/cac.", "mkt-analytics-metrics")]
+    [TestCase("You have experience with ltv:cac.", "mkt-analytics-metrics")]
+    [TestCase("You have experience with cac payback.", "mkt-analytics-metrics")]
+    [TestCase("You have experience with roas.", "mkt-analytics-metrics")]
+    [TestCase("You have experience with return on ad spend.", "mkt-analytics-metrics")]
+    [TestCase("You have experience with attribution modelling.", "mkt-analytics-metrics")]
+    [TestCase("You have experience with attribution modeling.", "mkt-analytics-metrics")]
+    [TestCase("You have experience with marketing attribution.", "mkt-analytics-metrics")]
+    [TestCase("You have experience with multi-touch attribution.", "mkt-analytics-metrics")]
+    [TestCase("You have experience with marketing mix modelling.", "mkt-analytics-metrics")]
+    [TestCase("You have experience with marketing mix modeling.", "mkt-analytics-metrics")]
+    [TestCase("You have experience with media mix modelling.", "mkt-analytics-metrics")]
+    [TestCase("You have experience with media mix modeling.", "mkt-analytics-metrics")]
+    [TestCase("You have experience with incrementality testing.", "mkt-analytics-metrics")]
+    [TestCase("You have experience with incrementality tests.", "mkt-analytics-metrics")]
+    [TestCase("You have experience with campaign performance reporting.", "mkt-analytics-metrics")]
+    [TestCase("You have experience with cro specialist.", "mkt-analytics-metrics")]
+    [TestCase("You have experience with content marketing.", "mkt-content-social")]
+    [TestCase("You have experience with content marketer.", "mkt-content-social")]
+    [TestCase("You have experience with content strategy.", "mkt-content-social")]
+    [TestCase("You have experience with content strategist.", "mkt-content-social")]
+    [TestCase("You have experience with content calendar.", "mkt-content-social")]
+    [TestCase("You have experience with editorial calendar.", "mkt-content-social")]
+    [TestCase("You have experience with copywriting.", "mkt-content-social")]
+    [TestCase("You have experience with copywriter.", "mkt-content-social")]
+    [TestCase("You have experience with creative briefs.", "mkt-content-social")]
+    [TestCase("You have experience with social media marketing.", "mkt-content-social")]
+    [TestCase("You have experience with social media management.", "mkt-content-social")]
+    [TestCase("You have experience with social media manager.", "mkt-content-social")]
+    [TestCase("You have experience with social media strategy.", "mkt-content-social")]
+    [TestCase("You have experience with community management.", "mkt-content-social")]
+    [TestCase("You have experience with community manager.", "mkt-content-social")]
+    [TestCase("You have experience with public relations.", "mkt-content-social")]
+    [TestCase("You have experience with media relations.", "mkt-content-social")]
+    [TestCase("You have experience with press releases.", "mkt-content-social")]
+    [TestCase("You have experience with crisis communications.", "mkt-content-social")]
+    [TestCase("You have experience with brand storytelling.", "mkt-content-social")]
+    [TestCase("You have experience with product marketing.", "mkt-product-growth")]
+    [TestCase("You have experience with product marketer.", "mkt-product-growth")]
+    [TestCase("You have experience with go-to-market strategy.", "mkt-product-growth")]
+    [TestCase("You have experience with go-to-market strategies.", "mkt-product-growth")]
+    [TestCase("You have experience with go-to-market plan.", "mkt-product-growth")]
+    [TestCase("You have experience with go-to-market plans.", "mkt-product-growth")]
+    [TestCase("You have experience with gtm strategy.", "mkt-product-growth")]
+    [TestCase("You have experience with sales enablement.", "mkt-product-growth")]
+    [TestCase("You have experience with battlecards.", "mkt-product-growth")]
+    [TestCase("You have experience with product positioning.", "mkt-product-growth")]
+    [TestCase("You have experience with positioning and messaging.", "mkt-product-growth")]
+    [TestCase("You have experience with messaging and positioning.", "mkt-product-growth")]
+    [TestCase("You have experience with pricing and packaging.", "mkt-product-growth")]
+    [TestCase("You have experience with pricing strategy.", "mkt-product-growth")]
+    [TestCase("You have experience with growth marketing.", "mkt-product-growth")]
+    [TestCase("You have experience with growth marketer.", "mkt-product-growth")]
+    [TestCase("You have experience with referral marketing.", "mkt-product-growth")]
+    [TestCase("You have experience with retention marketing.", "mkt-product-growth")]
+    [TestCase("You have experience with user acquisition campaigns.", "mkt-product-growth")]
+    [TestCase("You have experience with marketing budget.", "mkt-cases-budget")]
+    [TestCase("You have experience with marketing budgets.", "mkt-cases-budget")]
+    [TestCase("You have experience with media budget.", "mkt-cases-budget")]
+    [TestCase("You have experience with media budgets.", "mkt-cases-budget")]
+    [TestCase("You have experience with campaign budget.", "mkt-cases-budget")]
+    [TestCase("You have experience with campaign budgets.", "mkt-cases-budget")]
+    [TestCase("You have experience with marketing plan.", "mkt-cases-budget")]
+    [TestCase("You have experience with marketing plans.", "mkt-cases-budget")]
+    [TestCase("You have experience with marketing roi.", "mkt-cases-budget")]
+    [TestCase("You have experience with market entry strategy.", "mkt-cases-budget")]
+    [TestCase("You have experience with market entry plans.", "mkt-cases-budget")]
+    [TestCase("You have experience with b2b marketing.", "mkt-cases-budget")]
+    [TestCase("You have experience with b2c marketing.", "mkt-cases-budget")]
+    public void JobMatcher_MarketingSynonymPhrases_HitTheirTopic(string ad, string topicId)
+    {
+        var match = new JobMatcher(Catalog.Value.Topics).Match(ad);
+
+        Assert.That(match.Strengths.Concat(match.Gaps).Select(h => h.TopicId), Does.Contain(topicId));
+    }
+
+    [Test]
     public void JobMatcher_OrdinaryProse_HasNoFalseHits()
     {
         // Everyday job-ad wording that must not be mistaken for technical skills.
@@ -756,11 +943,15 @@ public class ContentTests
             Is.All.EqualTo("mechanical"));
         Assert.That(catalog.Sections.Where(s => ElectricalSections.Contains(s.Id)).Select(s => s.Track),
             Is.All.EqualTo("electrical"));
-        var softwareSections = SectionMapping.Keys.Except(MechanicalSections).Except(ElectricalSections).Where(id => id != "soft");
+        Assert.That(catalog.Sections.Where(s => MarketingSections.Contains(s.Id)).Select(s => s.Track),
+            Is.All.EqualTo("marketing"));
+        var softwareSections = SectionMapping.Keys.Except(MechanicalSections).Except(ElectricalSections)
+            .Except(MarketingSections).Where(id => id != "soft");
         Assert.That(catalog.Sections.Where(s => softwareSections.Contains(s.Id)).Select(s => s.Track),
             Is.All.EqualTo("software"));
         Assert.That(catalog.SectionIdsFor("software"), Is.EquivalentTo(softwareSections.Append("soft")));
         Assert.That(catalog.SectionIdsFor("mechanical"), Is.EquivalentTo(MechanicalSections.Append("soft")));
         Assert.That(catalog.SectionIdsFor("electrical"), Is.EquivalentTo(ElectricalSections.Append("soft")));
+        Assert.That(catalog.SectionIdsFor("marketing"), Is.EquivalentTo(MarketingSections.Append("soft")));
     }
 }

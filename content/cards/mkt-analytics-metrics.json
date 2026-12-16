@@ -1,0 +1,158 @@
+[
+  {
+    "id": "mka-01",
+    "kind": "Technical",
+    "question": "Define CAC, LTV and payback period. A subscription costs 50 a month with an 80% gross margin and 4% monthly churn, and CAC is 320. Are the unit economics healthy?",
+    "shortAnswer": "CAC is what we spend to win one new customer, LTV is the gross margin that customer brings over their lifetime, and payback is how long the margin takes to cover CAC. Here the margin is 40 a month and the average lifetime 25 months, so LTV is 1,000, about three times CAC, with payback in 8 months. It looks healthy, if churn really stays at 4%.",
+    "answerMarkdown": "**Definitions**\n- **CAC (customer acquisition cost):** sales and marketing cost of winning new customers, divided by the number of new customers won. Say whether it includes salaries and tools (fully loaded) or only media.\n- **LTV (lifetime value):** the gross margin expected from a customer over the whole relationship. Some teams use revenue, which makes the result look better, so always ask.\n- **Payback period:** CAC divided by monthly gross margin per customer.\n\n**Worked example**\n- Monthly gross margin: 50 × 80% = **40**.\n- Average lifetime with constant churn: 1 / 0.04 = **25 months**.\n- LTV: 40 × 25 = **1,000**.\n- LTV to CAC: 1,000 / 320 = **3.1**.\n- Payback: 320 / 40 = **8 months**.\n\nIf we had used revenue, LTV would be 1,250 and the ratio 3.9, with no change in the business.\n\n**How I read it**\n- The customer returns more than they cost, and the cash comes back within a year.\n- Whether that is good enough depends on cash, growth goals and how reliable the churn figure is. Any target ratio is a rule of thumb, not a law.\n\n**Cautions**\n- 1 / churn assumes the same churn every month. Real customers often leave fastest at the start.\n- A young company has not yet observed 25 months, so part of the LTV is a forecast.\n- The payback formula ignores customers who leave before month 8.\n- Averages hide differences. Calculate by channel and segment.\n\n**Interview tip:** State your definitions before the arithmetic. Many disagreements about LTV are really about margin versus revenue.",
+    "tags": [
+      "cac",
+      "ltv",
+      "payback"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "mka-02",
+    "kind": "Technical",
+    "question": "What is the difference between ROAS and ROI? A campaign cost 10,000 and brought 40,000 in revenue at a 30% contribution margin. Was it worth it?",
+    "shortAnswer": "ROAS is revenue divided by ad spend, while ROI is profit divided by the cost, so ROAS ignores margin. Here ROAS is 4, but 40,000 at a 30% margin gives 12,000, which leaves 2,000 after the 10,000 spend: a 20% ROI. The break-even ROAS is 1 over the margin, about 3.3, so it made money, if those sales were truly extra.",
+    "answerMarkdown": "**Definitions**\n- **ROAS (return on ad spend)** = attributed revenue / ad spend. It is a revenue ratio.\n- **ROI (return on investment)** = (gain − cost) / cost, where the gain is margin and the cost should include everything spent, such as agency fees and creative.\n\n**Worked example**\n- ROAS: 40,000 / 10,000 = **4.0**.\n- Contribution before marketing: 40,000 × 30% = **12,000**.\n- Profit after spend: 12,000 − 10,000 = **2,000**.\n- ROI: 2,000 / 10,000 = **20%**.\n- Break-even ROAS: 1 / 0.30 = **3.33**.\n\nIf creative cost another 3,000, total cost would be 13,000, and the campaign would lose 1,000. ROAS would still show 4.\n\n**Why the difference matters**\n- A product with a 60% margin breaks even at a ROAS of 1.67, so one ROAS target for the whole catalogue will push money towards the wrong products.\n- A high ROAS on a tiny budget can earn less profit than a lower ROAS at scale.\n\n**Two questions before celebrating**\n1. **Was the revenue incremental?** The 40,000 is what tracking assigned to the campaign. Some customers would have bought anyway. In this example, if a quarter would have, incremental revenue is 30,000, margin is 9,000 and the campaign lost 1,000.\n2. **What time frame?** A first order at a loss can be sensible if repeat purchases are well evidenced.\n\n**Interview tip:** Ask \"What is the margin?\" as soon as someone quotes a ROAS. Without it, you can't tell a good campaign from a bad one.",
+    "tags": [
+      "roas",
+      "roi",
+      "margin"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "mka-03",
+    "kind": "Technical",
+    "question": "Monthly funnel: 10,000 visits, 800 sign-ups, 320 activated users and 48 paying customers. Where do you focus, and how do you decide?",
+    "shortAnswer": "The step rates are 8% to sign-up, 40% to activation and 15% to paid, so 0.48% overall. I wouldn't simply attack the lowest rate, because steps differ in difficulty; I'd ask where a realistic improvement adds most paying customers for the effort. Before deciding I'd split it by channel and device, since the overall funnel often hides one bad source.",
+    "answerMarkdown": "**Calculate it first**\n\n| Step | Users | Step rate |\n|---|---|---|\n| Visit | 10,000 | – |\n| Sign-up | 800 | 8% |\n| Activated | 320 | 40% |\n| Paying | 48 | 15% |\n\nOverall: 48 / 10,000 = **0.48%**.\n\n**What an improvement is worth**\n- Any step improved by a quarter, with the others unchanged, gives a quarter more customers: 48 becomes 60.\n- So the real questions are which step can move by that much, and whether later rates hold.\n- For example, activation going from 40% to 50% gives 400 activated users, and 60 customers at 15%. If the extra users are less motivated, the paid rate will fall.\n\n**How I choose**\n1. **Validate the data:** is each event defined clearly, and is every person counted once? Use cohorts, because people who pay this month may have signed up last month.\n2. **Split** by channel, device, country, and new or returning visitors.\n3. **Compare** with our own history and best segment, not a generic benchmark.\n4. **Find the reason:** recordings, interviews with people who stopped, support tickets.\n5. **Rank ideas** by expected gain, confidence and effort.\n\n**Beware of easy wins:** a shorter form can raise sign-ups and lower quality. Judge each change on paying customers or a later metric, with sign-up as a guide only.\n\n**Traffic matters too:** if a channel brings people who never activate, better targeting may beat any page change.\n\n**Interview tip:** Do the arithmetic aloud, then say what extra data you need. Both halves are being assessed.",
+    "tags": [
+      "funnel",
+      "conversion-rate",
+      "prioritisation"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mka-04",
+    "kind": "Concept",
+    "question": "Why look at retention by cohort instead of one overall churn rate? Show how the overall numbers can mislead.",
+    "shortAnswer": "A cohort groups customers by when they started, so I compare people at the same age. One overall churn rate mixes new customers, who often leave quickly, with loyal old ones, so it moves when the mix changes even if behaviour doesn't. Active users can even grow while each new cohort is worse, because more sign-ups hide weaker retention.",
+    "answerMarkdown": "**A cohort** is a group that shares a start point, usually the month of sign-up or first purchase. You follow each group and compare them at the same age.\n\n**Example (invented numbers)**\n\n| Cohort | Sign-ups | Active in month 3 | Retention |\n|---|---|---|---|\n| January | 1,000 | 400 | 40% |\n| April | 3,000 | 750 | 25% |\n\nThe active count nearly doubled, so a growth chart looks excellent. But new customers are leaving much faster. If sign-ups stop growing, the active base will follow.\n\n**What I would ask next**\n- Did the channel mix change? Split April by channel before blaming the product.\n- Did a promotion attract people with no real need?\n- Did onboarding, pricing or the product change between the cohorts?\n\n**Reading a retention curve**\n- If it flattens, a core group keeps finding value. The level matters, and so does how early it flattens.\n- If it keeps falling towards zero, acquisition is filling a leaking bucket.\n\n**Effect on LTV**\n- The shortcut 1 / churn assumes constant churn. Applying the low churn of old, loyal customers to new ones overstates their value.\n- It is safer to add up observed margin by cohort, for example over 12 months, and label anything beyond that as a forecast.\n\n**Practical points**\n- Define \"active\" by an action that shows value, not a login.\n- Compare only complete periods. The newest cohort hasn't had time to reach month 3.\n- Small cohorts are noisy.\n\n**Interview tip:** Say \"same age\" clearly. Comparing a two-month-old cohort with a one-year-old one is the mistake interviewers expect.",
+    "tags": [
+      "cohorts",
+      "retention",
+      "ltv"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mka-05",
+    "kind": "Concept",
+    "question": "Compare the main attribution models. Which one would you trust to set budgets?",
+    "shortAnswer": "Attribution models share out credit for a sale: last click gives it all to the final touch, linear splits it equally, position-based favours the first and last, and data-driven models estimate the weights from observed paths. I use them for daily steering, but none proves that a channel caused the sale. For big budget decisions I want experiments, such as holdouts or regional tests.",
+    "answerMarkdown": "**Example:** a customer sees a social ad, reads a blog post from organic search, opens an email, then clicks a paid search ad and spends 100.\n\n| Model | Social | Organic | Email | Paid search |\n|---|---|---|---|---|\n| Last click | 0 | 0 | 0 | 100 |\n| First click | 100 | 0 | 0 | 0 |\n| Linear | 25 | 25 | 25 | 25 |\n| Position-based (40/20/40) | 40 | 10 | 10 | 40 |\n\nThe same sale gives four different stories. **Time decay** gives more credit to recent touches. **Data-driven** models set weights by comparing paths that did and didn't convert, but they still work from observed behaviour.\n\n**What every model shares**\n- It divides the credit for sales that happened. It doesn't ask how many would have happened without the ad.\n- It sees only trackable touches. Word of mouth, offline media, consent choices and device switching leave gaps.\n- Channels near the purchase tend to look strong under last click.\n\n**How I use them**\n- Choose one model, document it and keep it stable, so trends mean something.\n- Compare two models. A channel whose value changes a lot between them is a good candidate for a test.\n- Use attribution for quick choices inside a channel, such as which ad group is weakening.\n- Use experiments for the causal question, and marketing mix modelling for the whole budget, including offline.\n- Check that total attributed sales don't exceed the orders in our own system.\n\n**Interview tip:** The best answer to \"Which model is right?\" is \"None of them measures cause, so it depends on the decision.\" Then name the test you would run.",
+    "tags": [
+      "attribution",
+      "multi-touch",
+      "causation"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mka-06",
+    "kind": "Technical",
+    "question": "An A/B test shows 5.0% conversion for A and 5.7% for B, with 10,000 visitors each and p = 0.03. What does that p-value mean, and do you ship B?",
+    "shortAnswer": "It means that if A and B truly converted the same, we'd see a gap at least this large about 3% of the time. It doesn't mean a 97% chance that B is better. The 95% interval runs from about 0.1 to 1.3 points, so I'd ship if the test ran as planned and even a small gain is worth the cost.",
+    "answerMarkdown": "**The result**\n- A: 500 / 10,000 = 5.0%. B: 570 / 10,000 = 5.7%.\n- Absolute difference: 0.7 percentage points. Relative uplift: 0.7 / 5.0 = **14%**. Always say which one you mean.\n- A two-sided z-test gives z ≈ 2.2 and p ≈ 0.03.\n- 95% confidence interval for the difference: about **0.1 to 1.3 points**.\n\n**What the p-value means:** assuming no real difference, and that the test's assumptions hold, it is the probability of a result at least this extreme.\n\n**What it does not mean**\n- Not the probability that B is better, nor that the result is due to chance.\n- Not the size or the importance of the effect. With enough traffic, a trivial difference becomes significant.\n- A p-value above 0.05 wouldn't prove that A and B are equal. The test may have been too small.\n\n**Before shipping, I check**\n1. Were the sample size and the stopping point fixed beforehand? Stopping the moment p drops below 0.05 raises the false positive rate.\n2. Was conversion the primary metric, or the best of twenty?\n3. Did the traffic split come out as designed? A mismatch points to a bug.\n4. Did it cover full weeks?\n5. Did guardrails hold, such as order value, refunds and later retention?\n\n**Decision:** the interval includes gains close to zero. If B is cheap to run and harmless, ship it. If it needs costly development, the low end may not pay for it, so I might extend the evidence with a new, larger test.\n\n**Interview tip:** Give the interval along with the p-value. It answers the question the business is asking: how much?",
+    "tags": [
+      "ab-testing",
+      "p-value",
+      "confidence-interval"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mka-07",
+    "kind": "Technical",
+    "question": "You want to detect a 10% relative lift on a 4% conversion rate. How many visitors do you need, and what happens if the team checks the test every day and stops when it is significant?",
+    "shortAnswer": "Going from 4.0% to 4.4% with 80% power and a 5% two-sided test needs roughly 39,500 visitors per variant. If we check repeatedly and stop at the first significant result, the false positive rate climbs far above 5%; five evenly spaced looks take it to about 14%. So I fix the sample size in advance, or use a sequential method designed for repeated looks.",
+    "answerMarkdown": "**Sample size per variant (normal approximation)**\n\nn = (1.96 + 0.84)² × [p₁(1 − p₁) + p₂(1 − p₂)] / (p₂ − p₁)²\n\n- p₁ = 0.040, p₂ = 0.044, difference = 0.004.\n- Variance terms: 0.0384 + 0.0421 = 0.0805.\n- n ≈ 7.85 × 0.0805 / 0.000016 ≈ **39,500**, so about 79,000 visitors in total.\n\nWith an example 8,000 eligible visitors a day, that is about 10 days. I would run 14, to cover two full weeks.\n\n**What drives it**\n- Halving the detectable effect needs roughly four times the sample.\n- 80% power means that, if the true lift is exactly 10%, we still miss it one time in five.\n- Choose the smallest effect worth acting on, not the effect you hope for.\n\n**Why peeking hurts:** each look is another chance for noise to cross the line. With no real difference, testing at 5% at each of five evenly spaced looks gives a false positive about 14% of the time, and more looks make it worse. Stopping early on a win also tends to exaggerate the measured lift.\n\n**What to do instead**\n1. Fix the metric, sample and end date, and decide only then.\n2. Or plan for looks: group sequential boundaries or always-valid methods. You pay with a somewhat larger maximum sample.\n3. You may monitor for bugs, a broken traffic split and serious harm. Agree the stopping rules for harm in advance.\n\n**If traffic is too low:** test bolder changes, use a metric higher in the funnel that predicts sales, or reduce variance with pre-test data.\n\n**Interview tip:** Say \"checking isn't the problem; stopping because of an unplanned check is\".",
+    "tags": [
+      "sample-size",
+      "peeking",
+      "statistical-power"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mka-08",
+    "kind": "Concept",
+    "question": "How do GDPR and ePrivacy rules affect marketing measurement in Europe, and how do you still make good decisions?",
+    "shortAnswer": "Two layers apply: ePrivacy rules generally require consent before storing or reading non-essential information on someone's device, and GDPR governs any personal data we then process. So tracked data covers only part of our visitors, and those who consent may behave differently. I'd respect the choice, rely more on our own sales records and aggregated tests, and bring in the privacy team early.",
+    "answerMarkdown": "This is general background, not legal advice. National rules and regulators' guidance differ, so confirm details with the privacy team.\n\n**The two layers**\n- **ePrivacy (national laws from the EU directive):** storing or reading information on a device, with cookies or similar techniques, needs prior consent unless it is needed only to transmit the communication, or strictly necessary for a service the user asked for. This applies even if the information isn't personal data. Some countries allow narrow exemptions for basic audience measurement.\n- **GDPR:** processing personal data needs a lawful basis, a specific purpose, transparency, minimisation and limited retention. Pseudonymised data, such as a hashed email, is generally still personal data for the company that can link it back.\n\n**Valid consent** is freely given, specific, informed and an unambiguous action. Pre-ticked boxes don't count, and withdrawing must be as easy as giving it. People can also object to direct marketing at any time.\n\n**Effects on measurement**\n- Conversions are under-counted, and unevenly by browser, country and channel.\n- Consenting visitors aren't a random sample, so scaling up their behaviour can mislead.\n- A banner redesign can look like a traffic change. Track the consent rate next to your metrics.\n\n**Better decisions within the rules**\n1. Use total orders and new customers from our own systems as the reference.\n2. Run regional experiments on aggregated sales.\n3. Use mix modelling, which needs totals, not individuals.\n4. Earn first-party data with a clear benefit, and collect only what we will use.\n5. Label modelled conversions as estimates.\n\nServer-side tagging changes where data is processed. It does not remove the need for consent.\n\n**Interview tip:** Never present a workaround to consent as cleverness. It is a legal and brand risk.",
+    "tags": [
+      "consent",
+      "gdpr",
+      "eprivacy"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mka-09",
+    "kind": "Technical",
+    "question": "Your ad platforms report 1,300 purchases this month, but your order system shows 900. How do you explain it and what do you report?",
+    "shortAnswer": "Each platform claims any purchase its ads touched, by its own rules, so one order can be counted two or three times. The order system is my source of truth for totals, so I'd report 900 orders and blended cost per order, and use platform numbers only to steer within each platform. To learn what each channel really adds, I'd run holdout or regional tests.",
+    "answerMarkdown": "**Example:** search reports 600 purchases, social 450 and affiliates 250, so 1,300 in total. The order system has 900, and that includes customers who saw no ads.\n\n**Why they differ**\n- **Double counting:** platforms don't deduplicate against each other.\n- **Different windows:** some count purchases days after a click or after only seeing an ad.\n- **Dates:** a platform may book the sale on the day of the ad interaction; our system uses the order date.\n- **Definitions:** cancelled, returned or test orders, duplicate tags, time zones, currency.\n- **Modelled conversions:** estimates for people who can't be observed.\n- **Gaps in the other direction:** blocked or refused tracking means some real ad-driven orders are missing.\n\n**How I reconcile**\n1. Agree one definition of an order with finance: net of cancellations, one time zone.\n2. Check for technical faults first. Match order IDs where it is lawful, and look for tags that fire twice.\n3. Align the windows as far as possible.\n4. Expect a remaining gap, track its ratio over time and investigate sudden changes.\n\n**What I report (with 45,000 total spend as an example)**\n- Blended cost per order: 45,000 / 900 = **50**. The platform sum would suggest about 34.6.\n- Cost per new customer, with new customers counted in our system.\n- Platform figures in a separate section, labelled \"platform-reported\".\n\nDon't simply scale every platform down by 900 / 1,300. That assumes they all over-claim equally and that every order came from ads.\n\n**To find each channel's contribution,** test it: hold out users or regions, then correct the platform numbers with the measured ratio and repeat from time to time.\n\n**Interview tip:** Explain calmly that neither system is \"lying\". They answer different questions.",
+    "tags": [
+      "reconciliation",
+      "attribution",
+      "blended-cac"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mka-10",
+    "kind": "Technical",
+    "question": "Design an experiment to measure whether paid social creates extra sales. Attribution is unreliable and you can't randomise individual users. How do you analyse the result?",
+    "shortAnswer": "I'd randomise regions: match them on sales history, change spend in some, and compare total sales from our own records against what the control regions predict. Before launch I'd simulate the test on past data to see what effect it can detect. I'd report incremental return with its interval against the break-even, because an interval that straddles break-even isn't a yes.",
+    "answerMarkdown": "**Design**\n1. **Question:** the return on *extra* spend, or the loss if we switch off? For an always-on channel, going dark in some regions answers the second.\n2. **Units:** regions large enough to limit spillover from commuting and imprecise ad targeting.\n3. **Assignment:** pair or stratify regions by sales level and trend, then randomise within the pairs.\n4. **Power:** replay the analysis on past periods with no test. The spread of those \"effects\" shows the smallest lift you could detect. If it is too large, add spend, regions or weeks.\n5. **Outcome:** total sales in our own system. Fix the metric, duration and a post-period for late purchases.\n6. Freeze regional promotions, or balance them across both groups.\n\n**Analysis (invented example)**\n- Pre-period: test regions 1,000k, control regions 2,000k.\n- Test period: control 2,100k (+5%), so the expected test sales are 1,050k.\n- Actual test sales: 1,155k. Lift = **105k**.\n- Extra spend 50k, so incremental ROAS = 105 / 50 = **2.1**.\n- At a 40% margin, break-even is 1 / 0.40 = **2.5**. The point estimate loses money: 42k margin for 50k spend.\n\n**Uncertainty:** suppose the 95% interval for the lift is 45k to 165k. Incremental ROAS then runs from 0.9 to 3.3. There is evidence of an effect, but not that it is profitable.\n\nTreat the region as the unit: thousands of orders in ten regions are not thousands of independent observations. Use permutation tests or region-level models. The estimate assumes both groups would have moved in parallel; synthetic control can improve the match.\n\n**Limits:** it measures this spend level, season and creative, and can miss long-term effects.\n\n**Interview tip:** Agree the action for each possible result before launch.",
+    "tags": [
+      "incrementality",
+      "geo-experiment",
+      "difference-in-differences"
+    ],
+    "level": "olympian"
+  },
+  {
+    "id": "mka-11",
+    "kind": "Technical",
+    "question": "Multi-touch attribution gives paid social a ROAS of 6, the marketing mix model says 3 and a regional experiment says 1.8. How do you reconcile them and set the budget?",
+    "shortAnswer": "First I'd check they measure the same thing, because average, marginal, short-term and long-term returns all get called ROAS. Attribution gives credit, not cause, so I wouldn't average it in. A sound experiment is the strongest causal evidence for its own period and spend level, so I'd use it to calibrate the mix model, then set budgets on marginal returns.",
+    "answerMarkdown": "**1. Are they the same quantity?** Align revenue definition, period, regions, spend level and time horizon. The experiment may measure extra spend (marginal), while the model reports an average over two years, including delayed effects.\n\n**2. What each can get wrong**\n- **Attribution (6):** counts people who would have bought anyway and misses untracked touches. It describes credit.\n- **Mix model (3):** a regression on total sales with carry-over and saturation. It is observational. If spend follows demand, or channels move together, the estimates are biased or poorly identified. Good fit doesn't prove the right split between channels.\n- **Experiment (1.8):** causal if randomised and run well, but noisy and specific to one period.\n\n**3. Calibrate the model.** Use the experiment as a prior, or a constraint, on the model's return for the *same* window, regions and spend change.\n\nIllustration: if both measured the same quantity with independent errors, the model at 3.0 ± 1.0 and the test at 1.8 ± 0.3 (standard errors), inverse-variance weights are 1 and 11.1:\n\n(3.0 × 1 + 1.8 × 11.1) / 12.1 ≈ **1.9**, with a standard error near 0.29.\n\nThe precise evidence dominates. But the model's error bar excludes bias, so first ask *why* they disagree.\n\n**4. Validate:** forecast held-out periods, check that estimates are stable when data changes, and predict the next experiment before running it.\n\n**5. Decide**\n- At a 40% margin, break-even is 2.5. On short-term sales, 1.9 argues for reducing spend, unless long-term value can be evidenced.\n- Move money in steps according to marginal return, and repeat the test at the new level.\n\n**Interview tip:** Offer a hierarchy with roles: experiments for truth, the model for allocation, attribution for daily steering.",
+    "tags": [
+      "marketing-mix-modelling",
+      "attribution",
+      "calibration"
+    ],
+    "level": "olympian"
+  },
+  {
+    "id": "mka-12",
+    "kind": "Technical",
+    "question": "Your team has shipped ten winning A/B tests, each showing about a 3% lift, but overall conversion hasn't moved. What could explain it, and how do you fix the programme?",
+    "shortAnswer": "Ten lifts of 3% should compound to about 34%, so either the wins are inflated or something else is masking them. Significant results overstate the true effect on average, especially in underpowered tests, and some wins are simply false. I'd check test quality, keep a long-term holdout to measure the combined effect, and report shrunken estimates instead of adding up the headlines.",
+    "answerMarkdown": "**The expectation:** 1.03¹⁰ ≈ 1.34, so +34% if every lift were real, lasting and applied to all traffic.\n\n**Explanations to check**\n1. **False positives.** Example: of 100 ideas, 10 truly work. With 80% power we find 8. The other 90 do nothing, and at a 5% two-sided level 2.5% look like wins: 2.25. So 2.25 / 10.25 = **22%** of the wins are false, even without peeking.\n2. **Winner's curse.** Selecting on significance favours lucky draws, so measured lifts are too high on average. Low power makes this worse.\n3. **Peeking or metric shopping,** which pushes the false rate higher.\n4. **Scope.** A 3% lift on a page that 10% of buyers see is at most about 0.3% overall.\n5. **Novelty or overlap.** Effects fade, or two changes solve the same problem.\n6. **Validity.** A broken traffic split, bots, or users seeing both versions.\n7. **Masking.** Traffic mix, season or price changes hide a real gain. A before-and-after chart can't tell.\n\n**How I'd find out**\n- Keep a small random group on the old experience for a quarter, and compare it with everyone else. That measures the combined effect. Check its power first.\n- Re-run the two or three most valuable wins.\n- Audit past tests for planned sample, stopping and split ratio.\n\n**Fixing the programme**\n- Pre-register one primary metric, the sample and the decision rule.\n- Run fewer, bolder and better-powered tests.\n- Shrink estimates towards the typical effect of past tests before forecasting revenue.\n- Reward learning and correct decisions, not the number of wins.\n\n**Interview tip:** Don't blame the statistics alone. Say how you would tell leadership that the earlier total was too optimistic.",
+    "tags": [
+      "experimentation",
+      "false-discovery",
+      "winners-curse"
+    ],
+    "level": "olympian"
+  }
+]

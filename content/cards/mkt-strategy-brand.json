@@ -1,0 +1,158 @@
+[
+  {
+    "id": "mks-01",
+    "kind": "Concept",
+    "question": "What is STP, and how would you apply it to a new meal-kit subscription?",
+    "shortAnswer": "STP means segmenting the market into groups with different needs, targeting the ones you can serve best, and positioning the offer so that group sees why it beats their alternative. For a meal kit, I might target busy couples rather than everyone who eats, and compete against takeaway on a weeknight. Choosing who to leave out is what makes it a strategy.",
+    "answerMarkdown": "**Segmentation:** divide the market into groups that behave or choose differently. Useful bases are needs, buying occasion, behaviour and, in B2B, company type. Age and gender alone rarely explain why people buy.\n\n**Targeting:** choose which groups to serve, based on their value, your ability to win them and whether you can reach them.\n\n**Positioning:** decide the place you want in the target customer's mind, relative to the alternatives they really consider.\n\n**Meal-kit example (illustrative)**\n- Segments by need: busy couples who want dinner solved, confident cooks looking for variety, and parents feeding a family on a tight budget.\n- Target: busy couples. Our hypothesis is that they already pay for convenience and can be reached around commuting and after-work moments.\n- Alternative: takeaway, not only other meal kits.\n- Positioning: \"For couples who get home late, a fresh dinner in 20 minutes that feels better than ordering in.\"\n\n**What follows from it**\n- Product: two-person portions and quick recipes.\n- Price: compared with takeaway, not with supermarket ingredients.\n- Channels and creative: the weekday 6 pm problem.\n- Trade-off: large families may find us expensive, and we accept that.\n\n**What I would check first:** interviews and early sales data, to see whether the segment really has the problem and pays to solve it. A segment invented in a meeting is only a hypothesis.\n\n**Interview tip:** Always name the alternative the customer would use instead, and say which segment you would not pursue. Candidates who target \"everyone aged 18 to 65\" have skipped the hard part.",
+    "tags": [
+      "segmentation",
+      "targeting",
+      "positioning"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "mks-02",
+    "kind": "Concept",
+    "question": "Explain the marketing mix. How do the 4Ps work together, and when do you need the extra three?",
+    "shortAnswer": "The 4Ps are product, price, place and promotion: what you sell, what it costs, where people get it and how they hear about it. They only work when they tell the same story, so a premium product with constant discounts confuses buyers. For services I add people, process and physical evidence, because the experience is part of what the customer is buying.",
+    "answerMarkdown": "The marketing mix is a checklist of the decisions that turn a positioning into something people can buy.\n\n**The 4Ps**\n- **Product:** the features, quality, design, packaging and support that solve the customer's problem.\n- **Price:** the list price, discounts, payment terms and what the price signals about quality.\n- **Place:** where and how the customer gets it, such as direct, retail, marketplaces or partners.\n- **Promotion:** advertising, PR, sales promotion, content and personal selling.\n\n**The service additions (7Ps)**\n- **People:** the staff the customer meets.\n- **Process:** how the service is delivered, for example booking and onboarding.\n- **Physical evidence:** cues that reassure people about something they cannot inspect beforehand, such as a clean clinic or clear reports.\n\n**Consistency matters most.** Take a premium skincare brand as an example. If it is sold in discount stores and is on offer every other week, price and place contradict the product story. Customers learn to wait for the sale, and the promotion budget has to work harder.\n\n**How I use it**\n1. Start from the target segment and the positioning.\n2. Write one decision for each P, and check that each supports the others.\n3. Look for the weakest P. A campaign cannot fix a product that people cannot find or a price that makes no sense to them.\n\n**Interview tip:** Show that marketing is more than promotion. If you are asked to improve sales, walk through all the Ps before suggesting more advertising.",
+    "tags": [
+      "marketing-mix",
+      "4ps",
+      "7ps"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "mks-03",
+    "kind": "Concept",
+    "question": "When would you use qualitative research and when quantitative? What are the common mistakes?",
+    "shortAnswer": "Qualitative research, like interviews, tells me why people behave as they do and gives me their language; quantitative research, like surveys and sales data, tells me how many and how much. I usually go qualitative first to find the right questions, then quantitative to size them. The classic mistakes are leading questions, biased samples, and believing what people say they will do.",
+    "answerMarkdown": "**Qualitative** (interviews, focus groups, observation) explores motives, language and barriers. Samples are small, so it generates hypotheses and does not give percentages.\n\n**Quantitative** (surveys, panels, behavioural and sales data) measures how common something is, or tests differences between groups.\n\n**Primary and secondary:** check secondary sources first, such as internal data, support tickets, public statistics and published reports. They are usually faster and cheaper. Commission primary research for the gaps.\n\n**A typical order**\n1. Write down the decision the research has to inform.\n2. Review existing data.\n3. Interview customers, lost prospects and people who use an alternative.\n4. Survey a relevant sample to size what you heard.\n5. Where possible, confirm with real behaviour, such as a pilot or a pre-order page.\n\n**Common mistakes**\n- **Leading questions:** \"How much do you love…\" Ask about the last time they faced the problem instead.\n- **Biased samples:** surveying only current customers says nothing about why others stay away.\n- **Stated intention:** people often overstate what they will buy. Treat intent as a signal to compare options, not as a forecast.\n- **False precision:** with a simple random sample of 400, a result of 50% has a 95% margin of error of about ±5 points. Small subgroups have a much wider one, and a larger sample does not repair a biased one.\n\n**Interview tip:** Begin with \"What decision will this change?\" If the answer is none, the research is not worth paying for.",
+    "tags": [
+      "market-research",
+      "surveys",
+      "interviews"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "mks-04",
+    "kind": "Technical",
+    "question": "How do you write a strong value proposition, and how do you know it works before you spend heavily on media?",
+    "shortAnswer": "I start from the job the customer is trying to get done and the alternative they use today, then state one outcome we deliver better and the proof behind it. A quick check is whether a competitor could put their logo on it; if so, it's too generic. Then I test it with target customers for clarity and relevance, and run a small live test against another version.",
+    "answerMarkdown": "**What it must answer**\n1. Who is it for?\n2. What problem or job does it solve, and when does that come up?\n3. What better outcome do they get, compared with their current alternative?\n4. Why should they believe it?\n\n**Example (invented product)**\n- Weak: \"The innovative all-in-one platform for modern finance teams.\"\n- Stronger: \"For finance teams that close the books in spreadsheets: every invoice matched to its order automatically, so month-end stops depending on one person's file.\"\n\nThe second names a user, a situation, the alternative and an outcome. The proof comes next: a demo, a customer story or a guarantee.\n\n**How I build it**\n- Interview recent buyers about the moment they started looking. This is the core of Jobs to be Done: people \"hire\" a product to make progress in a situation.\n- Collect the exact words they use.\n- Draft three or four different angles, not three wordings of the same angle.\n\n**How I test it**\n- **Comprehension:** show it briefly, then ask what the product does and who it is for.\n- **Relevance and difference:** ask target buyers what they would use instead, and why.\n- **Behaviour:** randomise the angles across the same audience, with one success metric chosen beforehand. Judge them on qualified actions, because a curiosity angle can win clicks and lose sales.\n\n**Interview tip:** Bring one value proposition you would rewrite, ideally the interviewer's own, and explain respectfully what evidence you would want before changing it.",
+    "tags": [
+      "value-proposition",
+      "jobs-to-be-done",
+      "messaging"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mks-05",
+    "kind": "Concept",
+    "question": "How do you run a competitive analysis that leads to a decision rather than a slide of feature ticks?",
+    "shortAnswer": "I start with the decision it has to inform, then define competitors from the customer's side, which includes substitutes and doing nothing. I look at who each one targets, what they promise, how they make money and where their customers complain. The output is two or three choices for us, such as a segment they neglect or a claim they can't credibly make.",
+    "answerMarkdown": "**1. Frame the decision.** \"Should we enter the mid-market?\" needs different evidence from \"How do we stop losing renewals?\"\n\n**2. Define competitors the way customers do**\n- **Direct:** a similar product for the same buyer.\n- **Indirect:** a different way to solve the same problem, such as an agency or a spreadsheet.\n- **Inertia:** doing nothing. In many B2B deals this is the one to beat.\n\n**3. Gather evidence**\n- Public material: pricing pages, reviews, job ads, annual reports, messaging over time.\n- First-hand sources: win and loss interviews, sales calls, trying the product.\n- Keep it ethical. Don't pose as a buyer to obtain confidential information, and don't ask new hires for a former employer's secrets.\n\n**4. Analyse each competitor**\n- Target segment and promise.\n- Business model and pricing logic, which show what they can't easily copy.\n- Strengths that customers confirm, not the ones they claim.\n- Likely reaction if we move.\n\n**5. Conclude**\n- Where are we truly better, for whom, and can we prove it?\n- Which needs does everybody serve badly?\n- What should we stop competing on?\n\nA feature grid treats every row as equally important. I weight rows by what actually decides the purchase, and I flag which facts are verified and which are guesses.\n\n**Keep it alive:** give it an owner, a short update rhythm and a place where sales can add what they hear.\n\n**Interview tip:** End with a recommendation, for example \"so I would avoid a price fight and own fast onboarding for small teams\".",
+    "tags": [
+      "competitive-analysis",
+      "positioning",
+      "strategy"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mks-06",
+    "kind": "Technical",
+    "question": "You have identified several attractive segments but can only fund one. How do you choose?",
+    "shortAnswer": "I score each segment on value, our right to win and how easily we can reach it, with the weights agreed before anyone sees the scores. Then I check the assumption that matters most, often cost to acquire, with a small pilot. The biggest segment isn't automatically the best, because it often attracts the strongest competitors too.",
+    "answerMarkdown": "**Questions I would ask first:** what is the goal (growth, profit, proof for investors), what is the time horizon, and what can the product do today?\n\n**Criteria**\n- **Value:** number of buyers, spend, margin, growth and retention.\n- **Right to win:** how well we solve their problem compared with the alternatives.\n- **Reach:** can we identify them and talk to them at a sensible cost?\n- **Strategic effect:** does winning them open the next segment?\n\n**Worked example (invented scores, 1 to 5)**\n\n| Criterion | Weight | Segment A | Segment B |\n|---|---|---|---|\n| Value | 30% | 4 | 3 |\n| Right to win | 40% | 3 | 5 |\n| Reach | 30% | 3 | 4 |\n| **Total** | | **3.3** | **4.1** |\n\nA is more valuable, but B wins because we fit its needs better and can reach it.\n\n**The score starts the discussion; it doesn't settle it**\n- Change the weights a little. If the winner flips, the choice is not robust.\n- Find the assumption that matters most, often cost to acquire, and test it with a small pilot.\n- Set in advance the result that would make us switch.\n\n**After choosing:** say what we will not do. Sales can still accept a customer from segment A, but product, messaging and budget are built for B. Plan a date to review the choice.\n\n**Interview tip:** Interviewers look for trade-offs. \"We start with B because we can win it and it gives us references for A\" is stronger than any scoring table alone.",
+    "tags": [
+      "targeting",
+      "segmentation",
+      "prioritisation"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mks-07",
+    "kind": "Concept",
+    "question": "What is brand equity, and how would you measure it?",
+    "shortAnswer": "Brand equity is the extra value a product gets from its name: people think of it sooner, trust it more or will pay more than for the same product without the name. I measure it at three levels: what people know and feel, how they behave, and what it is worth financially. No single score captures it, so I track a few measures consistently and look at trends.",
+    "answerMarkdown": "**Definition:** brand equity is the difference the brand itself makes to how customers think and act, compared with the same offer under an unknown name.\n\n**Three levels of measurement**\n\n1. **Perception** (survey-based)\n   - Awareness: unaided (\"Which brands of X come to mind?\") and aided (\"Have you heard of…?\").\n   - Consideration and preference.\n   - Associations: do people link us to the things we want to be known for?\n2. **Behaviour**\n   - Repeat purchase and share of the customer's category spending.\n   - Branded search volume and direct visits, read with care because promotions and news also move them.\n   - Sensitivity to price rises and to competitors' promotions.\n3. **Financial**\n   - Price premium: as an example, if buyers pay 20 for ours and 16 for an equivalent unbranded one, the premium is 25%.\n   - Formal brand valuation, which relies heavily on assumptions.\n\n**Doing it well**\n- Survey category buyers, not only our own customers.\n- Keep questions, sample and method the same between waves. A change of panel can look like a change in the brand.\n- Compare with competitors, and check that a movement is larger than the sampling error.\n- Expect slow change. Small monthly wobbles are often just noise.\n\n**What to do with it:** find the bottleneck. High awareness with low consideration points to relevance or reputation; high consideration with low purchase points to price, availability or experience.\n\n**Interview tip:** Link at least one perception measure to a business measure. \"Awareness rose\" doesn't answer the question a finance director is asking.",
+    "tags": [
+      "brand-equity",
+      "brand-tracking",
+      "measurement"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mks-08",
+    "kind": "Concept",
+    "question": "Tell me about a time you changed how a brand or product was positioned.",
+    "shortAnswer": "The product was [FILL IN: product] and buyers saw it as [FILL IN: old perception], which hurt us because [FILL IN: evidence]. I led [FILL IN: your part], and we moved the positioning to [FILL IN: new position] after testing it with customers. The result was [FILL IN: measured change], and I learned [FILL IN: lesson].",
+    "answerMarkdown": "Use this outline, and fill it only with facts you can defend.\n\n**Situation**\n- The product and market: [FILL IN: product, audience, company stage].\n- The evidence of a positioning problem: [FILL IN: for example lost-deal reasons, interview quotes or tracking data].\n\n**Your task**\n- What you personally owned, and what others owned: [FILL IN: your role and the team].\n\n**What you did**\n1. Research: [FILL IN: who you spoke to and what surprised you].\n2. Choice: [FILL IN: the new target or promise, and the option you rejected].\n3. Alignment: [FILL IN: who disagreed, and how you settled it].\n4. Roll-out: [FILL IN: website, sales material, campaign, internal training].\n\n**Result**\n- Measured outcome: [FILL IN: metric, before, after and period].\n- Honest attribution: [FILL IN: what else changed at the same time, such as price or season].\n\n**Lesson**\n- [FILL IN: what you would do earlier or differently].\n\n**What interviewers listen for**\n- A real choice, including who the new positioning was not for.\n- Evidence from customers, not only internal opinion.\n- The word \"I\" for your own work and \"we\" for the team's.\n- Caution about cause. \"Win rate rose after the change, though we also shortened the trial\" is more credible than claiming everything.\n\n**If you have no such example,** say so. Offer a smaller one, such as rewriting a page for a new audience, or explain how you would approach it.\n\n**Interview tip:** Prepare a two-minute version and expect the follow-up \"How do you know it was the positioning?\"",
+    "tags": [
+      "experience",
+      "positioning",
+      "storytelling"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mks-09",
+    "kind": "Concept",
+    "question": "The CFO wants to move the whole brand budget into performance marketing because its ROAS is higher. How do you respond?",
+    "shortAnswer": "I'd agree with the goal and question the comparison: last-click ROAS favours channels that catch existing demand and barely sees the ones that create it. I'd ask how much of that revenue would have come anyway, and what the next euro returns instead of the average one. Then I'd propose a regional test of cutting brand spend, with a decision rule agreed up front.",
+    "answerMarkdown": "**What I would ask first**\n- What is driving the request: a cash squeeze, or doubts about brand results?\n- How long is the buying cycle, and how well known are we?\n- Is performance spend already saturated?\n\n**Why the comparison is unfair**\n- **Different jobs.** Performance mostly converts people who are in the market now. Brand mostly works on people who will buy later, by making us easier to remember and trust.\n- **Different clocks.** ROAS is usually read over days, while brand effects build and fade more slowly.\n- **Credit isn't cause.** Someone who already wanted us and clicks a search ad counts as performance revenue.\n- **Average isn't marginal.** A high average ROAS says little about what the extra budget would earn.\n\n**Where the CFO may be right**\n- Some \"brand\" spend has no clear objective, audience or measurement. I would cut that myself.\n- If the company has a short runway, near-term cash can rightly come first.\n\n**What I would propose**\n1. Separate the budget by objective, not by channel name.\n2. Run a regional test: reduce brand spend in some matched regions, hold it in others, and compare total sales and new customers.\n3. Run it long enough for the effect to show, and say openly that a short test can understate long-term loss.\n4. Agree beforehand what result would lead us to cut, keep or increase.\n\n**The split:** there is no universal ratio. It depends on category, growth stage, margin, awareness and how saturated each channel is.\n\n**Interview tip:** Speak the CFO's language: incremental margin, payback and risk. Defending brand with \"you can't measure it\" loses the argument.",
+    "tags": [
+      "brand-vs-performance",
+      "budgeting",
+      "measurement"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mks-10",
+    "kind": "Concept",
+    "question": "Your company has acquired a smaller competitor with a loyal following. Do you keep its brand, merge it or endorse it?",
+    "shortAnswer": "It depends on whether the two brands serve different customers and whether the acquired name still drives purchases by itself. If it does, I'd keep or endorse it; if the audiences overlap and few would miss the name, I'd migrate to one brand and save the cost. I'd decide on customer evidence, then migrate in stages so we don't lose people or search visibility.",
+    "answerMarkdown": "**The main options**\n- **Branded house:** one master brand covers everything. It is efficient, and reputation is shared, including when something goes wrong.\n- **House of brands:** separate brands for separate audiences. It allows conflicting positions, but each brand needs its own investment.\n- **Endorsed brand:** the acquired name stays, backed by the parent (\"X, by Y\"). It is often used as a bridge.\n- **Sub-brand:** the parent leads and the second name marks a distinct line.\n\n**What the decision depends on**\n1. **Customer overlap:** do the same people buy both, and for the same reason?\n2. **Equity:** would customers hesitate, leave or pay less if the name changed? Ask them, and look at branded search, renewals and price differences.\n3. **Fit:** would the parent name help or hurt? A challenger brand can lose its appeal under a corporate parent.\n4. **Cost:** can we fund two brands properly?\n5. **Deal logic:** were we buying the customers, the technology or the brand itself?\n\n**If we migrate**\n- Tell customers early what changes for them and, just as important, what doesn't.\n- Use an endorsement phase before retiring the old name.\n- Redirect old pages to their closest equivalents, and keep the old domains and trademarks.\n- Equip support and sales first.\n- Watch churn, complaints and branded search for both names, against a baseline taken before the announcement.\n\n**Common mistake:** deciding by internal politics, where the buyer's logo wins by default.\n\n**Interview tip:** Give your leaning and the one finding that would reverse it.",
+    "tags": [
+      "brand-architecture",
+      "acquisition",
+      "portfolio"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mks-11",
+    "kind": "Technical",
+    "question": "Sales says you are losing deals on price and wants a discount. How do you find out whether it is really a positioning problem?",
+    "shortAnswer": "\"Too expensive\" is often what buyers say when they didn't see enough difference, so I'd test it before touching the price. I'd interview recent losses, compare win rates by segment and competitor, and check whether discounts really help us win similar deals. If we win at full price in one segment and lose in another, that points to targeting or positioning more than price.",
+    "answerMarkdown": "**Why I would be careful:** price is an easy reason for a buyer to give and for a rep to record. It can mean no budget, no perceived difference, the wrong buyer, or a genuinely high price.\n\n**Evidence to collect**\n1. **Loss interviews** by someone other than the rep who lost the deal. Ask who was on the shortlist, what decided it, and when price first came up.\n2. **Win rate by segment, competitor and deal size.** An average hides the pattern.\n3. **Discount analysis.** Compare similar deals, because reps tend to discount the hard ones, so a simple comparison misleads.\n4. **Who they chose.** Losing to a cheaper rival, to a more expensive one, and to \"no decision\" are three different problems.\n\n**Reading the results**\n\n| Finding | Likely cause |\n|---|---|\n| Lost to a more expensive rival | Positioning or product, not price |\n| Win at full price in one segment only | Targeting |\n| Price objection before any value discussion | Sales process or message |\n| Value is clear but a similar rival costs less | Real price or packaging gap |\n\n**Responses**\n- Positioning: sharpen the difference, add proof, and help buyers make the financial case.\n- Targeting: qualify out segments that don't value what we do.\n- Price: test packaging first, such as a smaller entry plan, before a general cut.\n\n**The cost of discounting (example):** at a price of 100 and a unit cost of 60, a 10% discount cuts margin from 40 to 30, so we need a third more sales to earn the same total margin.\n\n**Interview tip:** Offer sales something quick, such as a better comparison sheet, while you investigate.",
+    "tags": [
+      "positioning",
+      "pricing",
+      "win-loss"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mks-12",
+    "kind": "Technical",
+    "question": "An agency delivers a segmentation with five neat clusters from a survey, but nobody can use it. How do you judge whether the segments are real, and how would you design one that changes decisions?",
+    "shortAnswer": "Clustering methods like k-means return clusters even when none exist, so neat groups prove nothing. I'd check whether the segments reappear in resampled data, differ on behaviour that wasn't used to build them, and can be assigned to a real customer. My redesign starts from the decisions it must change, clusters on needs, and checks a short typing tool on held-out people.",
+    "answerMarkdown": "**Is it real?**\n- **Stability:** re-cluster bootstrap samples or split halves, and compare assignments with the adjusted Rand index (1 is identical, about 0 is chance agreement). Try another algorithm and neighbouring numbers of clusters.\n- **Artefacts:** rating scales often produce \"likes everything\" and \"likes nothing\" groups. That is response style. Trade-off questions such as MaxDiff reduce it.\n- **External validity:** segments should differ on variables left out of the clustering, such as spend or churn. Differences on the input questions are built in by construction.\n- A continuum cut into five pieces can still be useful, but don't present the borders as natural.\n\n**Is it usable?** Each segment needs a different action, enough value and a way to find it. Attitudes often map poorly to media habits and CRM fields, which is where many studies fail.\n\n**Redesign**\n1. List the decisions it must change: roadmap, pricing, message, sales coverage.\n2. Run interviews to find the needs that drive choice.\n3. Survey category buyers, including non-customers, and record behaviour too.\n4. Cluster on needs, for example with latent class analysis. Weigh fit, stability and usability when choosing the number of segments.\n5. Build a short typing tool, and score it on held-out respondents.\n\n**Example:** eight questions classify 75% of held-out people correctly. If the largest segment is 28% of the sample, always guessing it would score 28%, so the tool adds a lot. Check accuracy per segment too.\n\n**Final proof:** randomise customers between segment-specific treatments and the best common treatment. If tailoring doesn't win, the segmentation only describes.\n\n**Interview tip:** Ask what each team did differently after the last one.",
+    "tags": [
+      "segmentation",
+      "cluster-analysis",
+      "research-design"
+    ],
+    "level": "olympian"
+  }
+]

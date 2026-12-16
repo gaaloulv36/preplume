@@ -1,0 +1,158 @@
+[
+  {
+    "id": "mkd-01",
+    "kind": "Concept",
+    "question": "How does a search engine decide what to show, and what are the main parts of SEO?",
+    "shortAnswer": "A search engine crawls pages, indexes what it understands, then ranks results by how relevant and useful they seem for the query. So SEO has three parts: technical work so pages can be crawled and indexed, content that truly answers the search, and authority, such as links from respected sites. I always start with what the searcher wants.",
+    "answerMarkdown": "**What the engine does**\n1. **Crawl:** follow links and sitemaps to discover pages.\n2. **Index:** process and store the page, and decide which version to keep if there are duplicates.\n3. **Rank:** for each query, order the results using many signals, including relevance, quality, location and language.\n\n**The three parts of SEO**\n- **Technical:** pages return correctly, aren't blocked by mistake, work well on mobile, have a logical structure and one preferred address for each piece of content.\n- **Content:** each page serves a clear intent. Someone searching \"how to descale a kettle\" wants steps, while \"buy descaler\" signals a purchase. A product page will struggle for the first query.\n- **Authority:** other trusted sites refer to you because the content deserves it. Buying links to manipulate rankings breaks search engines' rules and puts the site at risk.\n\n**A simple workflow**\n- Research the topics and questions your customers search for.\n- Group them by intent and map each group to one page.\n- Fix anything that stops those pages being indexed.\n- Publish, link internally, then improve pages that have impressions but few clicks.\n\n**What to measure:** impressions, clicks, non-branded traffic and, above all, the leads or sales that come from it. A ranking is a means, not a result.\n\n**Expectations:** nobody can guarantee a position, and the work often takes months to show. Algorithms change, so I focus on being the best answer.\n\n**Interview tip:** Pick a page on the company's site, name its intent, and suggest one improvement.",
+    "tags": [
+      "seo",
+      "search",
+      "content"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "mkd-02",
+    "kind": "Concept",
+    "question": "When would you invest in paid search, and when in SEO?",
+    "shortAnswer": "Paid search gives me quick, controllable traffic, so I use it for launches, high-intent queries and learning which terms convert. SEO takes longer and is less predictable, but I don't pay for each click, so it suits topics people will keep searching for. Usually I do both, and let paid search data tell me which organic topics are worth the effort.",
+    "answerMarkdown": "**Compare them**\n\n| | Paid search | SEO |\n|---|---|---|\n| Speed | Starts quickly | Often months |\n| Cost | Pay per click, stops when you stop | Content and technical work, not free |\n| Control | Choose queries, message and page | The engine decides |\n| Risk | Rising click prices | Ranking changes |\n\n**Paid search fits when**\n- You launch something or run a time-limited offer.\n- The query shows clear intent to buy, and the margin covers the click cost.\n- You need to test a message or a keyword before building content.\n\n**SEO fits when**\n- People search for the topic all year round.\n- Buyers research for a long time before they choose.\n- You have real expertise to publish, and time to wait.\n\n**Example arithmetic (invented numbers):** at 2.00 per click and a 4% conversion rate, one order costs 2.00 / 0.04 = **50**. If the contribution margin per order is 35, paid search loses 15 on the first order. It then works only if repeat purchases make up the difference, or if you improve the page or the targeting.\n\n**Use them together**\n- Move proven paid terms into the content plan.\n- Where you already rank well, test whether the ad brings extra customers or only replaces free clicks.\n- Keep one message across the ad, the organic result and the page.\n\n**What I would ask first:** the goal and deadline, the margin per order, and whether anyone searches for this yet. If nobody does, search can't create the demand.\n\n**Interview tip:** Don't call SEO free. Mentioning its real costs shows you have budgeted for it.",
+    "tags": [
+      "paid-search",
+      "seo",
+      "channel-choice"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "mkd-03",
+    "kind": "Technical",
+    "question": "How does an ad auction work, and how do you work out the most you can afford to pay per click?",
+    "shortAnswer": "Search ad auctions usually rank on more than the bid: they also estimate how likely people are to respond and how good the ad and page are, so a relevant ad can beat a higher bid. My ceiling comes from unit economics: what I can pay for an order times the conversion rate. For example, 40 per order at a 5% conversion rate means I can average 2.00 a click.",
+    "answerMarkdown": "**The auction, simplified:** each time an ad could be shown, the platform scores the eligible ads. Formulas differ and change, but the score usually combines the bid, the predicted response and a measure of quality.\n\n**Example of the principle (invented numbers)**\n- Advertiser A bids 4.00 per click with a predicted click rate of 2%: 1000 × 2% × 4.00 = **80** expected per 1000 impressions.\n- Advertiser B bids 3.00 with a predicted 3%: 1000 × 3% × 3.00 = **90**.\n- B can win with a lower bid, because more people are expected to click.\n\n**My maximum cost per click (also an example)**\n1. Contribution margin per order: 60, after product, shipping and payment costs.\n2. Profit I want to keep: 20, so the allowable cost per order is 40.\n3. Conversion rate from click to order: 5%.\n4. Maximum average CPC = 40 × 0.05 = **2.00**.\n\n**Refinements**\n- Do this by query group, device or product, because conversion rates and margins differ.\n- Use expected lifetime margin if repeat purchase is well evidenced.\n- The figure is a limit for the average click. Extra clicks usually cost more as you scale, so watch the marginal cost.\n\n**With automated bidding** I set the target instead of the bid, so the inputs matter most: accurate conversion tracking, values that reflect margin, and enough conversions to learn from. Feed it cheap leads and it will find more cheap leads.\n\n**Levers apart from the bid:** excluded queries, ads that match the search, and a faster, clearer page. Raising conversion from 5% to 6% lifts the affordable CPC to 2.40.\n\n**Interview tip:** Derive the bid from margin, not from what competitors pay.",
+    "tags": [
+      "paid-search",
+      "auction",
+      "bidding"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mkd-04",
+    "kind": "Technical",
+    "question": "A paid social campaign started well, but its cost per acquisition has been rising for three weeks. What do you check?",
+    "shortAnswer": "First I confirm it's real: tracking, conversion delay and normal noise. Then I split cost per acquisition into cost per thousand impressions, click rate and conversion rate to see which one moved. Falling clicks with rising frequency suggests tired creative; steady clicks with worse conversion points to the page, the offer or the audience.",
+    "answerMarkdown": "**1. Is it real?**\n- Did tracking, consent settings or the attribution window change?\n- Are recent conversions still arriving? Late conversions make the latest days look worse than they are.\n- Are there enough conversions to judge? Small daily numbers swing a lot.\n\n**2. Break the metric down**\n\nCPA = CPM / (1000 × CTR × CVR)\n\nExample: a CPM of 10, a CTR of 1% and a CVR of 2% give 10 / (1000 × 0.01 × 0.02) = **50**. If CTR falls to 0.8% and nothing else changes, CPA rises to 62.50.\n\n**3. Read the pattern**\n\n| What moved | Likely causes |\n|---|---|\n| CPM up | More competition, seasonality, audience too narrow |\n| CTR down, frequency up | Creative fatigue or a saturated audience |\n| CVR down, CTR steady | Page, price, stock, or a less suitable audience |\n\nIf CPA rose as you scaled spend, suspect diminishing returns, which can show up in any of the three.\n\n**4. Act on the cause**\n- **Fatigue:** launch new concepts, not just new colours. Vary the problem, the proof and the format.\n- **Saturation:** broaden the audience, or accept a lower budget.\n- **Conversion:** check the page on a phone, the offer and the promise made in the ad.\n- Avoid constant edits while automated delivery is adjusting.\n\n**5. Prevent it:** keep a creative pipeline, with a planned share of budget for tests and a rule for retiring ads.\n\nAlso ask whether the early results were unusually good. New campaigns may reach the easiest buyers first, so the first weeks may not be a fair baseline.\n\n**Interview tip:** Write the CPA formula down. It shows you diagnose before you change anything.",
+    "tags": [
+      "paid-social",
+      "creative-testing",
+      "frequency"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mkd-05",
+    "kind": "Technical",
+    "question": "How would you build a lifecycle email programme for a subscription product, and keep it out of the spam folder?",
+    "shortAnswer": "I'd map the moments that matter, such as sign-up, first value, renewal and lapse, and trigger messages from behaviour rather than a calendar. I'd start with onboarding, because customers who never reach first value rarely have a reason to stay. For deliverability I authenticate the domain, mail only people we're allowed to contact, remove inactive addresses and make unsubscribing easy.",
+    "answerMarkdown": "**Programme, in the order I would build it**\n1. **Welcome and onboarding:** one action per message, leading to first value. Stop the series once the user has done it.\n2. **Activation nudge:** sent when someone gets stuck at a specific step.\n3. **Renewal and payment:** clear reminders and failed-payment messages.\n4. **Engagement:** useful content or features based on what they use.\n5. **Win-back:** a short series for lapsed customers, then stop.\n\n**Rules**\n- Set a limit on messages per person, and a priority when two triggers collide.\n- Separate service messages from marketing ones. A receipt with a promotion added can count as marketing.\n\n**Permission:** in the EU, marketing email to individuals generally needs prior consent. There is a limited exception for existing customers and your own similar products, with an easy opt-out when the address is collected and in every message. National rules differ, notably for business contacts, so I check with the privacy team.\n\n**Deliverability**\n- Authenticate with SPF, DKIM and DMARC.\n- Build volume gradually on a new domain or IP address.\n- Remove hard bounces, and stop mailing people who never engage.\n- Watch complaints: an easy unsubscribe is better than a spam report.\n\n**Measurement**\n- Judge it on activation, renewal and revenue. Opens are unreliable, because some mail apps load images automatically.\n- Keep a random holdout that receives no marketing emails, and compare the whole groups. Comparing openers with non-openers proves little, because openers were already more engaged.\n\n**Interview tip:** Mention the holdout. It separates \"email revenue\" from revenue that email caused.",
+    "tags": [
+      "email",
+      "lifecycle",
+      "deliverability"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mkd-06",
+    "kind": "Technical",
+    "question": "A landing page gets plenty of paid traffic but few conversions. How do you find the problem?",
+    "shortAnswer": "I check the traffic before the page: which ads, queries and devices it comes from, and whether the page keeps the promise the ad made. Then I look for where people stop, using funnel data, recordings and a few user tests, and I try the form on a phone myself. I fix obvious faults straight away and A/B test the changes where I'm truly unsure.",
+    "answerMarkdown": "**Start with what \"few\" means.** Compare with our own similar pages and with what the economics need. Cold traffic to an expensive product will convert differently from branded search.\n\n**1. Measurement:** does the conversion event fire on every browser and device? Submit the form yourself.\n\n**2. Traffic**\n- Split by campaign, query, device and country. One poor source can drag the average down.\n- **Example:** 20,000 visits and 200 sales is 1.0%. If 12,000 visits from one broad campaign bring 24 sales (0.2%), the other 8,000 bring 176 (2.2%). The campaign deserves attention before the page.\n\n**3. Message match:** does the headline continue the ad's promise? If the ad says \"free trial\" and the page says \"book a demo\", people leave.\n\n**4. Clarity and motivation**\n- In a few seconds, can a stranger say what it is, who it is for and what to do next?\n- Is there proof near the claim, such as customer evidence or guarantees?\n- Is the total price visible before the last step?\n\n**5. Friction**\n- Slow loading, long forms, forced account creation, unclear errors, few payment options.\n- Accessibility: labels, contrast and keyboard use.\n\n**Finding causes:** funnel data shows *where* people leave. Session recordings (with the necessary consent, and sensitive fields masked), short surveys and a handful of user tests suggest *why*.\n\n**Prioritise:** repair bugs and broken promises at once. For real choices, write a hypothesis, estimate the sample needed and test. With low traffic, test big changes or rely on research, since small differences won't be detectable.\n\n**Interview tip:** Resist starting with button colours. Offer, audience and clarity come first.",
+    "tags": [
+      "landing-page",
+      "conversion",
+      "diagnosis"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mkd-07",
+    "kind": "Concept",
+    "question": "Walk me through a campaign you planned and ran. What would you do differently?",
+    "shortAnswer": "I ran [FILL IN: campaign] to reach [FILL IN: audience], with a goal of [FILL IN: target] and a budget of [FILL IN: amount]. I was responsible for [FILL IN: your part], and the key decision was [FILL IN: decision and reason]. We achieved [FILL IN: result against target], and next time I would [FILL IN: change].",
+    "answerMarkdown": "Choose one campaign you know in detail, including its numbers. Speak for two minutes, then let them ask.\n\n**Objective and context**\n- Business goal and the metric agreed beforehand: [FILL IN: goal and target].\n- Audience and insight: [FILL IN: who, and what you learned about them].\n- Budget and timing: [FILL IN: amount and dates, or a range if confidential].\n\n**Your role**\n- What you owned: [FILL IN: strategy, channel, creative, budget].\n- Who else was involved: [FILL IN: agency, sales, design].\n\n**The plan**\n- Channels, and why each was there: [FILL IN: channels and their jobs].\n- Message or offer: [FILL IN: main idea].\n- One option you rejected: [FILL IN: option and reason].\n\n**During the campaign**\n- What the data showed early: [FILL IN: signal].\n- What you changed: [FILL IN: action].\n\n**Result**\n- Outcome against target: [FILL IN: number, period and source].\n- How you know the campaign caused it: [FILL IN: holdout, comparison, or the honest limits].\n\n**What you would change**\n- [FILL IN: a real decision, not \"start earlier\"].\n\n**What makes it convincing**\n- Give results next to the target and the cost. A number of impressions alone says little.\n- Say which data source you used, and whether another one disagreed.\n- Include something that went wrong. Noticing and reacting makes you more believable.\n- Respect confidentiality: use percentages or ranges, and say that you are doing so.\n\n**Interview tip:** Expect \"Why that channel?\", \"What was the cost per customer?\" and \"What happened after it ended?\" Prepare those three answers before anything else.",
+    "tags": [
+      "experience",
+      "campaign-planning",
+      "results"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mkd-08",
+    "kind": "Technical",
+    "question": "Sales says marketing's leads are poor. How do you design lead scoring and the handover so both teams trust it?",
+    "shortAnswer": "I'd sit down with sales and define a qualified lead from deals that actually progressed, then score fit and intent separately, because a student who reads everything isn't a buyer. I'd check the score against past outcomes before using it, agree how fast sales follows up, and have every rejection come back with a reason. Both teams then review the same numbers each month.",
+    "answerMarkdown": "**1. Understand the complaint.** Look at leads by source: how many were accepted, how many became opportunities, and how quickly sales called. Poor leads and slow follow-up look the same in a summary report.\n\n**2. Agree definitions.** Write down what makes a lead ready for sales, with examples.\n\n**3. Build the score on two axes**\n- **Fit:** industry, company size, role, country.\n- **Intent:** pricing page visits, repeated visits, event attendance.\n- Subtract for competitors or job seekers, and let intent fade over time.\n- A direct request to talk to sales skips the score.\n\n**4. Validate on leads the score wasn't built on (invented example)**\n\n| Group | Leads | Opportunities | Rate |\n|---|---|---|---|\n| High score | 200 | 30 | 15% |\n| Others | 800 | 24 | 3% |\n| All | 1,000 | 54 | 5.4% |\n\nHigh scorers convert 2.8 times as often as the average lead, but 24 of the 54 opportunities sit in the low group. Find out what those have in common. If sales worked high scorers harder, part of the gap reflects effort, so send sales a small random sample of low scorers, unlabelled, as a check.\n\n**5. Agree the handover**\n- A response time, a named owner and a rejection reason from a short list.\n- Rejected leads return to nurturing.\n\n**6. Change the incentive.** Measure marketing on pipeline and revenue, not on lead volume alone.\n\n**Start simple.** A few transparent rules that sales understands beat a complex model nobody believes. Scoring individuals uses personal data, so involve the privacy team early.\n\n**Interview tip:** Say that you would listen to sales calls in week one.",
+    "tags": [
+      "marketing-automation",
+      "lead-scoring",
+      "b2b"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mkd-09",
+    "kind": "Technical",
+    "question": "How would you set up affiliate and influencer programmes so that you pay for real extra sales?",
+    "shortAnswer": "I treat them as different tools: affiliates are mostly paid per result, while influencers are chosen for the trust of a specific audience. For both I ask whether the sale would have happened anyway, because a voucher site at the checkout can claim customers who'd already decided. So I set rules by partner type, pay more for new customers, and test incrementality.",
+    "answerMarkdown": "**Affiliates**\n- Group partners by role: content and review sites, loyalty and cashback, voucher sites, comparison sites.\n- Pay for the value added: a higher commission for new customers, a lower one for partners who appear only at the end of the purchase.\n- Write down the rules on bidding on our brand name, code use and approved claims, and monitor them.\n- Hold commission until the return period ends.\n\n**Influencers**\n- Choose by audience fit, content quality and credibility. Follower count comes last.\n- Check for signs of fake engagement, and ask for audience data.\n- Agree in writing on deliverables, usage rights, exclusivity, approval and timing. Leave them their own voice.\n- Paid or gifted partnerships must be clearly disclosed. The exact rules depend on the country, and the brand can be held responsible too.\n\n**Are the sales incremental? (invented example)**\n- The network reports 1,000 orders at 10 commission each, so we pay 10,000.\n- A test that hides a voucher partner's offer from a random group of visitors suggests that only 40% of the orders were extra.\n- The real cost is 10,000 / 400 = **25 per incremental order**. Compare that with the margin.\n\n**Measuring influencers:** codes and links miss people who see the post and buy later through another route. Add a \"How did you hear about us?\" question, look for a lift in branded search, and compare regions with and without activity when the scale allows it.\n\n**Interview tip:** Recommend starting with a small, varied group and renewing only those who bring new customers. That shows you treat partners as a portfolio, not a one-off purchase.",
+    "tags": [
+      "affiliate",
+      "influencer",
+      "incrementality"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mkd-10",
+    "kind": "Technical",
+    "question": "Organic search traffic fell 30% in a month. How do you investigate, and what do you tell leadership on day one?",
+    "shortAnswer": "On day one I'd say what we know, what we're checking and when I'll report back, without guessing a cause. I'd rule out tracking first, then split the drop by page type, query, device and country, and separate lost rankings from lost demand and lost clicks. The pattern and the date usually point to a release, a search update, seasonality or a change in the results page.",
+    "answerMarkdown": "**1. Is it real?** Compare analytics with the search engine's own webmaster data. If search clicks are flat and analytics fell, suspect tags or consent changes. Compare with the same period last year as well as last month.\n\n**2. Where is it?** Split by page template, branded and non-branded queries, country, device and start date. A sudden cliff suggests a technical cause or an update; a slow slide suggests competition or ageing content.\n\n**3. What kind of loss?**\n\n| Impressions | Position | Click rate | Suggests |\n|---|---|---|---|\n| Down | Steady | Steady | Less demand, or seasonality |\n| Down | Worse | Down | Lost rankings |\n| Steady | Steady | Down | Results page changed: ads or direct answers take clicks |\n| Near zero for some pages | n/a | n/a | Indexing problem |\n\nTreat average position with care: losing weak rankings can even improve it.\n\n**4. Likely causes**\n- **Our changes:** a release, migration, noindex tag, robots rule, canonical error or broken redirects.\n- **Outside:** a search update, stronger competitors, news or season.\n- **Manual action or security issue:** check for messages from the search engine.\n\n**5. Act**\n- Repair technical faults at once, starting with the pages that earn money.\n- After a broad ranking update, don't rush into mass edits. Study the pages that now rank above ours, and improve what is really weaker.\n\n**Day-one message:** \"Organic visits are down 30% on last month, and this is the effect on leads so far. We'll confirm tracking by tonight, and I'll bring affected areas and next steps tomorrow.\" Offer cover, such as temporary paid search on key terms.\n\n**Interview tip:** Report lost revenue, not only lost visits. Some lost traffic never converted.",
+    "tags": [
+      "seo",
+      "diagnosis",
+      "traffic-drop"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mkd-11",
+    "kind": "Technical",
+    "question": "You have 100,000 and one quarter to win 400 new customers. How do you check whether the goal is realistic and build the campaign plan?",
+    "shortAnswer": "I work backwards from the customers to the leads, visits and cost per click the budget allows, and compare those with our own history. If it needs results we've never achieved, I say so before launch and offer options. Then I give each channel a clear job, keep some budget for testing, and set checkpoints where money moves on agreed rules.",
+    "answerMarkdown": "**Questions first:** what is a customer worth, how long is the sales cycle, what did past campaigns achieve, and is the 100,000 for media only?\n\n**Work backwards (example assumptions)**\n1. Reserve 15% for creative, testing and measurement, leaving 85,000 for media.\n2. Leads convert to customers at 10%, so 400 customers need 4,000 leads.\n3. Allowable cost per lead: 85,000 / 4,000 = **21.25**.\n4. The page turns 8% of visits into leads, so we need 50,000 visits.\n5. Allowable cost per visit: 85,000 / 50,000 = **1.70**.\n6. Campaign cost per customer: 100,000 / 400 = **250**, to compare with margin. Staff time is extra.\n\n**Reality check:** if our history shows a visit costs 2.50, the same media budget buys 34,000 visits, 2,720 leads and about 270 customers. Then I offer choices: more budget, a better offer or page, warmer audiences, or a lower target. If the sales cycle is four months, the quarter should be judged on pipeline.\n\n**Build the plan**\n- One audience, one core message, one offer.\n- A job for each channel: create demand, capture it, or follow up.\n- A calendar with owners, approvals and legal checks, working back from launch.\n- Tracking tested end to end before money is spent.\n\n**Run it**\n- Start with proven channels, and test new ones with a capped share.\n- Review weekly, with a written rule for moving budget, for example when cost per qualified lead stays above target after enough leads to judge.\n- Forecast a low, expected and high case.\n\n**After it ends:** compare results with the plan, and find the assumption that was most wrong.\n\n**Interview tip:** Show the funnel on paper, and point to the assumption you would challenge first.",
+    "tags": [
+      "campaign-planning",
+      "budget",
+      "forecasting"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mkd-12",
+    "kind": "Technical",
+    "question": "Paid search brings customers at 50 each, against a margin of 80. The CEO wants to double the budget. How do you decide how far to scale?",
+    "shortAnswer": "Average cost tells me whether the channel has paid so far; the marginal cost of the next customers tells me whether to scale. I'd raise spend in steps, ideally as a randomised regional test, estimate the response curve and stop where one more incremental customer costs as much as its margin. Doubling can still look fine on average while total profit falls.",
+    "answerMarkdown": "**Average and marginal (invented example; margin 80 per customer before media)**\n\n| Spend | Customers | Average CPA | Marginal CPA | Profit |\n|---|---|---|---|---|\n| 50,000 | 1,000 | 50.0 | n/a | 30,000 |\n| 60,000 | 1,130 | 53.1 | 76.9 | 30,400 |\n| 75,000 | 1,300 | 57.7 | 88.2 | 29,000 |\n| 100,000 | 1,500 | 66.7 | 125.0 | 20,000 |\n\nAt 100,000 the average of 66.7 is still below 80, so a dashboard shows green. But the last 25,000 bought 200 customers worth only 16,000. Profit peaks where marginal CPA equals margin, here at roughly 60,000.\n\n**Why history misleads**\n- Past spend often followed demand. If we spent more in peak season, a regression of sales on spend credits the ads with the season.\n- Automated bidding towards an average CPA can hide costly extra clicks behind cheap ones.\n- Brand terms flatter the average. Separate them, and test whether they are incremental.\n\n**How I would estimate the curve**\n1. Randomise matched regions to different budgets, for example current, +30% and +100%.\n2. Measure total new customers from our own records, not platform conversions.\n3. Run long enough to cover conversion delay and bidding adjustment.\n4. Fit a curve with diminishing returns, and report its uncertainty.\n\n**Before deciding**\n- Is 80 a first-order or lifetime margin? Later customers may also be worth less.\n- Is growth worth more than profit now? Then agree an explicit price for it, such as a longer payback.\n- Compare marginal returns across channels. Ideally the last euro earns the same everywhere.\n\n**Interview tip:** Answer \"How much?\" with a stopping rule, not a number.",
+    "tags": [
+      "marginal-returns",
+      "saturation",
+      "budget-scaling"
+    ],
+    "level": "olympian"
+  }
+]
