@@ -1,10 +1,10 @@
 # Architecture
 
-Preplume is a single-user web app: an ASP.NET Core Minimal API (.NET 10) serves JSON to an Angular 21 single-page app. In production the API also serves the built SPA from `wwwroot`, so one process runs everything. Nothing calls the network at runtime.
+Preplume is a single-user web app: an ASP.NET Core Minimal API (.NET 10) serves JSON to an Angular 21 single-page app. In production the API also serves the built SPA from `wwwroot`, so one process runs everything. At runtime the API connects only to its PostgreSQL database on Neon.
 
 ```
  Browser (Angular SPA) ──/api──▶ InterviewPrep.Api ──▶ ContentCatalog (read-only, from content/)
-                                      │            └──▶ AppDbContext (SQLite: your progress)
+                                      │            └──▶ AppDbContext (PostgreSQL on Neon: your progress)
                                       ├──▶ Compilation (Roslyn compile, IL disassembly)
                                       └──▶ child process: InterviewPrep.Runner (runs your code)
 ```
@@ -16,7 +16,7 @@ Preplume is a single-user web app: an ASP.NET Core Minimal API (.NET 10) serves 
 | `src/InterviewPrep.Core` | Pure domain, no I/O: content records (`Section`, `Topic`, `QuestionCard`, `CodingProblem`, `Lesson`), `ContentCatalog`, `JobMatcher`, SM-2 scheduler (`Sm2`), `SessionPlanner`, judge contracts (`RunRequest`, `RunResult`). |
 | `src/InterviewPrep.Compilation` | Roslyn compilation of user code (`CSharpCompiler`) and IL disassembly (`IlDisassembler`, ICSharpCode.Decompiler). |
 | `src/InterviewPrep.Runner` | Console process: reads one `RunRequest` from stdin, runs the tests in a collectible `AssemblyLoadContext`, writes one `RunResult` to stdout. |
-| `src/InterviewPrep.Infrastructure` | `ContentLoader` (validates every content file, fails fast with the path), EF Core `AppDbContext` + `DatabaseBootstrap`, `ProcessCodeExecutionService` (spawns and supervises the runner). |
+| `src/InterviewPrep.Infrastructure` | `ContentLoader` (validates every content file, fails fast with the path), EF Core `AppDbContext` + migrations, `DatabaseConnection`, `ProcessCodeExecutionService` (spawns and supervises the runner). |
 | `src/InterviewPrep.Api` | Minimal API endpoints, stats (`CardStats`), static SPA hosting. |
 | `web/` | Angular 21 standalone app: pages, shared UI components, design tokens, theme service. |
 | `tests/*` | NUnit suites: Core, Runner (judge), Api (integration via `WebApplicationFactory`), Content (validates the real `content/`). |
@@ -31,12 +31,12 @@ Project and namespace names keep the original `InterviewPrep.*` prefix; the prod
 4. The whole run has a 5 s budget plus grace. On timeout the process tree is killed and the result is `TimeLimitExceeded`; a crash such as a stack overflow becomes `Crashed`.
 5. Hidden tests return pass/fail only.
 
-This is process isolation with a timeout, **not** a security sandbox: user code runs with your user's rights.
+This is process isolation with a timeout, **not** a security sandbox: user code runs with your user's rights. The connection string is removed from its environment, but do not let other people submit code.
 
 ## Data
 
 - **Content** (version-controlled, read-only): `content/` — sections, topics, cards, lessons, problems. Loaded once at startup into `ContentCatalog`. See [content-guide.md](content-guide.md).
-- **Progress** (local SQLite, `data/interviewprep.db`, gitignored):
+- **Progress** (PostgreSQL on Neon, schema managed by EF Core migrations; see [0001](decisions/0001-neon-postgres.md)):
 
 | Table | Holds |
 |---|---|
@@ -44,9 +44,16 @@ This is process isolation with a timeout, **not** a security sandbox: user code 
 | `Submissions` | Every judge submission (problem, code, status, time). |
 | `Sessions`, `SessionQuestions`, `SessionAnswers` | Mock interviews, their ordered questions, your answers and self-scores. |
 | `LessonProgress` | Completed soft-skills lessons. |
-| `XpEvents` | Append-only XP ledger for Mythic Ranks: one row per reward with a unique idempotency `Key`, `Kind`, `Xp`, `OccurredUtc`. Totals, today's XP and the rank are sums over it, so ranks never drop. Rows with `backfill:` keys credit progress that predates the ledger; a zero-XP row records a reward deliberately withheld. |
+| `XpEvents` | Append-only XP ledger for Mythic Ranks: one row per reward with an idempotency `Key` that is unique per user, `Kind`, `Xp`, `OccurredUtc`. Totals, today's XP and the rank are sums over it, so ranks never drop. Rows with `backfill:` keys credit progress that predates the ledger; a zero-XP row records a reward deliberately withheld. |
 
-Time comes from an injected `TimeProvider`; storage is UTC, while "today" (due cards, streaks) is the local day.
+Every row has a `UserId`, and keys are unique per user. Two independent checks keep users apart:
+
+1. `AppDbContext` filters every query by the current user (`ICurrentUser`) and refuses to save other users' rows.
+2. PostgreSQL row-level security compares `UserId` with `app.user_id`, which `UserSessionInterceptor` sets whenever a connection opens. The app's login cannot bypass it and only has the permissions each table needs.
+
+There is no login yet, so `LocalUser` is the single user, with the id `local`.
+
+Storage is UTC, while "today" (due cards, streaks, daily goal) is the user's day: the browser sends its time zone in `X-Time-Zone`, and `UserClock` falls back to the server's zone.
 
 A card counts as **mastered** when its review interval reaches 6 days or more; section mastery % = mastered / total cards.
 

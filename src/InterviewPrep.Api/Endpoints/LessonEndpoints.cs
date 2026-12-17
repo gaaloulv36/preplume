@@ -1,3 +1,4 @@
+using InterviewPrep.Api.Users;
 using InterviewPrep.Api.Rewards;
 using InterviewPrep.Core.Content;
 using InterviewPrep.Core.Rewards;
@@ -37,13 +38,13 @@ public static class LessonEndpoints
                 lesson.RelatedTopicIds, done.Contains(lesson.Id), lesson.Markdown, prev, next));
         });
 
-        app.MapPost("/api/soft-skills/lessons/{id}/complete", async (string id, ContentCatalog catalog, AppDbContext db, TimeProvider time, XpService xp, CancellationToken ct) =>
+        app.MapPost("/api/soft-skills/lessons/{id}/complete", async (string id, ContentCatalog catalog, AppDbContext db, UserClock clock, XpService xp, CancellationToken ct) =>
         {
             var lesson = catalog.FindLesson(id);
             if (lesson is null) return Results.NotFound();
             if (!await db.LessonProgress.AnyAsync(p => p.LessonId == lesson.Id, ct))
             {
-                db.LessonProgress.Add(new LessonProgress { LessonId = lesson.Id, CompletedUtc = time.GetUtcNow().UtcDateTime });
+                db.LessonProgress.Add(new LessonProgress { UserId = db.CurrentUserId, LessonId = lesson.Id, CompletedUtc = clock.UtcNow });
                 await db.SaveChangesAsync(ct);
             }
             // The ledger key makes this pay once ever: re-completing or undoing never repays or refunds.

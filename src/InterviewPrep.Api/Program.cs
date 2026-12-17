@@ -2,13 +2,13 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using InterviewPrep.Api.Endpoints;
 using InterviewPrep.Api.Rewards;
+using InterviewPrep.Api.Users;
 using InterviewPrep.Core.Content;
 using InterviewPrep.Core.Matching;
 using InterviewPrep.Infrastructure.Content;
 using InterviewPrep.Infrastructure.Data;
 using InterviewPrep.Infrastructure.Execution;
 using Microsoft.AspNetCore.Http.Json;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -34,22 +34,17 @@ builder.Services.AddSingleton(sp =>
 builder.Services.AddSingleton(sp => new JobMatcher(sp.GetRequiredService<ContentCatalog>().Topics));
 
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<XpBackfillLog>();
 builder.Services.AddScoped<XpService>();
 builder.Services.AddSingleton<ICodeExecutionService, ProcessCodeExecutionService>();
 
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<UserClock>();
+// Until login exists, everything belongs to one local user.
+builder.Services.AddSingleton<ICurrentUser, LocalUser>();
+
 builder.Services.AddDbContext<AppDbContext>((sp, o) =>
-{
-    var config = sp.GetRequiredService<IConfiguration>();
-    var env = sp.GetRequiredService<IHostEnvironment>();
-    var connectionString = config.GetConnectionString("Default") ?? "Data Source=../../data/interviewprep.db";
-    var csb = new SqliteConnectionStringBuilder(connectionString);
-    if (!string.IsNullOrEmpty(csb.DataSource) && csb.DataSource != ":memory:" && !csb.DataSource.StartsWith("file:"))
-    {
-        csb.DataSource = Path.GetFullPath(csb.DataSource, env.ContentRootPath);
-        Directory.CreateDirectory(Path.GetDirectoryName(csb.DataSource)!);
-    }
-    o.UseSqlite(csb.ToString());
-});
+    o.UsePreplumeDatabase(DatabaseConnection.Resolve(sp.GetRequiredService<IConfiguration>().GetConnectionString("Default"))));
 
 var app = builder.Build();
 
@@ -58,11 +53,9 @@ _ = app.Services.GetRequiredService<ContentCatalog>();
 
 using (var scope = app.Services.CreateScope())
 {
-    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    // Keep one connection open so a private ":memory:" database survives between schema setup and backfill.
-    await db.Database.OpenConnectionAsync();
-    DatabaseBootstrap.EnsureSchema(db);
-    await scope.ServiceProvider.GetRequiredService<XpService>().BackfillAsync(CancellationToken.None);
+    if (app.Configuration.GetConnectionString("Migrations") is { Length: > 0 } owner)
+        await DatabaseSetup.MigrateAsync(DatabaseConnection.Resolve(owner));
+    await DatabaseSetup.VerifyAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>());
 }
 
 app.UseDefaultFiles();

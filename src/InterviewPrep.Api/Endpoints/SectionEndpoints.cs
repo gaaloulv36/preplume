@@ -1,4 +1,5 @@
 using InterviewPrep.Api.Stats;
+using InterviewPrep.Api.Users;
 using InterviewPrep.Core.Content;
 using InterviewPrep.Infrastructure.Data;
 
@@ -14,22 +15,22 @@ public static class SectionEndpoints
 {
     public static IEndpointRouteBuilder MapSectionEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/sections", async (string? track, ContentCatalog catalog, AppDbContext db, TimeProvider time, CancellationToken ct) =>
+        app.MapGet("/api/sections", async (string? track, ContentCatalog catalog, AppDbContext db, UserClock clock, CancellationToken ct) =>
         {
             if (TrackFilter.Resolve(catalog, track, out var scope) is { } invalid) return invalid;
             var states = await CardStats.LoadStates(db, ct);
-            var today = CardStats.Today(time);
+            var today = clock.Today;
             return Results.Ok(catalog.Sections
                 .Where(s => scope is null || scope.SectionIds.Contains(s.Id))
                 .Select(s => ToDto(s, catalog, states, today)).ToArray());
         });
 
-        app.MapGet("/api/sections/{id}", async (string id, ContentCatalog catalog, AppDbContext db, TimeProvider time, CancellationToken ct) =>
+        app.MapGet("/api/sections/{id}", async (string id, ContentCatalog catalog, AppDbContext db, UserClock clock, CancellationToken ct) =>
         {
             var section = catalog.FindSection(id);
             if (section is null) return Results.NotFound();
             var states = await CardStats.LoadStates(db, ct);
-            return Results.Ok(ToDto(section, catalog, states, CardStats.Today(time)));
+            return Results.Ok(ToDto(section, catalog, states, clock.Today));
         });
 
         return app;

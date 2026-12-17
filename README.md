@@ -8,12 +8,12 @@
 <p align="center"><b>Interview prep for every field — study smart, practise for real, walk in ready.</b></p>
 
 <p align="center">
-  .NET 10 · ASP.NET Core · EF Core SQLite · Roslyn · Angular 21 · runs 100% locally
+  .NET 10 · ASP.NET Core · EF Core · PostgreSQL (Neon) · Roslyn · Angular 21
 </p>
 
 ---
 
-Preplume is a local, single-user web app for preparing job interviews in your field: technical questions, behavioral practice and mock interviews. Its first complete field, Software Engineering, was built around one engineer's profile (.NET, architecture, AI engineering), and all content is plain files you can extend. No accounts, no LLM calls, no network access at runtime — your data stays on your machine.
+Preplume is a single-user web app for preparing job interviews in your field: technical questions, behavioral practice and mock interviews. Its first complete field, Software Engineering, was built around one engineer's profile (.NET, architecture, AI engineering), and all content is plain files you can extend. No accounts and no LLM calls. Your progress is stored in your own Neon PostgreSQL database. The API has no login yet, so run it on your own machine only.
 
 ### Fields
 
@@ -44,7 +44,7 @@ Try the backend-free demo at **https://gaaloulv36.github.io/preplume/**. It is t
 
 ## Quick start
 
-Prerequisites: **.NET 10 SDK** and **Node 24**.
+Prerequisites: **.NET 10 SDK**, **Node 24** and a free **Neon** project. First, [connect the API to Neon](docs/development.md#connect-to-neon).
 
 ```powershell
 # terminal 1 — API on http://localhost:5080
@@ -63,7 +63,7 @@ Open **http://localhost:4200**.
 | Guide | Contents |
 |---|---|
 | [docs/architecture.md](docs/architecture.md) | How the solution is put together: projects, the code judge, data model, API, frontend. |
-| [docs/development.md](docs/development.md) | Dev mode, production build, Docker, tests, troubleshooting. |
+| [docs/development.md](docs/development.md) | Dev mode, Neon setup, production build, Docker, tests, troubleshooting. |
 | [docs/content-guide.md](docs/content-guide.md) | Adding sections, topics, cards, lessons and coding problems. |
 | [branding/README.md](branding/README.md) | The Preplume name, logo files and colours. |
 | [docs/superpowers](docs/superpowers) | Original design specs and implementation plans. |

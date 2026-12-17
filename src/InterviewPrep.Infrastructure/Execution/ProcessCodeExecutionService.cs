@@ -34,6 +34,11 @@ public sealed class ProcessCodeExecutionService(IConfiguration configuration) : 
             StandardErrorEncoding = Encoding.UTF8,
         };
         psi.ArgumentList.Add(_runnerPath);
+        // The child runs user code, so never hand it the database credentials it would otherwise inherit.
+        foreach (var name in psi.Environment.Keys
+                     .Where(k => k.StartsWith("ConnectionStrings__", StringComparison.OrdinalIgnoreCase)
+                              || k.StartsWith("ConnectionStrings:", StringComparison.OrdinalIgnoreCase)).ToList())
+            psi.Environment.Remove(name);
 
         using var process = new Process { StartInfo = psi };
         process.Start();

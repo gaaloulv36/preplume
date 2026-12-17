@@ -22,12 +22,24 @@ public class ContentRegistrationTests
     [Test]
     public async Task Catalog_DefaultRoot_LoadsRealContentTree()
     {
-        // Keep the real content tree but never touch the real on-disk database.
-        await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
-            b.UseSetting("ConnectionStrings:Default", "Data Source=:memory:"));
-        var catalog = factory.Services.GetRequiredService<ContentCatalog>();
+        // Keep the default content root, but use a disposable database and never the developer's user-secrets.
+        var connectionString = TestPostgres.Rent();
+        try
+        {
+            await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
+            {
+                b.UseEnvironment("Testing");
+                b.UseSetting("ConnectionStrings:Default", TestPostgres.AsApp(connectionString));
+                b.UseSetting("ConnectionStrings:Migrations", connectionString);
+            });
+            var catalog = factory.Services.GetRequiredService<ContentCatalog>();
 
-        Assert.That(catalog.Topics, Is.Not.Empty);
+            Assert.That(catalog.Topics, Is.Not.Empty);
+        }
+        finally
+        {
+            TestPostgres.Return(connectionString);
+        }
     }
 
     private static string RealContentRoot()

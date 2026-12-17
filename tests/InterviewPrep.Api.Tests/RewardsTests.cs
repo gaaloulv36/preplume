@@ -1,14 +1,16 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using InterviewPrep.Api.Rewards;
+using InterviewPrep.Api.Users;
 using InterviewPrep.Core.Execution;
 using InterviewPrep.Infrastructure.Data;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Npgsql;
 
 namespace InterviewPrep.Api.Tests;
 
@@ -271,17 +273,18 @@ public class RewardsTests
         using var client = factory.CreateClient();
         var sid = Guid.NewGuid();
         var old = factory.Time.GetUtcNow().UtcDateTime;
-        // The test content has only two cards, so the third question ("ghost") is seeded as already answered.
+        // The test content has only two cards, so the third question ("ghost") is seeded as already answered
+        // (too short to earn XP, or the backfill would rightly pay for it).
         await WithDb(factory, async db =>
         {
             db.Sessions.Add(new InterviewSession
             {
-                Id = sid, StartedUtc = old, EndsUtc = old.AddMinutes(45), TopicIdsCsv = "csharp-language",
+                UserId = TestUser.DefaultId, Id = sid, StartedUtc = old, EndsUtc = old.AddMinutes(45), TopicIdsCsv = "csharp-language",
                 Questions = [
-                    new SessionQuestion { Order = 0, CardId = "cs-async-await" },
-                    new SessionQuestion { Order = 1, CardId = "cs-value-vs-reference" },
-                    new SessionQuestion { Order = 2, CardId = "ghost" }],
-                Answers = [new SessionAnswer { CardId = "ghost", AnswerText = LongAnswer, SelfScore = 3, AnsweredUtc = old }],
+                    new SessionQuestion { UserId = TestUser.DefaultId, Order = 0, CardId = "cs-async-await" },
+                    new SessionQuestion { UserId = TestUser.DefaultId, Order = 1, CardId = "cs-value-vs-reference" },
+                    new SessionQuestion { UserId = TestUser.DefaultId, Order = 2, CardId = "ghost" }],
+                Answers = [new SessionAnswer { UserId = TestUser.DefaultId, CardId = "ghost", AnswerText = "x", SelfScore = 3, AnsweredUtc = old }],
             });
             await db.SaveChangesAsync();
         });
@@ -369,14 +372,16 @@ public class RewardsTests
 
     private static XpService ServiceWith(ApiFactory factory, SaveChangesInterceptor interceptor, out AppDbContext db, ILogger<XpService>? logger = null)
     {
-        var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(factory.Connection).AddInterceptors(interceptor).Options;
-        db = new AppDbContext(options);
+        var options = new DbContextOptionsBuilder<AppDbContext>();
+        options.UsePreplumeDatabase(factory.ConnectionString).AddInterceptors(interceptor);
+        var http = new HttpContextAccessor();
+        db = new AppDbContext(options.Options, new TestUser(http));
         return new XpService(db, factory.Services.GetRequiredService<InterviewPrep.Core.Content.ContentCatalog>(),
-            factory.Time, logger ?? NullLogger<XpService>.Instance);
+            new UserClock(factory.Time, http), logger ?? NullLogger<XpService>.Instance);
     }
 
-    private static DbUpdateException Sqlite(int extended) =>
-        new("save failed", new SqliteException("sqlite", 19, extended));
+    private static DbUpdateException Postgres(string sqlState) =>
+        new("save failed", new PostgresException("postgres", "ERROR", "ERROR", sqlState));
 
     [Test]
     public async Task NonUniqueDbError_Propagates_AndPaysNothing()
@@ -384,7 +389,7 @@ public class RewardsTests
         await using var factory = new ApiFactory();
         using var client = factory.CreateClient();
         var calls = 0;
-        var xp = ServiceWith(factory, new FailingSaveInterceptor(_ => { calls++; return Sqlite(787); }), out var db); // FOREIGN KEY
+        var xp = ServiceWith(factory, new FailingSaveInterceptor(_ => { calls++; return Postgres(PostgresErrorCodes.ForeignKeyViolation); }), out var db);
         using (db)
             Assert.ThrowsAsync<DbUpdateException>(async () => await xp.AwardAsync([("k:a", 7, "lesson", null)], default));
         Assert.That(calls, Is.EqualTo(1)); // no retries
@@ -403,8 +408,8 @@ public class RewardsTests
             raced = true;
             // A concurrent request wins the race for key "k:a" just before our save.
             ctx.Database.ExecuteSqlRaw(
-                "INSERT INTO \"XpEvents\" (\"Key\",\"Kind\",\"Xp\",\"OccurredUtc\") VALUES ('k:a','lesson',7,'2026-01-01 00:00:00')");
-            return Sqlite(2067);
+                "INSERT INTO \"XpEvents\" (\"UserId\",\"Key\",\"Kind\",\"Xp\",\"OccurredUtc\") VALUES ('test-user','k:a','lesson',7,'2026-01-01 00:00:00+00')");
+            return Postgres(PostgresErrorCodes.UniqueViolation);
         }), out var db);
         using (db)
         {
@@ -417,18 +422,18 @@ public class RewardsTests
     }
 
     [Test]
-    public async Task RealSqliteDuplicateKey_IsRecognisedAsUniqueViolation_AndRetried()
+    public async Task RealDuplicateKey_IsRecognisedAsUniqueViolation_AndRetried()
     {
         await using var factory = new ApiFactory();
         using var client = factory.CreateClient();
         var raced = false;
-        // Interceptor inserts the competing row and lets the REAL save run, so SQLite raises the real duplicate-key error.
+        // Interceptor inserts the competing row and lets the REAL save run, so PostgreSQL raises the real duplicate-key error.
         var xp = ServiceWith(factory, new FailingSaveInterceptor(ctx =>
         {
             if (raced) return null;
             raced = true;
             ctx.Database.ExecuteSqlRaw(
-                "INSERT INTO \"XpEvents\" (\"Key\",\"Kind\",\"Xp\",\"OccurredUtc\") VALUES ('k:a','lesson',7,'2026-01-01 00:00:00')");
+                "INSERT INTO \"XpEvents\" (\"UserId\",\"Key\",\"Kind\",\"Xp\",\"OccurredUtc\") VALUES ('test-user','k:a','lesson',7,'2026-01-01 00:00:00+00')");
             return null;
         }), out var db);
         using (db)
@@ -447,7 +452,7 @@ public class RewardsTests
         using var client = factory.CreateClient();
         var logger = new ListLogger();
         var calls = 0;
-        var xp = ServiceWith(factory, new FailingSaveInterceptor(_ => { calls++; return Sqlite(2067); }), out var db, logger);
+        var xp = ServiceWith(factory, new FailingSaveInterceptor(_ => { calls++; return Postgres(PostgresErrorCodes.UniqueViolation); }), out var db, logger);
         using (db)
             Assert.That(await xp.AwardAsync([("k:a", 7, "lesson", null)], default), Is.Null);
         Assert.That(calls, Is.EqualTo(3));
@@ -460,11 +465,7 @@ public class RewardsTests
     {
         await using var factory = new ApiFactory();
         using var client = factory.CreateClient();
-        await WithDb(factory, db =>
-        {
-            db.Database.ExecuteSqlRaw("DROP TABLE \"XpEvents\""); // every award now throws
-            return Task.CompletedTask;
-        });
+        await factory.ExecuteAsOwner("DROP TABLE \"XpEvents\""); // every award now throws
 
         Assert.That(NoReward(await Post(client, "/api/soft-skills/lessons/first-lesson/complete")), Is.True);
         Assert.That(NoReward(await Post(client, "/api/cards/cs-async-await/review", new { grade = "Good" })), Is.True);
@@ -509,30 +510,30 @@ public class RewardsTests
         var sid = Guid.NewGuid();
         await WithDb(factory, async db =>
         {
-            db.ReviewStates.Add(new ReviewStateEntity { CardId = "cs-async-await", EaseFactor = 2.5, Repetitions = 2, IntervalDays = 6, DueDate = new DateOnly(2025, 12, 7), LastReviewedUtc = old });
-            db.ReviewStates.Add(new ReviewStateEntity { CardId = "cs-value-vs-reference", EaseFactor = 2.5, Repetitions = 1, IntervalDays = 1, DueDate = new DateOnly(2025, 12, 2), LastReviewedUtc = old });
+            db.ReviewStates.Add(new ReviewStateEntity { UserId = TestUser.DefaultId, CardId = "cs-async-await", EaseFactor = 2.5, Repetitions = 2, IntervalDays = 6, DueDate = new DateOnly(2025, 12, 7), LastReviewedUtc = old });
+            db.ReviewStates.Add(new ReviewStateEntity { UserId = TestUser.DefaultId, CardId = "cs-value-vs-reference", EaseFactor = 2.5, Repetitions = 1, IntervalDays = 1, DueDate = new DateOnly(2025, 12, 2), LastReviewedUtc = old });
             db.Submissions.AddRange(
-                new Submission { ProblemId = "two-sum", Code = "x", Status = RunStatus.Failed, CreatedUtc = old.AddDays(-1) },
-                new Submission { ProblemId = "two-sum", Code = "x", Status = RunStatus.Passed, CreatedUtc = old },
-                new Submission { ProblemId = "two-sum", Code = "x", Status = RunStatus.Passed, CreatedUtc = old.AddDays(1) });
-            db.LessonProgress.Add(new LessonProgress { LessonId = "first-lesson", CompletedUtc = old });
+                new Submission { UserId = TestUser.DefaultId, ProblemId = "two-sum", Code = "x", Status = RunStatus.Failed, CreatedUtc = old.AddDays(-1) },
+                new Submission { UserId = TestUser.DefaultId, ProblemId = "two-sum", Code = "x", Status = RunStatus.Passed, CreatedUtc = old },
+                new Submission { UserId = TestUser.DefaultId, ProblemId = "two-sum", Code = "x", Status = RunStatus.Passed, CreatedUtc = old.AddDays(1) });
+            db.LessonProgress.Add(new LessonProgress { UserId = TestUser.DefaultId, LessonId = "first-lesson", CompletedUtc = old });
             db.Sessions.Add(new InterviewSession
             {
-                Id = sid, StartedUtc = old, EndsUtc = old.AddMinutes(45), TopicIdsCsv = "csharp-language",
-                Questions = [new SessionQuestion { Order = 0, CardId = "cs-async-await" }, new SessionQuestion { Order = 1, CardId = "cs-value-vs-reference" }],
+                UserId = TestUser.DefaultId, Id = sid, StartedUtc = old, EndsUtc = old.AddMinutes(45), TopicIdsCsv = "csharp-language",
+                Questions = [new SessionQuestion { UserId = TestUser.DefaultId, Order = 0, CardId = "cs-async-await" }, new SessionQuestion { UserId = TestUser.DefaultId, Order = 1, CardId = "cs-value-vs-reference" }],
                 Answers = [
-                    new SessionAnswer { CardId = "cs-async-await", AnswerText = LongAnswer, SelfScore = 3, AnsweredUtc = old },
-                    new SessionAnswer { CardId = "cs-value-vs-reference", AnswerText = LongAnswer, SelfScore = 3, AnsweredUtc = old.AddMinutes(5) }],
+                    new SessionAnswer { UserId = TestUser.DefaultId, CardId = "cs-async-await", AnswerText = LongAnswer, SelfScore = 3, AnsweredUtc = old },
+                    new SessionAnswer { UserId = TestUser.DefaultId, CardId = "cs-value-vs-reference", AnswerText = LongAnswer, SelfScore = 3, AnsweredUtc = old.AddMinutes(5) }],
             });
             // Same rules as live: a 3-question session fully answered pays answers + done; a short-answer one pays nothing for answers.
             db.Sessions.Add(new InterviewSession
             {
-                Id = Guid.NewGuid(), StartedUtc = old, EndsUtc = old.AddMinutes(45), TopicIdsCsv = "csharp-language",
-                Questions = [new SessionQuestion { Order = 0, CardId = "q1" }, new SessionQuestion { Order = 1, CardId = "q2" }, new SessionQuestion { Order = 2, CardId = "q3" }],
+                UserId = TestUser.DefaultId, Id = Guid.NewGuid(), StartedUtc = old, EndsUtc = old.AddMinutes(45), TopicIdsCsv = "csharp-language",
+                Questions = [new SessionQuestion { UserId = TestUser.DefaultId, Order = 0, CardId = "q1" }, new SessionQuestion { UserId = TestUser.DefaultId, Order = 1, CardId = "q2" }, new SessionQuestion { UserId = TestUser.DefaultId, Order = 2, CardId = "q3" }],
                 Answers = [
-                    new SessionAnswer { CardId = "q1", AnswerText = LongAnswer, SelfScore = 3, AnsweredUtc = old },
-                    new SessionAnswer { CardId = "q2", AnswerText = LongAnswer, SelfScore = 3, AnsweredUtc = old },
-                    new SessionAnswer { CardId = "q3", AnswerText = "x", SelfScore = 3, AnsweredUtc = old }],
+                    new SessionAnswer { UserId = TestUser.DefaultId, CardId = "q1", AnswerText = LongAnswer, SelfScore = 3, AnsweredUtc = old },
+                    new SessionAnswer { UserId = TestUser.DefaultId, CardId = "q2", AnswerText = LongAnswer, SelfScore = 3, AnsweredUtc = old },
+                    new SessionAnswer { UserId = TestUser.DefaultId, CardId = "q3", AnswerText = "x", SelfScore = 3, AnsweredUtc = old }],
             });
             await db.SaveChangesAsync();
         });
@@ -552,32 +553,5 @@ public class RewardsTests
         var review = await Post(client, "/api/cards/cs-async-await/review", new { grade = "Good" });
         Assert.That(Gained(review), Is.EqualTo(5)); // review is new today; mastered was backfilled
         Assert.That((await Rewards(client)).GetProperty("totalXp").GetInt32(), Is.EqualTo(10 + 40 + 25 + 8 + 8 + 36 + 5));
-    }
-
-    [Test]
-    public async Task Bootstrap_AddsXpEventsToOldDb()
-    {
-        await using var factory = new ApiFactory();
-        using var client = factory.CreateClient();
-        await WithDb(factory, db =>
-        {
-            db.Database.ExecuteSqlRaw("DROP TABLE \"XpEvents\"");
-            return Task.CompletedTask;
-        });
-        await WithDb(factory, db =>
-        {
-            DatabaseBootstrap.EnsureSchema(db);
-            DatabaseBootstrap.EnsureSchema(db);
-            return Task.CompletedTask;
-        });
-
-        Assert.That(Gained(await Post(client, "/api/soft-skills/lessons/first-lesson/complete")), Is.EqualTo(25));
-        await WithDb(factory, async db =>
-        {
-            var dup = await db.Database.ExecuteSqlRawAsync(
-                "INSERT INTO \"XpEvents\" (\"Key\",\"Kind\",\"Xp\",\"OccurredUtc\") VALUES ('lesson:first-lesson','lesson',1,'2026-01-01')")
-                .ContinueWith(t => t.IsFaulted);
-            Assert.That(dup, Is.True); // unique index on Key exists
-        });
     }
 }

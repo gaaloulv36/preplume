@@ -1,6 +1,7 @@
 using System.Text.Json;
 using InterviewPrep.Api.Rewards;
 using InterviewPrep.Api.Stats;
+using InterviewPrep.Api.Users;
 using InterviewPrep.Core.Rewards;
 using InterviewPrep.Core.Content;
 using InterviewPrep.Core.Review;
@@ -47,12 +48,12 @@ public static class CardEndpoints
             return Results.Ok(cards);
         });
 
-        app.MapGet("/api/cards/due", async (string? topicId, string? sectionId, int? limit, string? level, string? track, ContentCatalog catalog, AppDbContext db, TimeProvider time) =>
+        app.MapGet("/api/cards/due", async (string? topicId, string? sectionId, int? limit, string? level, string? track, ContentCatalog catalog, AppDbContext db, UserClock clock) =>
         {
             if (!TryParseLevel(level, out var atLevel)) return InvalidLevel();
             if (TrackFilter.Resolve(catalog, track, out var scope) is { } invalid) return invalid;
             if (!TryInSection(catalog, sectionId, out var inSection)) return Results.NotFound();
-            var today = CardStats.Today(time);
+            var today = clock.Today;
             var max = Math.Clamp(limit ?? 20, 1, 100);
             var states = await LoadStates(db);
             var due = catalog.Cards
@@ -69,16 +70,16 @@ public static class CardEndpoints
             return Results.Ok(due);
         });
 
-        app.MapPost("/api/cards/{id}/review", async (string id, ReviewRequest? request, ContentCatalog catalog, AppDbContext db, TimeProvider time, XpService xp, CancellationToken ct) =>
+        app.MapPost("/api/cards/{id}/review", async (string id, ReviewRequest? request, ContentCatalog catalog, AppDbContext db, UserClock clock, XpService xp, CancellationToken ct) =>
         {
             var card = catalog.FindCard(id);
             if (card is null) return Results.NotFound();
             if (!TryParseGrade(request?.Grade, out var grade))
                 return Results.BadRequest(new { error = "grade must be one of: Again, Hard, Good, Easy." });
 
-            var now = time.GetUtcNow().UtcDateTime;
-            var today = CardStats.Today(time);
-            var entity = await db.ReviewStates.FindAsync([card.Id], ct);
+            var now = clock.UtcNow;
+            var today = clock.Today;
+            var entity = await db.ReviewStates.FindAsync([db.CurrentUserId, card.Id], ct);
             var current = entity is null
                 ? ReviewState.New(card.Id, today)
                 : new ReviewState(entity.CardId, entity.EaseFactor, entity.Repetitions, entity.IntervalDays, entity.DueDate);
@@ -89,7 +90,7 @@ public static class CardEndpoints
 
             if (entity is null)
             {
-                entity = new ReviewStateEntity { CardId = card.Id };
+                entity = new ReviewStateEntity { UserId = db.CurrentUserId, CardId = card.Id };
                 db.ReviewStates.Add(entity);
             }
             entity.EaseFactor = next.EaseFactor;
@@ -110,7 +111,7 @@ public static class CardEndpoints
                 var mastered = XpRules.Mastered(card.Id);
                 awards.Add((mastered.Key, mastered.Xp, mastered.Kind, card.Id));
             }
-            // A not-due review that first reaches mastery pays nothing, and must not be paid later by the startup backfill either.
+            // A not-due review that first reaches mastery pays nothing, and must not be paid later by the backfill either.
             if (!wasDue && !wasMastered && next.IntervalDays >= 6)
             {
                 var mastered = XpRules.Mastered(card.Id);

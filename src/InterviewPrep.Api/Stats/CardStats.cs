@@ -13,9 +13,6 @@ public static class CardStats
 {
     public const int MasteredIntervalDays = 6;
 
-    /// <summary>The local calendar day (storage stays UTC).</summary>
-    public static DateOnly Today(TimeProvider time) => DateOnly.FromDateTime(time.GetLocalNow().DateTime);
-
     /// <summary>A card is due when unseen or its due date is today or earlier.</summary>
     public static bool IsDue(DateOnly? dueDate, DateOnly today) => dueDate is null || dueDate <= today;
 

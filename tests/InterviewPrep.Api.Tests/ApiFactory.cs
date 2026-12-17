@@ -1,21 +1,22 @@
 using InterviewPrep.Infrastructure.Data;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;
+using Npgsql;
 
 namespace InterviewPrep.Api.Tests;
 
-/// <summary>Hosts the API over a test content root (TestContent unless given) and a private in-memory database.</summary>
+/// <summary>Hosts the API over a test content root (TestContent unless given) and its own PostgreSQL database.</summary>
 public class ApiFactory(string? contentRoot = null) : WebApplicationFactory<Program>
 {
-    private readonly SqliteConnection _connection = new("DataSource=:memory:");
+    /// <summary>The owner's connection, for arranging data and schema that the app itself may not touch.</summary>
+    public string OwnerConnectionString { get; } = TestPostgres.Rent();
 
-    public SqliteConnection Connection => _connection;
+    /// <summary>The restricted connection the app uses.</summary>
+    public string ConnectionString => TestPostgres.AsApp(OwnerConnectionString);
 
     public FakeTimeProvider Time { get; } = new(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
 
@@ -24,25 +25,49 @@ public class ApiFactory(string? contentRoot = null) : WebApplicationFactory<Prog
     /// <summary>A software section, a core section and a coming-soon (mechanical) section, each with cards.</summary>
     public static string TracksContentRoot => Path.Combine(AppContext.BaseDirectory, "TracksContent");
 
+    public HttpClient CreateClientFor(string userId)
+    {
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Add(TestUser.Header, userId);
+        return client;
+    }
+
+    public async Task ExecuteAsOwner(string sql)
+    {
+        await using var connection = new NpgsqlConnection(OwnerConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync();
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        // Not Development: user-secrets hold the developer's real database and must never reach a test.
+        builder.UseEnvironment("Testing");
         builder.UseSetting("Content:Root", contentRoot ?? TestContentRoot);
-        builder.UseSetting("ConnectionStrings:Default", "Data Source=:memory:");
-        _connection.Open();
+        builder.UseSetting("ConnectionStrings:Default", ConnectionString);
+        builder.UseSetting("ConnectionStrings:Migrations", OwnerConnectionString);
         builder.ConfigureServices(services =>
         {
-            services.RemoveAll<DbContextOptions<AppDbContext>>();
-            services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
-            services.RemoveAll<AppDbContext>();
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Time);
-            services.AddDbContext<AppDbContext>(o => o.UseSqlite(_connection));
+            services.RemoveAll<ICurrentUser>();
+            services.AddSingleton<ICurrentUser, TestUser>();
         });
     }
 
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        if (disposing) _connection.Dispose();
+        if (disposing) TestPostgres.Return(OwnerConnectionString);
     }
+}
+
+/// <summary>The user named in a request header, or <see cref="DefaultId"/>.</summary>
+public sealed class TestUser(IHttpContextAccessor http) : ICurrentUser
+{
+    public const string Header = "X-Test-User";
+    public const string DefaultId = "test-user";
+
+    public string Id => http.HttpContext?.Request.Headers[Header].ToString() is { Length: > 0 } id ? id : DefaultId;
 }

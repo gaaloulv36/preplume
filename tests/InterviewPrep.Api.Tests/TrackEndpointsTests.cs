@@ -68,7 +68,7 @@ public class TrackEndpointsTests
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             db.ReviewStates.Add(new ReviewStateEntity
             {
-                CardId = "cs-1", EaseFactor = 2.5, Repetitions = 1, IntervalDays = 30, DueDate = new DateOnly(2030, 1, 1),
+                UserId = TestUser.DefaultId, CardId = "cs-1", EaseFactor = 2.5, Repetitions = 1, IntervalDays = 30, DueDate = new DateOnly(2030, 1, 1),
                 LastReviewedUtc = factory.Time.GetUtcNow().UtcDateTime,
             });
             await db.SaveChangesAsync();

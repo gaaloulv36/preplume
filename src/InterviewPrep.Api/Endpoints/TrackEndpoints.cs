@@ -1,4 +1,5 @@
 using InterviewPrep.Api.Stats;
+using InterviewPrep.Api.Users;
 using InterviewPrep.Core.Content;
 using InterviewPrep.Infrastructure.Data;
 
@@ -55,10 +56,10 @@ public static class TrackEndpoints
 {
     public static IEndpointRouteBuilder MapTrackEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/tracks", async (ContentCatalog catalog, AppDbContext db, TimeProvider time, CancellationToken ct) =>
+        app.MapGet("/api/tracks", async (ContentCatalog catalog, AppDbContext db, UserClock clock, CancellationToken ct) =>
         {
             var states = await CardStats.LoadStates(db, ct);
-            var today = CardStats.Today(time);
+            var today = clock.Today;
             var result = catalog.Tracks.Select(t =>
             {
                 var stats = t.Status == TrackStatus.Ready

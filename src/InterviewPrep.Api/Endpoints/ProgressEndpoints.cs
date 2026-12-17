@@ -1,4 +1,5 @@
 using InterviewPrep.Api.Stats;
+using InterviewPrep.Api.Users;
 using InterviewPrep.Core.Content;
 using InterviewPrep.Core.Execution;
 using InterviewPrep.Infrastructure.Data;
@@ -24,12 +25,10 @@ public static class ProgressEndpoints
     public static IEndpointRouteBuilder MapProgressEndpoints(this IEndpointRouteBuilder app)
     {
         // With a track, topics, sections and problems cover the field plus core; the streak and lessons (core) stay global.
-        app.MapGet("/api/progress", async (string? track, ContentCatalog catalog, AppDbContext db, TimeProvider time, CancellationToken ct) =>
+        app.MapGet("/api/progress", async (string? track, ContentCatalog catalog, AppDbContext db, UserClock clock, CancellationToken ct) =>
         {
             if (TrackFilter.Resolve(catalog, track, out var scope) is { } invalid) return invalid;
-            var today = CardStats.Today(time);
-            DateOnly LocalDay(DateTime utc) =>
-                DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), time.LocalTimeZone));
+            var today = clock.Today;
 
             var reviewByCard = await CardStats.LoadStates(db, ct);
             var reviews = reviewByCard.Values;
@@ -66,10 +65,10 @@ public static class ProgressEndpoints
             var lessonProgress = new LessonProgressDto(
                 lessonDone.Count(l => catalog.FindLesson(l.LessonId) is not null), catalog.Lessons.Count);
 
-            var days = reviews.Select(r => LocalDay(r.LastReviewedUtc))
-                .Concat(submissions.Select(s => LocalDay(s.CreatedUtc)))
-                .Concat(answers.Select(a => LocalDay(a.AnsweredUtc)))
-                .Concat(lessonDone.Select(l => LocalDay(l.CompletedUtc)))
+            var days = reviews.Select(r => clock.LocalDay(r.LastReviewedUtc))
+                .Concat(submissions.Select(s => clock.LocalDay(s.CreatedUtc)))
+                .Concat(answers.Select(a => clock.LocalDay(a.AnsweredUtc)))
+                .Concat(lessonDone.Select(l => clock.LocalDay(l.CompletedUtc)))
                 .ToHashSet();
 
             var sections = catalog.Sections.Where(s => scope is null || scope.SectionIds.Contains(s.Id)).Select(s => new SectionProgressItemDto(s.Id, s.Name, s.Icon,

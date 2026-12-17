@@ -22,11 +22,9 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 COPY --from=build /app/publish ./
 COPY content/ /app/content/
-RUN mkdir -p /app/data && chown -R $APP_UID:$APP_UID /app/data
+# ConnectionStrings__Default must be supplied at run time; never bake it into the image.
 ENV ASPNETCORE_URLS=http://+:5080 \
-    Content__Root=/app/content \
-    ConnectionStrings__Default="Data Source=/app/data/interviewprep.db"
+    Content__Root=/app/content
 USER $APP_UID
 EXPOSE 5080
-VOLUME /app/data
 ENTRYPOINT ["dotnet", "InterviewPrep.Api.dll"]

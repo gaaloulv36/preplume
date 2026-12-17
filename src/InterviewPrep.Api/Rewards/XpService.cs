@@ -1,8 +1,8 @@
+using InterviewPrep.Api.Users;
 using InterviewPrep.Core.Content;
 using InterviewPrep.Core.Execution;
 using InterviewPrep.Core.Rewards;
 using InterviewPrep.Infrastructure.Data;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -18,8 +18,16 @@ public record RewardsDto(
     int TotalXp, int TodayXp, int DailyGoal, bool DailyGoalMet, RankDto Rank, RankDto? NextRank,
     int ProgressPercent, int Stars, RecentXpDto[] Recent);
 
+/// <summary>Users whose XP was already backfilled by this server process.</summary>
+public sealed class XpBackfillLog
+{
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> _users = new();
+    public bool Contains(string userId) => _users.ContainsKey(userId);
+    public void Add(string userId) => _users.TryAdd(userId, 0);
+}
+
 /// <summary>Writes and reads the XP ledger. Every event has a unique key, so nothing pays twice.</summary>
-public sealed class XpService(AppDbContext db, ContentCatalog catalog, TimeProvider time, ILogger<XpService> logger)
+public sealed class XpService(AppDbContext db, ContentCatalog catalog, UserClock clock, ILogger<XpService> logger)
 {
     private const int MaxAttempts = 3;
     private const string BackfillPrefix = "backfill:";
@@ -44,14 +52,14 @@ public sealed class XpService(AppDbContext db, ContentCatalog catalog, TimeProvi
 
     /// <summary>
     /// Records that a one-time reward was deliberately not paid (a zero-XP ledger row), so neither a later live award
-    /// nor the startup backfill can pay it afterwards. Best effort: failures are logged and swallowed.
+    /// nor the backfill can pay it afterwards. Best effort: failures are logged and swallowed.
     /// </summary>
     public async Task ForfeitSafelyAsync(string key, string kind, string? sourceId, CancellationToken ct)
     {
         try
         {
             if (await db.XpEvents.AnyAsync(x => x.Key == key || x.Key == BackfillPrefix + key, ct)) return;
-            db.XpEvents.Add(new XpEvent { Key = key, Kind = kind, SourceId = sourceId, Xp = 0, OccurredUtc = time.GetUtcNow().UtcDateTime });
+            db.XpEvents.Add(new XpEvent { UserId = db.CurrentUserId, Key = key, Kind = kind, SourceId = sourceId, Xp = 0, OccurredUtc = clock.UtcNow });
             await db.SaveChangesAsync(ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -87,14 +95,14 @@ public sealed class XpService(AppDbContext db, ContentCatalog catalog, TimeProvi
         var fresh = wanted.Where(w => !existing.Contains(w.Key) && !existing.Contains(BackfillPrefix + w.Key)).ToList();
         if (fresh.Count == 0) return (true, null);
 
-        var now = time.GetUtcNow().UtcDateTime;
-        var today = LocalDay(now);
+        var now = clock.UtcNow;
+        var today = clock.Today;
         var totalBefore = await TotalAsync(ct);
         var todayBefore = await TodayAsync(today, ct);
 
         var added = new List<XpEvent>();
         foreach (var f in fresh)
-            added.Add(new XpEvent { Key = f.Key, Kind = f.Kind, SourceId = f.SourceId, Xp = f.Xp, OccurredUtc = now });
+            added.Add(new XpEvent { UserId = db.CurrentUserId, Key = f.Key, Kind = f.Kind, SourceId = f.SourceId, Xp = f.Xp, OccurredUtc = now });
 
         var gained = added.Sum(a => a.Xp);
         if (todayBefore < XpRules.DailyGoalXp && todayBefore + gained >= XpRules.DailyGoalXp)
@@ -102,7 +110,7 @@ public sealed class XpService(AppDbContext db, ContentCatalog catalog, TimeProvi
             var goal = XpRules.DailyGoal(today);
             if (!await db.XpEvents.AnyAsync(x => x.Key == goal.Key, ct))
             {
-                added.Add(new XpEvent { Key = goal.Key, Kind = goal.Kind, Xp = goal.Xp, OccurredUtc = now });
+                added.Add(new XpEvent { UserId = db.CurrentUserId, Key = goal.Key, Kind = goal.Kind, Xp = goal.Xp, OccurredUtc = now });
                 gained += goal.Xp;
             }
         }
@@ -115,7 +123,7 @@ public sealed class XpService(AppDbContext db, ContentCatalog catalog, TimeProvi
         catch (DbUpdateException ex)
         {
             foreach (var e in added) db.Entry(e).State = EntityState.Detached;
-            if (!IsUniqueViolation(ex))
+            if (!DbErrors.IsUniqueViolation(ex))
             {
                 logger.LogError(ex, "Failed to save XP events; XP was not awarded.");
                 throw;
@@ -133,7 +141,7 @@ public sealed class XpService(AppDbContext db, ContentCatalog catalog, TimeProvi
     public async Task<RewardsDto> GetAsync(CancellationToken ct)
     {
         var total = await TotalAsync(ct);
-        var today = await TodayAsync(LocalDay(time.GetUtcNow().UtcDateTime), ct);
+        var today = await TodayAsync(clock.Today, ct);
         var status = RankLadder.Evaluate(catalog.Ranks, total);
 
         var recent = (await db.XpEvents.AsNoTracking().Where(x => x.Xp > 0)
@@ -147,7 +155,22 @@ public sealed class XpService(AppDbContext db, ContentCatalog catalog, TimeProvi
             status.ProgressPercent, status.Stars, recent);
     }
 
-    /// <summary>Awards XP for progress that predates the ledger. Idempotent; keeps original timestamps; no daily goals.</summary>
+    /// <summary>Runs <see cref="BackfillAsync"/> once per user while the server is up. A failure is logged and retried next time.</summary>
+    public async Task BackfillOnceAsync(XpBackfillLog log, CancellationToken ct)
+    {
+        if (log.Contains(db.CurrentUserId)) return;
+        try
+        {
+            await BackfillAsync(ct);
+            log.Add(db.CurrentUserId);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Backfilling XP failed; it will be tried again.");
+        }
+    }
+
+    /// <summary>Awards the current user's progress that has no XP yet. Idempotent; keeps original timestamps; no daily goals.</summary>
     public async Task BackfillAsync(CancellationToken ct)
     {
         var existing = (await db.XpEvents.AsNoTracking().Select(x => x.Key).ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
@@ -158,7 +181,7 @@ public sealed class XpService(AppDbContext db, ContentCatalog catalog, TimeProvi
             var key = BackfillPrefix + liveKey;
             if (xp <= 0 || existing.Contains(liveKey) || existing.Contains(key)) return;
             existing.Add(key);
-            added.Add(new XpEvent { Key = key, Kind = kind, SourceId = source, Xp = xp, OccurredUtc = Utc(occurredUtc) });
+            added.Add(new XpEvent { UserId = db.CurrentUserId, Key = key, Kind = kind, SourceId = source, Xp = xp, OccurredUtc = Utc(occurredUtc) });
         }
 
         foreach (var s in await db.ReviewStates.AsNoTracking().Where(r => r.IntervalDays >= 6).ToListAsync(ct))
@@ -207,7 +230,7 @@ public sealed class XpService(AppDbContext db, ContentCatalog catalog, TimeProvi
         catch (DbUpdateException ex)
         {
             foreach (var e in added) db.Entry(e).State = EntityState.Detached;
-            if (!IsUniqueViolation(ex))
+            if (!DbErrors.IsUniqueViolation(ex))
             {
                 logger.LogError(ex, "Failed to save backfilled XP events.");
                 throw;
@@ -216,14 +239,7 @@ public sealed class XpService(AppDbContext db, ContentCatalog catalog, TimeProvi
         }
     }
 
-    /// <summary>SQLITE_CONSTRAINT_UNIQUE (2067) or SQLITE_CONSTRAINT_PRIMARYKEY (1555).</summary>
-    private static bool IsUniqueViolation(DbUpdateException ex) =>
-        ex.InnerException is SqliteException { SqliteErrorCode: 19, SqliteExtendedErrorCode: 2067 or 1555 };
-
     private static DateTime Utc(DateTime d) => DateTime.SpecifyKind(d, DateTimeKind.Utc);
-
-    private DateOnly LocalDay(DateTime utc) =>
-        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(Utc(utc), time.LocalTimeZone));
 
     private async Task<int> TotalAsync(CancellationToken ct) =>
         await db.XpEvents.AsNoTracking().SumAsync(x => (int?)x.Xp, ct) ?? 0;
@@ -231,10 +247,10 @@ public sealed class XpService(AppDbContext db, ContentCatalog catalog, TimeProvi
     private async Task<int> TodayAsync(DateOnly today, CancellationToken ct)
     {
         // Local days are at most ~1.5 days away from UTC days; fetch a window and filter by local date.
-        var from = time.GetUtcNow().UtcDateTime.AddDays(-2);
+        var from = clock.UtcNow.AddDays(-2);
         var rows = await db.XpEvents.AsNoTracking().Where(x => x.OccurredUtc >= from)
             .Select(x => new { x.Xp, x.OccurredUtc }).ToListAsync(ct);
-        return rows.Where(r => LocalDay(r.OccurredUtc) == today).Sum(r => r.Xp);
+        return rows.Where(r => clock.LocalDay(r.OccurredUtc) == today).Sum(r => r.Xp);
     }
 
     private string Label(XpEvent x) => x.Kind switch

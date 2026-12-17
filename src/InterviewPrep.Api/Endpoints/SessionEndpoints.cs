@@ -1,3 +1,4 @@
+using InterviewPrep.Api.Users;
 using InterviewPrep.Api.Rewards;
 using InterviewPrep.Core.Content;
 using InterviewPrep.Core.Rewards;
@@ -42,7 +43,7 @@ public static class SessionEndpoints
         // ?track= limits the topic pool to the field plus core when the session is created; reading or answering a
         // session never needs the track, so older sessions keep working.
         app.MapPost("/api/sessions", async (CreateSessionRequest? request, [FromQuery] string? track, ContentCatalog catalog,
-            JobMatcher matcher, AppDbContext db, TimeProvider time, CancellationToken ct) =>
+            JobMatcher matcher, AppDbContext db, UserClock clock, CancellationToken ct) =>
         {
             var count = request?.QuestionCount ?? 10;
             var minutes = request?.Minutes ?? 45;
@@ -62,15 +63,16 @@ public static class SessionEndpoints
             if (picked.Count == 0)
                 return Results.BadRequest(new { error = "No questions available for the selected topics." });
 
-            var now = time.GetUtcNow().UtcDateTime;
+            var now = clock.UtcNow;
             var session = new InterviewSession
             {
+                UserId = db.CurrentUserId,
                 Id = Guid.NewGuid(),
                 StartedUtc = now,
                 EndsUtc = now.AddMinutes(minutes),
                 JobDescription = jd,
                 TopicIdsCsv = string.Join(',', topicIds.Distinct(StringComparer.OrdinalIgnoreCase)),
-                Questions = picked.Select((c, i) => new SessionQuestion { Order = i, CardId = c.Id }).ToList(),
+                Questions = picked.Select((c, i) => new SessionQuestion { UserId = db.CurrentUserId, Order = i, CardId = c.Id }).ToList(),
             };
             db.Sessions.Add(session);
             await db.SaveChangesAsync(ct);
@@ -80,7 +82,7 @@ public static class SessionEndpoints
         });
 
         app.MapPost("/api/sessions/{id:guid}/answers", async (Guid id, AnswerRequest? request, ContentCatalog catalog,
-            AppDbContext db, TimeProvider time, XpService xp, CancellationToken ct) =>
+            AppDbContext db, UserClock clock, XpService xp, CancellationToken ct) =>
         {
             var session = await db.Sessions.Include(s => s.Questions).Include(s => s.Answers)
                 .FirstOrDefaultAsync(s => s.Id == id, ct);
@@ -99,9 +101,10 @@ public static class SessionEndpoints
             if (session.Answers.Any(a => string.Equals(a.CardId, card.Id, StringComparison.OrdinalIgnoreCase)))
                 return Results.Conflict(new { error = "This question was already answered." });
 
-            var now = time.GetUtcNow().UtcDateTime;
+            var now = clock.UtcNow;
             db.SessionAnswers.Add(new SessionAnswer
             {
+                UserId = session.UserId,
                 SessionId = session.Id,
                 CardId = card.Id,
                 AnswerText = request.AnswerText ?? "",
@@ -113,7 +116,7 @@ public static class SessionEndpoints
             {
                 await db.SaveChangesAsync(ct);
             }
-            catch (DbUpdateException)
+            catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex))
             {
                 return Results.Conflict(new { error = "This question was already answered." });
             }

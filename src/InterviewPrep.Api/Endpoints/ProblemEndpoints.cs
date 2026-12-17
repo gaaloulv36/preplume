@@ -1,3 +1,4 @@
+using InterviewPrep.Api.Users;
 using System.Text.Json;
 using InterviewPrep.Api.Rewards;
 using InterviewPrep.Core.Content;
@@ -70,7 +71,7 @@ public static class ProblemEndpoints
 
         app.MapPost("/api/problems/{id}/submit", async (
             string id, SubmitRequest? body, ContentCatalog catalog, AppDbContext db,
-            ICodeExecutionService executor, TimeProvider time, XpService xp, CancellationToken ct) =>
+            ICodeExecutionService executor, UserClock clock, XpService xp, CancellationToken ct) =>
         {
             var p = catalog.FindProblem(id);
             if (p is null) return Results.NotFound();
@@ -82,10 +83,11 @@ public static class ProblemEndpoints
 
             db.Submissions.Add(new Submission
             {
+                UserId = db.CurrentUserId,
                 ProblemId = p.Id,
                 Code = body.Code,
                 Status = result.Status,
-                CreatedUtc = time.GetUtcNow().UtcDateTime,
+                CreatedUtc = clock.UtcNow,
             });
             await db.SaveChangesAsync(ct);
 

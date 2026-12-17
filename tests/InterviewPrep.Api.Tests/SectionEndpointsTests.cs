@@ -68,8 +68,8 @@ public class SectionEndpointsTests
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var now = factory.Time.GetUtcNow().UtcDateTime;
             db.ReviewStates.AddRange(
-                new ReviewStateEntity { CardId = "cs-async-await", EaseFactor = 2.5, Repetitions = 3, IntervalDays = 6, DueDate = new DateOnly(2026, 12, 8), LastReviewedUtc = now },
-                new ReviewStateEntity { CardId = "cs-value-vs-reference", EaseFactor = 2.5, Repetitions = 1, IntervalDays = 1, DueDate = new DateOnly(2026, 12, 3), LastReviewedUtc = now });
+                new ReviewStateEntity { UserId = TestUser.DefaultId, CardId = "cs-async-await", EaseFactor = 2.5, Repetitions = 3, IntervalDays = 6, DueDate = new DateOnly(2026, 12, 8), LastReviewedUtc = now },
+                new ReviewStateEntity { UserId = TestUser.DefaultId, CardId = "cs-value-vs-reference", EaseFactor = 2.5, Repetitions = 1, IntervalDays = 1, DueDate = new DateOnly(2026, 12, 3), LastReviewedUtc = now });
             await db.SaveChangesAsync();
         }
 

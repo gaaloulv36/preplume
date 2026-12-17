@@ -139,10 +139,10 @@ public class SessionEndpointsTests
         {
             var now = factory.Time.GetUtcNow().UtcDateTime;
             db.Submissions.AddRange(
-                new Submission { ProblemId = "two-sum", Code = "x", Status = RunStatus.Failed, CreatedUtc = now },
-                new Submission { ProblemId = "two-sum", Code = "x", Status = RunStatus.Passed, CreatedUtc = now },
-                new Submission { ProblemId = "two-sum", Code = "y", Status = RunStatus.Passed, CreatedUtc = now },
-                new Submission { ProblemId = "is-even", Code = "x", Status = RunStatus.Failed, CreatedUtc = now });
+                new Submission { UserId = TestUser.DefaultId, ProblemId = "two-sum", Code = "x", Status = RunStatus.Failed, CreatedUtc = now },
+                new Submission { UserId = TestUser.DefaultId, ProblemId = "two-sum", Code = "x", Status = RunStatus.Passed, CreatedUtc = now },
+                new Submission { UserId = TestUser.DefaultId, ProblemId = "two-sum", Code = "y", Status = RunStatus.Passed, CreatedUtc = now },
+                new Submission { UserId = TestUser.DefaultId, ProblemId = "is-even", Code = "x", Status = RunStatus.Failed, CreatedUtc = now });
         });
         p = await client.GetFromJsonAsync<JsonElement>("/api/progress");
         var sections = p.GetProperty("problems").EnumerateArray().ToDictionary(e => e.GetProperty("section").GetString()!);
@@ -188,7 +188,7 @@ public class SessionEndpointsTests
         factory.Time.Advance(TimeSpan.FromDays(1));
         await Seed(factory, db => db.Submissions.Add(new Submission
         {
-            ProblemId = "two-sum", Code = "x", Status = RunStatus.Failed, CreatedUtc = factory.Time.GetUtcNow().UtcDateTime,
+            UserId = TestUser.DefaultId, ProblemId = "two-sum", Code = "x", Status = RunStatus.Failed, CreatedUtc = factory.Time.GetUtcNow().UtcDateTime,
         }));
         Assert.That(await Streak(client), Is.EqualTo(2));
     }

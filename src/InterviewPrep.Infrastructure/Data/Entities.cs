@@ -2,8 +2,9 @@ using InterviewPrep.Core.Execution;
 
 namespace InterviewPrep.Infrastructure.Data;
 
-public class Submission
+public class Submission : IUserOwned
 {
+    public required string UserId { get; set; }
     public int Id { get; set; }
     public string ProblemId { get; set; } = "";
     public string Code { get; set; } = "";
@@ -11,8 +12,9 @@ public class Submission
     public DateTime CreatedUtc { get; set; }
 }
 
-public class ReviewStateEntity
+public class ReviewStateEntity : IUserOwned
 {
+    public required string UserId { get; set; }
     public string CardId { get; set; } = "";
     public double EaseFactor { get; set; }
     public int Repetitions { get; set; }
@@ -21,14 +23,16 @@ public class ReviewStateEntity
     public DateTime LastReviewedUtc { get; set; }
 }
 
-public class LessonProgress
+public class LessonProgress : IUserOwned
 {
+    public required string UserId { get; set; }
     public string LessonId { get; set; } = "";
     public DateTime CompletedUtc { get; set; }
 }
 
-public class InterviewSession
+public class InterviewSession : IUserOwned
 {
+    public required string UserId { get; set; }
     public Guid Id { get; set; }
     public DateTime StartedUtc { get; set; }
     public DateTime EndsUtc { get; set; }
@@ -39,16 +43,18 @@ public class InterviewSession
     public List<SessionAnswer> Answers { get; set; } = [];
 }
 
-public class SessionQuestion
+public class SessionQuestion : IUserOwned
 {
+    public required string UserId { get; set; }
     public int Id { get; set; }
     public Guid SessionId { get; set; }
     public int Order { get; set; }
     public string CardId { get; set; } = "";
 }
 
-public class SessionAnswer
+public class SessionAnswer : IUserOwned
 {
+    public required string UserId { get; set; }
     public int Id { get; set; }
     public Guid SessionId { get; set; }
     public string CardId { get; set; } = "";
