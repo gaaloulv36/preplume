@@ -1,0 +1,158 @@
+[
+  {
+    "id": "mkc-01",
+    "kind": "Concept",
+    "question": "What is a content strategy, and how is it different from a content calendar?",
+    "shortAnswer": "A content strategy says who we're trying to help, what they need from us, why they'd believe us and what the business gets back. The calendar only says what goes out, where and when. If I can't explain why a piece is in the calendar, the strategy is missing.",
+    "answerMarkdown": "**The difference**\n- **Strategy** is a set of choices: audience, the problems we'll cover, our point of view, formats, channels and how we'll judge success.\n- **Calendar** is the schedule: topic, owner, format, channel, deadline and status.\n\nA team can keep a perfect calendar and still publish things nobody needs.\n\n**What I put in a one-page strategy**\n1. **Audience and need:** for example, first-time managers who must run a difficult review next week.\n2. **Business goal:** one main job, such as being remembered, winning trials or helping customers stay.\n3. **Themes:** three or four subjects where we have real knowledge to share.\n4. **Point of view:** what we believe that a competitor wouldn't say.\n5. **Distribution:** how people will find each piece. \"We'll publish it\" isn't a plan.\n6. **Measures:** one or two per goal, and a date to review them.\n7. **What we won't do:** topics and channels we leave out.\n\n**How the two work together**\n- Every calendar entry names its audience, theme and goal.\n- Leave free slots for news and for questions arriving from sales or support.\n- At each review, stop or rewrite weak pieces as well as adding new ones.\n\n**What it depends on:** a company nobody knows needs reach and credibility first. One with plenty of visitors and few buyers needs comparison pages, proof and answers to objections.\n\n**Interview tip:** Pick a real company and name one theme you would add and one you would drop. That shows strategy better than a definition.",
+    "tags": [
+      "content-strategy",
+      "planning",
+      "audience"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "mkc-02",
+    "kind": "Technical",
+    "question": "Rewrite this line: \"Our innovative platform leverages synergies to optimise your workflow.\" What makes copy work?",
+    "shortAnswer": "I'd write something like \"Approve invoices from your phone, so suppliers get paid on time\", assuming that's what the product really does. Good copy names the reader's situation, promises one clear result and proves it in plain words. I'd ask what the product does and who reads the line before writing anything.",
+    "answerMarkdown": "**What is wrong with the line**\n- It's about us, not the reader.\n- \"Innovative\", \"leverages\" and \"synergies\" could describe any company.\n- It promises nothing that can be checked.\n\n**Questions before I rewrite**\n- Who is reading, and where: an ad, a homepage or an email?\n- What were they doing just before?\n- What can they do afterwards that they couldn't do before?\n- What proof do we have?\n\n**Three rewrites (assuming an invoice approval tool)**\n- **Outcome:** \"Approve invoices from your phone, so suppliers get paid on time.\"\n- **Problem:** \"Still chasing signatures at month end?\"\n- **Proof:** \"See who approved what, and when, on one page.\"\n\nEach takes a different angle. I would offer all three and explain which fits the channel.\n\n**Principles I use**\n1. One reader, one idea, one action.\n2. Concrete nouns and verbs beat adjectives.\n3. Use the customer's words, from reviews, calls and support messages.\n4. Put the most useful information first.\n5. Never promise what the product can't deliver. It costs trust, and misleading claims can break advertising rules.\n\n**Where AIDA fits:** attention, interest, desire, action is a handy check for longer pieces such as a sales page. It's a checklist, not a template to fill in.\n\n**How I'd judge it:** ask someone from the audience to read it for a few seconds and say what we offer. Then test two different angles live if there is enough traffic.\n\n**Interview tip:** Ask about the product first, then write fast. Interviewers want to see both habits.",
+    "tags": [
+      "copywriting",
+      "editing",
+      "clarity"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "mkc-03",
+    "kind": "Concept",
+    "question": "What belongs in a creative brief, and how do you spot a weak one?",
+    "shortAnswer": "A good brief gives the creative team one audience, one problem, one message, the reason to believe it and what success looks like, plus the practical limits. A weak one lists five messages, says the audience is everyone, or describes the ad it wants instead of the problem to solve. If it has no single message, I rewrite it.",
+    "answerMarkdown": "**What I include, on one page if possible**\n1. **Background:** why we're doing this now.\n2. **Objective:** what should change, such as more people starting a trial.\n3. **Audience:** who they are, what they do today and what holds them back.\n4. **Insight:** a true and useful observation about them.\n5. **Single message:** the one thing to remember.\n6. **Reason to believe:** evidence for the message.\n7. **Must-haves:** formats, legal lines, brand rules, accessibility needs.\n8. **Practical limits:** budget, dates and who approves.\n9. **Measure of success.**\n\n**Weak and stronger (example for a language app)**\n- Weak: \"Target adults aged 18 to 65. Show that we're fun, affordable, effective and innovative.\"\n- Stronger: \"People who stopped learning after school and feel embarrassed to speak. Show them that they can hold a first conversation after a week of short lessons.\" We would need evidence for that claim before using it.\n\n**Signs of a weak brief**\n- The audience is an age range and nothing else.\n- The message contains \"and\" several times.\n- It dictates the execution: \"a video with a drone shot\".\n- The objective is \"raise awareness\", with no audience or measure.\n- The real approver hasn't read it.\n\n**How I use it**\n- I talk it through with the creative team instead of only sending it, because their questions improve it.\n- I get approval on the brief before work starts.\n- I judge ideas against the brief, not against my taste.\n\n**Interview tip:** Describe a brief you improved, and say what you removed. Cutting is the hard part.",
+    "tags": [
+      "creative-brief",
+      "agencies",
+      "process"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "mkc-04",
+    "kind": "Technical",
+    "question": "You have two writers and one quarter to support a B2B product. How do you plan the editorial programme?",
+    "shortAnswer": "I start from the buying questions sales hears most, then check the team's real capacity before promising any volume. In my example two writers have 96 productive days, enough for eight substantial pieces, with the rest going on updates, reuse and requests. I'd rather finish eight that sales shares than thirty posts nobody reads.",
+    "answerMarkdown": "**Find the questions first**\n- Ask sales and support which questions delay or lose deals.\n- Look at search demand, existing pages and lost-deal notes.\n- Sort by stage: understanding the problem, comparing options, justifying the purchase.\n\n**Check the capacity (example assumptions)**\n- 2 writers × 12 weeks × 4 productive days = **96 days**. The fifth day goes on meetings and small requests.\n\n| Work | Number | Days each | Total |\n|---|---|---|---|\n| In-depth guides with expert interviews | 4 | 9 | 36 |\n| Customer stories | 4 | 5 | 20 |\n| Updates to existing pages | 10 | 1 | 10 |\n| Reuse: emails, posts, sales one-pagers | 8 | 2 | 16 |\n| Free for news and requests | – | – | 14 |\n\nTotal: 36 + 20 + 10 + 16 + 14 = **96 days**.\n\n**Choose the topics:** I score each idea on value to the buyer, our right to speak about it and effort. An idea with no named reader and no way to reach them is out.\n\n**Protect quality**\n- Book subject experts early. They are often the bottleneck, not the writers.\n- Agree one reviewer for facts and one for brand. More reviewers add delay and blur the message.\n\n**Distribute each piece:** decide before writing who will share it, in which email, sales stage or community.\n\n**Review halfway:** which pieces does sales really use, and which bring the right companies? I move the remaining days accordingly.\n\n**Interview tip:** Show the capacity sum. It proves you can turn a strategy into a plan that people can deliver.",
+    "tags": [
+      "editorial-planning",
+      "capacity",
+      "b2b"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mkc-05",
+    "kind": "Concept",
+    "question": "How do you adapt one idea for several social channels without posting the same thing everywhere?",
+    "shortAnswer": "I keep the idea and change the delivery, because people open each channel in a different mood and with different habits. One customer story might become a short vertical video, a written post about the lesson and a Q&A for our community. I'd also drop a channel if we can't do it properly, because two done well usually beat five done badly.",
+    "answerMarkdown": "**Keep fixed**\n- The core idea, the facts and the brand's voice.\n- One audience and one purpose for the series.\n\n**Change**\n- The opening: people decide quickly whether to carry on.\n- Length, shape, captions and how much context is needed.\n- The request: comment, save, visit or reply.\n\n**Example: a bakery cut its food waste using our ordering tool**\n\n| Place | Audience mood | Version |\n|---|---|---|\n| Short video | Browsing for interest | The owner shows last year's full bin and today's |\n| Professional network | Looking for useful ideas | Written lesson: three ordering rules she changed |\n| Community group | Wants to take part | \"What do you throw away most?\" with answers from the owner |\n| Email | Already knows us | The full story with a template to copy |\n\n**Choosing channels**\n- Where does our audience spend time, and do they want to hear from a company there?\n- Can we produce the format regularly?\n- Can someone answer the replies? An account that never answers looks worse than none.\n\n**Work efficiently**\n- Plan the variations before recording, so that one session covers all of them.\n- Get the customer's permission for every use, not only the first. Check music and image rights for commercial use too.\n- Add captions and image descriptions, so more people can follow.\n\n**Judge each by its job:** reach for the video, replies in the group, visits from the email. Adding likes across channels tells you little.\n\n**Interview tip:** Say which channel you would leave out and why. Choosing shows more judgement than covering everything.",
+    "tags": [
+      "social-media",
+      "repurposing",
+      "channels"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mkc-06",
+    "kind": "Technical",
+    "question": "An angry customer's public complaint is being widely shared. How do you respond, and when do you stop replying?",
+    "shortAnswer": "I check the facts quickly, then reply in public like a person: acknowledge the problem, say what happens next and move private details to a private channel. I come back in public once it's fixed, because others are watching how we behave. I don't argue or delete fair criticism, and I escalate at once if safety, legal issues or personal data are involved.",
+    "answerMarkdown": "**First few minutes**\n1. Is it real, and is this person a customer?\n2. Is it one case, or are others reporting the same thing?\n3. Does it involve safety, discrimination, legal threats or personal data? If so, follow the escalation plan and don't improvise.\n4. Pause cheerful scheduled posts if they would look careless.\n\n**The public reply (example)**\n\"Hi Sam, a three-week delay without an update isn't good enough, and I'm sorry. I'm looking into your order now. Please send me the order number by private message, and I'll come back to you by 4 pm today.\"\n\nWhy it works: it names the problem, sounds human, gives a time and doesn't ask for private details in public.\n\n**Then**\n- Keep the 4 pm promise, even if only to say that we need longer.\n- Close the loop in public without revealing personal information.\n- If the cause affects others, tell them before they ask.\n\n**When I stop replying**\n- After one clear, helpful reply to someone who only wants a fight.\n- With spam, threats or hate. I apply published community rules, keep a record and protect the team.\n- Removing honest criticism usually makes things worse.\n\n**Prepare in advance**\n- A guide with tone examples, response times and who decides what.\n- Cover for evenings and weekends that matches what we promise.\n\n**Learn from it:** tag complaints by cause and take the pattern to operations. The best reply is fixing the reason.\n\n**Interview tip:** Write the reply aloud. A real sentence shows your tone better than \"I would show empathy\".",
+    "tags": [
+      "community-management",
+      "customer-service",
+      "escalation"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mkc-07",
+    "kind": "Concept",
+    "question": "How do you measure whether content works when most readers don't buy straight away?",
+    "shortAnswer": "I give each piece a job and measure that job: being found by the right people, helping them decide, or helping customers succeed. Page views alone don't show value, so I look at who read it, what they did next and whether sales used it. For the big question of whether content causes sales, I combine several signals and test where I can.",
+    "answerMarkdown": "**One measure doesn't fit every piece**\n\n| Job | Useful signals | Misleading on its own |\n|---|---|---|\n| Be found | Visits from target companies or searches, new subscribers | Total page views |\n| Build trust | Return visits, shares by the right people, mentions in sales calls | Likes |\n| Help people decide | Demo requests, use by sales, progress of deals that read it | Last-click sales |\n| Help customers | Fewer repeat tickets, feature use | Time on page |\n\nTime on page can mean interest or confusion, so I never read it alone.\n\n**Connect content to revenue, carefully**\n- Ask new customers \"What made you look for us?\" with a free text box. Memory is imperfect, but it shows sources that tracking misses.\n- Compare deals where content was used with similar deals where it wasn't. This isn't proof, because keen buyers read more anyway.\n- Test when possible. For example, send a guide to a random half of open opportunities and compare how many progress.\n\n**Set expectations early**\n- Agree the job, the measure and the review date before publishing.\n- Tell leadership which results should come within weeks and which take much longer.\n\n**Act on it**\n- Update pieces with the right readers but a weak next step.\n- Promote good pieces that few people have seen.\n- Merge or remove ones that do no job.\n\n**Respect consent:** some visitors decline tracking, so treat visitor numbers as partial and look at trends.\n\n**Interview tip:** If asked for \"the\" content metric, reply with \"for which job?\" Then give one measure for each.",
+    "tags": [
+      "content-measurement",
+      "kpis",
+      "b2b"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mkc-08",
+    "kind": "Concept",
+    "question": "Show me a piece of content or copy you are proud of. Why did it work?",
+    "shortAnswer": "I'd pick [FILL IN: piece], written for [FILL IN: audience] who needed [FILL IN: need]. My part was [FILL IN: your role], and the choice that made the difference was [FILL IN: decision, such as a change of angle]. It led to [FILL IN: result and how you know], and today I'd change [FILL IN: improvement].",
+    "answerMarkdown": "Use this outline, and only include facts you can defend.\n\n**The brief**\n- Who asked for it and why: [FILL IN: business goal].\n- Who it was for: [FILL IN: audience and what they believed before].\n- Limits: [FILL IN: deadline, budget, legal or brand constraints].\n\n**Your thinking**\n- What you learned about the reader, and from where: [FILL IN: calls, reviews, data].\n- The angle you chose and one you rejected: [FILL IN: both angles and the reason].\n\n**The work**\n- Your own contribution: [FILL IN: research, writing, editing, direction].\n- What others did: [FILL IN: designer, expert, editor].\n- One line or detail worth pointing to: [FILL IN: exact line].\n\n**The result**\n- What happened: [FILL IN: metric, before, after and period].\n- What else may have helped: [FILL IN: promotion, season, existing audience].\n\n**The critique**\n- [FILL IN: what you would cut, test or say differently now].\n\n**What interviewers listen for**\n- A choice made for the reader, not for your portfolio.\n- Honest credit. A campaign with ten contributors isn't \"my campaign\".\n- The ability to criticise your own work without being defensive.\n\n**Before the interview**\n- Check that you may share it. Remove confidential numbers, or describe the direction of the result.\n- Have a short and a long version, and a second example in another format.\n\n**If you have no published work,** bring a self-made sample: rewrite a real page and explain each change. Say clearly that it's an exercise.\n\n**Interview tip:** Let them read it before you explain it. If it needs a long introduction, choose another piece.",
+    "tags": [
+      "portfolio",
+      "copywriting",
+      "storytelling"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mkc-09",
+    "kind": "Concept",
+    "question": "A journalist says your phone charger is overheating and wants a comment in two hours. What do you do?",
+    "shortAnswer": "I treat it as a safety problem first and a media problem second, so I bring in product safety, legal and the CEO immediately and find out what we know. Within the deadline I give a short, true statement: what we're checking, what customers should do now and when we'll update. I never say it's safe unless we know it is.",
+    "answerMarkdown": "**First 30 minutes**\n1. Take down the reporter's exact claims, evidence, deadline and contact details. Be polite and give no instant opinion.\n2. Call the crisis group: product safety, legal, customer service, operations and a senior decision-maker. Name one lead.\n3. Ask three questions: is anyone hurt, how many reports do we have, and which batches are involved?\n\n**Decide on safety before wording**\n- If the risk is credible, consider stopping sales and telling customers to stop using the product. Don't wait for perfect proof.\n- Legal checks the duty to inform authorities, which may have a short deadline and varies by country.\n\n**Statement before the deadline (example, if we already have reports)**\n\"We've received reports of overheating in one charger model and are investigating them now. Until we know more, please unplug it and stop using it. We'll publish an update by 6 pm today on our website.\"\n\nIt contains only facts, an instruction and a time. It doesn't blame the customer or speculate.\n\n**Same message everywhere**\n- Brief customer service and staff before or at the same moment as the press.\n- Pause advertising for the product, and scheduled posts.\n- Use one spokesperson and one page that is updated with times.\n\n**Next 24 hours**\n- Update when promised, even with little news.\n- Make the remedy easy: refund, replacement or collection.\n- Log decisions and questions.\n\n**Afterwards:** explain the cause and the change made, then review what slowed us down.\n\n**What it depends on:** how strong the evidence is, how serious the harm could be and which laws apply.\n\n**Interview tip:** Say \"customer safety first\" and prove it with the order of your actions.",
+    "tags": [
+      "crisis-communications",
+      "public-relations",
+      "leadership"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mkc-10",
+    "kind": "Concept",
+    "question": "How would you bring AI writing tools into a content team without losing accuracy, voice or trust?",
+    "shortAnswer": "I'd begin with low-risk jobs such as outlines, variations and summaries of our own material, and keep a named person responsible for everything we publish. Facts get checked at the source, and confidential or personal data stays out of unapproved tools. I'd judge the pilot on quality and total time, including editing, not on the number of articles.",
+    "answerMarkdown": "**Decide where it helps**\n\n| Task | Approach |\n|---|---|\n| Headline variations, outlines, reformatting, first translation drafts | Good candidates, with an editor |\n| Summaries of our own interviews and research | Useful, checked against the original |\n| Expert opinion, customer quotes, test results | Must come from real people and real data |\n| Legal, medical, financial or safety claims | Expert review, or don't use it |\n\n**Rules I'd write down**\n1. **A person owns each piece** and can explain every claim in it.\n2. **Check facts at the source.** Fluent text can contain invented details and references.\n3. **Protect data.** Use approved tools only, know how they treat what we enter, and don't paste in confidential or personal data without clearance.\n4. **No fake people or experiences:** no invented reviews, testimonials or case studies.\n5. **Rights and disclosure:** ask legal about copyright and any duty to label content. Rules vary by country and are developing.\n\n**Keep the voice**\n- Give editors a short style guide with good and bad examples.\n- Begin with something only we have: an interview, our data, a strong opinion.\n\n**Run a pilot**\n- Choose one content type and compare normal and assisted pieces.\n- Have editors score them without knowing which is which.\n- Record errors found, editing hours and how readers respond.\n- Expand only if quality holds.\n\n**The strategic risk:** if everyone can produce average articles cheaply, more average articles won't set us apart. I'd spend the time saved on original research and customer conversations.\n\n**People:** involve writers in designing the process, and be honest about how roles will change.\n\n**Interview tip:** Avoid both extremes. Name one task you'd hand over and one you never would.",
+    "tags": [
+      "ai-assisted-content",
+      "governance",
+      "quality"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mkc-11",
+    "kind": "Concept",
+    "question": "Five stakeholders give conflicting feedback on a campaign idea. How do you protect the idea and still get it approved?",
+    "shortAnswer": "I go back to the brief we all agreed and ask which objective each comment serves, so we discuss the problem instead of personal taste. Then I sort the feedback into must fix, worth testing and preference, and one named person makes the decision. Merging all five opinions usually gives us something safe that nobody notices.",
+    "answerMarkdown": "**Understand the comments**\n- \"Make the logo bigger\" may mean \"I'm afraid nobody will know it's us\". I ask what worries them and look for a better solution.\n- I speak to the strongest critic alone before the group meets.\n\n**Sort the feedback**\n\n| Type | Example | Response |\n|---|---|---|\n| Must fix | A claim we can't prove, an accessibility failure, a legal issue | Change it |\n| Against the brief | \"It doesn't speak to small firms\" | Discuss openly, and change the work or the brief |\n| Uncertain | \"People won't get the joke\" | Test with the audience |\n| Preference | \"I don't like green\" | Note it and move on |\n\n**Run the decision meeting**\n1. Restate the objective, audience and single message.\n2. Show the idea as the audience would see it, not as a strategy deck.\n3. Present the sorted feedback and a recommendation.\n4. Ask the decision-maker to decide. Others advise.\n\n**Use evidence sensibly**\n- A few interviews can reveal confusion or offence. They can't predict sales.\n- Testing can be unkind to unfamiliar ideas, so I ask whether people understood it, noticed the brand and would remember it, not only whether they liked it.\n\n**Know when to give way**\n- If several people misunderstand the same thing, they're probably right about the problem, even if their solutions differ.\n- If a change breaks the idea, I say so and offer a different idea, not a weakened version.\n\n**Prevent it next time:** get the brief signed by the same people, name one approver and limit the rounds of feedback.\n\n**Interview tip:** Describe a time when the feedback was right. It shows you defend the goal, not your ego.",
+    "tags": [
+      "creative-feedback",
+      "stakeholders",
+      "decision-making"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mkc-12",
+    "kind": "Technical",
+    "question": "Blog traffic has doubled in two years, but sales pipeline is flat, and the CEO wants to cut the content team. How do you diagnose it and what do you recommend?",
+    "shortAnswer": "I'd first check whether the extra traffic could ever have bought, because growth from general topics can hide a few pages doing all the commercial work. Then I'd test two other causes: no next step for readers, and value our tracking misses. I'd move the team towards what works, with a date and a measure that could prove me wrong.",
+    "answerMarkdown": "**Reframe it:** \"traffic up, pipeline flat\" has several causes, and each needs a different decision.\n\n1. **Wrong audience:** topics attract students or job seekers.\n2. **Right audience, no path:** useful pages with no relevant next step.\n3. **Hidden value:** readers return later by another route, or sales uses the content.\n4. **Offset:** content is growing while another source falls.\n\n**Audit every page by audience fit (example numbers, per month)**\n\n| Group | Pages | Visits | Demo requests |\n|---|---|---|---|\n| Buying questions | 30 | 12,000 | 60 |\n| General topics | 270 | 228,000 | 20 |\n| Total | 300 | 240,000 | 80 |\n\n- Buying pages convert at 60 / 12,000 = **0.5%**, general pages at 20 / 228,000 = about **0.009%**.\n- So 5% of visits bring 75% of requests. Total traffic was the wrong target.\n\n**Check what this can't show**\n- Buying pages catch people who are already interested. Ten times as many won't bring ten times the requests, because that demand is limited.\n- General pages may introduce people who buy later. I'd compare first visits of recent customers, ask them directly, and stop promoting some themes to see whether demand changes.\n\n**Recommendation**\n- Stop producing general topics for a quarter, while keeping useful pages live.\n- Move that time to buying questions, customer evidence and sales material.\n- Give the best general pages a relevant next step.\n- Report qualified requests and pipeline, with visits as a supporting figure.\n\n**Decision rule:** agree now what improvement in qualified requests justifies today's team size after two quarters. If it doesn't come, I'd propose the reduction myself.\n\n**Interview tip:** Separate \"content doesn't work\" from \"we measured and produced the wrong content\", and say which evidence would change your mind.",
+    "tags": [
+      "content-audit",
+      "pipeline",
+      "strategy"
+    ],
+    "level": "olympian"
+  }
+]

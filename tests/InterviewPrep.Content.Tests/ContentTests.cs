@@ -204,6 +204,46 @@ public class ContentTests
         Assert.That(count, Is.GreaterThanOrEqualTo(10), $"topic '{topicId}' has {count} cards");
     }
 
+    [TestCase("mkt-content-social")]
+    [TestCase("mkt-product-growth")]
+    [TestCase("mkt-cases-budget")]
+    public void MarketingPart2_HasAtLeast10CardsPerTopic(string topicId)
+    {
+        var count = Catalog.Value.Cards.Count(c => c.TopicId == topicId);
+        Assert.That(count, Is.GreaterThanOrEqualTo(10), $"topic '{topicId}' has {count} cards");
+    }
+
+    [Test]
+    public void MarketingCases_FollowOutline()
+    {
+        string[] outline = ["Clarify", "Diagnose or size", "Plan", "Budget", "Measure", "Risks"];
+        var cases = Catalog.Value.Cards.Where(c => c.TopicId == "mkt-cases-budget").ToList();
+
+        Assert.That(cases, Is.Not.Empty);
+        foreach (var card in cases)
+        {
+            // Headings are bold lines of their own; nothing else may be, so the outline is exact.
+            var headings = card.AnswerMarkdown.Split('\n').Select(l => l.Trim())
+                .Where(l => l.Length > 4 && l.StartsWith("**") && l.EndsWith("**"))
+                .Select(l => l[2..^2]);
+            Assert.That(headings, Is.EqualTo(outline), card.Id);
+        }
+    }
+
+    [Test]
+    public void Marketing_IsReady_WithNoFeatures_AndCardsInEverySection()
+    {
+        var catalog = Catalog.Value;
+        var marketing = catalog.FindTrack("marketing")!;
+        Assert.That(marketing.Status, Is.EqualTo(TrackStatus.Ready));
+        Assert.That(marketing.Features, Is.Empty, "no code judge or IL explorer");
+        foreach (var section in MarketingSections)
+        {
+            var topics = catalog.TopicsInSection(section).Select(t => t.Id).ToHashSet();
+            Assert.That(catalog.Cards.Count(c => topics.Contains(c.TopicId)), Is.GreaterThanOrEqualTo(10), section);
+        }
+    }
+
     [Test]
     public void Electrical_IsReady_WithNoFeatures_AndCardsInEverySection()
     {
@@ -706,6 +746,70 @@ public class ContentTests
     }
 
     [Test]
+    public void JobMatcher_MarketingAd_ScopedToMarketing_FindsMarketingTopics_AndDropsSoftware()
+    {
+        const string ad = """
+            Senior Growth Marketing Manager - B2B SaaS
+            You will own our demand generation across paid search, paid social and email marketing, with a quarterly media budget.
+            You will write creative briefs, run the content calendar with two copywriters, and shape our brand positioning.
+            You will work with product marketing on go-to-market plans, sales enablement and pricing and packaging.
+            You will report ROAS, customer acquisition cost and marketing attribution to the leadership team.
+            Comfort with SQL Server, Python and Docker is a plus, because our data team works with them every day.
+            """;
+
+        var scope = TopicIdsFor("marketing");
+        var matcher = new JobMatcher(Catalog.Value.Topics);
+        var scopedMatch = matcher.Match(ad, scope);
+        var scoped = scopedMatch.Strengths.Concat(scopedMatch.Gaps).Select(h => h.TopicId).ToList();
+
+        Assert.That(scoped.Where(id => id.StartsWith("mkt-")).ToList(), Has.Count.GreaterThanOrEqualTo(4), string.Join(", ", scoped));
+
+        // Unscoped, the same ad also hits named software topics; the marketing scope is what removes them.
+        var unscopedMatch = matcher.Match(ad);
+        var unscoped = unscopedMatch.Strengths.Concat(unscopedMatch.Gaps).Select(h => h.TopicId).ToList();
+        Assert.That(unscoped, Is.SupersetOf(new[] { "sql-databases", "python-fastapi", "docker-cicd" }), string.Join(", ", unscoped));
+        Assert.That(scoped, Has.None.EqualTo("sql-databases").And.None.EqualTo("python-fastapi").And.None.EqualTo("docker-cicd"));
+    }
+
+    [Test]
+    public void JobMatcher_PlainMarketingManagerAd_FindsMarketingTopics()
+    {
+        // A generalist ad with everyday wording and none of the specialist phrases (no ROAS, paid search or HubSpot).
+        const string ad = """
+            Marketing Manager
+            You will plan and deliver marketing campaigns across online and offline channels, and manage the marketing budget.
+            You will look after our website, newsletter and social media channels, and organise trade shows and events.
+            You will brief agencies and freelancers, keep our brand consistent, and support the sales team with materials.
+            You will track campaign results and report them to the managing director every month.
+            You have three years of experience in a similar role, a degree in marketing and excellent writing skills.
+            """;
+
+        var match = new JobMatcher(Catalog.Value.Topics).Match(ad, TopicIdsFor("marketing"));
+        var hits = match.Strengths.Concat(match.Gaps).Select(h => h.TopicId).Where(id => id.StartsWith("mkt-")).ToList();
+
+        Assert.That(hits, Has.Count.GreaterThanOrEqualTo(3), string.Join(", ", hits));
+    }
+
+    [Test]
+    public void JobMatcher_MartechSoftwareAd_ScopedToSoftware_DropsMarketingTopics()
+    {
+        const string ad = """
+            Backend Engineer - Integrations
+            You will build ASP.NET Core services and SQL Server pipelines that sync our product with HubSpot, Klaviyo and Marketo,
+            and support the email marketing and marketing automation features that our customers use.
+            """;
+
+        var matcher = new JobMatcher(Catalog.Value.Topics);
+        var unscoped = matcher.Match(ad);
+        Assert.That(unscoped.Strengths.Concat(unscoped.Gaps).Select(h => h.TopicId), Does.Contain("mkt-digital-channels"));
+
+        var match = matcher.Match(ad, TopicIdsFor("software"));
+        var scoped = match.Strengths.Concat(match.Gaps).Select(h => h.TopicId).ToList();
+        Assert.That(scoped, Does.Contain("sql-databases"));
+        Assert.That(scoped.Where(id => id.StartsWith("mkt-")), Is.Empty);
+    }
+
+    [Test]
     public void JobMatcher_FrontEndAd_HitsNoMarketingTopic()
     {
         // Each trap phrase stays on one line, because the matcher compares phrases literally.
@@ -867,6 +971,26 @@ public class ContentTests
     [TestCase("You have experience with market entry plans.", "mkt-cases-budget")]
     [TestCase("You have experience with b2b marketing.", "mkt-cases-budget")]
     [TestCase("You have experience with b2c marketing.", "mkt-cases-budget")]
+    [TestCase("You have experience with degree in marketing.", "mkt-strategy-brand")]
+    [TestCase("You have experience with marketing communications.", "mkt-strategy-brand")]
+    [TestCase("Hello, as marketing manager.", "mkt-strategy-brand")]
+    [TestCase("Hello, as a marketing manager.", "mkt-strategy-brand")]
+    [TestCase("Hello, as our marketing manager.", "mkt-strategy-brand")]
+    [TestCase("Hello, looking for a marketing manager.", "mkt-strategy-brand")]
+    [TestCase("Hello, seeking a marketing manager.", "mkt-strategy-brand")]
+    [TestCase("Hello, hiring a marketing manager.", "mkt-strategy-brand")]
+    [TestCase("Hello, experienced marketing manager.", "mkt-strategy-brand")]
+    [TestCase("Hello, senior marketing manager.", "mkt-strategy-brand")]
+    [TestCase("You have experience with multi-channel marketing campaigns.", "mkt-digital-channels")]
+    [TestCase("You have experience with integrated marketing campaigns.", "mkt-digital-channels")]
+    [TestCase("You have experience with deliver marketing campaigns.", "mkt-digital-channels")]
+    [TestCase("You have experience with execute marketing campaigns.", "mkt-digital-channels")]
+    [TestCase("You have experience with manage marketing campaigns.", "mkt-digital-channels")]
+    [TestCase("You have experience with report on campaign performance.", "mkt-analytics-metrics")]
+    [TestCase("You have experience with track campaign performance.", "mkt-analytics-metrics")]
+    [TestCase("You have experience with social media channels.", "mkt-content-social")]
+    [TestCase("You have experience with social media content.", "mkt-content-social")]
+    [TestCase("You have experience with marketing collateral.", "mkt-content-social")]
     public void JobMatcher_MarketingSynonymPhrases_HitTheirTopic(string ad, string topicId)
     {
         var match = new JobMatcher(Catalog.Value.Topics).Match(ad);
@@ -905,7 +1029,7 @@ public class ContentTests
             ("software", "Software Engineering", "code-2", "violet", TrackStatus.Ready, ["codeJudge", "ilExplorer"]),
             ("mechanical", "Mechanical Engineering", "cog", "orange", TrackStatus.Ready, []),
             ("electrical", "Electrical & Electronics", "zap", "yellow", TrackStatus.Ready, []),
-            ("marketing", "Marketing", "megaphone", "pink", TrackStatus.ComingSoon, []),
+            ("marketing", "Marketing", "megaphone", "pink", TrackStatus.Ready, []),
         ];
         var tracks = Catalog.Value.Tracks;
         Assert.That(tracks.Select(t => t.Id), Is.EqualTo(spec.Select(s => s.Id)));
@@ -928,6 +1052,7 @@ public class ContentTests
         Assert.That(ready, Does.Contain("software"));
         Assert.That(ready, Does.Contain("mechanical"));
         Assert.That(ready, Does.Contain("electrical"));
+        Assert.That(ready, Does.Contain("marketing"));
     }
 
     [Test]

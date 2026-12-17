@@ -637,6 +637,20 @@ describe('demoApiInterceptor', () => {
       expect(await error(send(method, url, ''))).toEqual([400, 'track must be one of: software.']);
     });
 
+    it('accepts every track and names them all in the error when none is coming soon', async () => {
+      const tracks = FIELDS.tracks.map((t) => ({ ...t, status: 'ready' as const }));
+      api = setup({ ...FIELDS, tracks });
+      http = TestBed.inject(HttpClient);
+      expect((await firstValueFrom(api.getTracks())).map((t) => [t.id, t.status, t.cardCount])).toEqual([
+        ['software', 'ready', 4],
+        ['mechanical', 'ready', 3],
+      ]);
+      for (const [method, url] of ENDPOINTS.slice(0, 4)) {
+        expect(await error(send(method, url, 'mechanical'))).toEqual([undefined, undefined]);
+        expect(await error(send(method, url, 'chemistry'))).toEqual([400, 'track must be one of: software, mechanical.']);
+      }
+    });
+
     it('lists every track with card and due counts over the field plus core', async () => {
       await firstValueFrom(api.reviewCard('c1', 'Good'));
       const tracks = await firstValueFrom(api.getTracks());

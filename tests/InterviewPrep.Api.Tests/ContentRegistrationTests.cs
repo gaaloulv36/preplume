@@ -88,4 +88,26 @@ public class ContentRegistrationTests
             Assert.That(tracks.Single(t => t.GetProperty("id").GetString() == id).GetProperty("status").GetString(),
                 Is.EqualTo("ready"), id);
     }
+
+    [Test]
+    public async Task Tracks_RealContent_MarketingIsReady_WithMarketingPlusCoreCardCount_AndNothingIsComingSoon()
+    {
+        await using var factory = new ApiFactory(RealContentRoot());
+        var catalog = factory.Services.GetRequiredService<ContentCatalog>();
+        using var client = factory.CreateClient();
+
+        var tracks = (await client.GetFromJsonAsync<JsonElement>("/api/tracks")).EnumerateArray().ToList();
+        var marketing = tracks.Single(t => t.GetProperty("id").GetString() == "marketing");
+
+        var sectionTrack = catalog.Sections.ToDictionary(s => s.Id, s => s.Track);
+        var topicSection = catalog.Topics.ToDictionary(t => t.Id, t => t.SectionId);
+        string TrackOf(QuestionCard c) => sectionTrack[topicSection[c.TopicId]];
+        var marketingCards = catalog.Cards.Count(c => TrackOf(c) == "marketing");
+        var coreCards = catalog.Cards.Count(c => TrackOf(c) == Tracks.Core);
+
+        Assert.That(tracks.Select(t => t.GetProperty("status").GetString()), Is.All.EqualTo("ready"));
+        Assert.That(marketing.GetProperty("features").GetArrayLength(), Is.Zero);
+        Assert.That(marketingCards, Is.GreaterThanOrEqualTo(60));
+        Assert.That(marketing.GetProperty("cardCount").GetInt32(), Is.EqualTo(marketingCards + coreCards));
+    }
 }

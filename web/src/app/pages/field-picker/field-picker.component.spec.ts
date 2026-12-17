@@ -4,7 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { of, throwError } from 'rxjs';
 import { ApiService } from '../../core/api.service';
-import { TRACKS } from '../../core/field.fixtures';
+import { TRACKS, track } from '../../core/field.fixtures';
 import { FIELD_STORAGE_KEY } from '../../core/field.service';
 import { FieldPickerComponent } from './field-picker.component';
 
@@ -47,6 +47,22 @@ describe('FieldPickerComponent', () => {
     mechanical.click();
     expect(software.getAttribute('aria-pressed')).toBe('true');
     expect(mechanical.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('lets every card be picked when no field is coming soon', async () => {
+    const ready = ['software', 'mechanical', 'electrical', 'marketing'].map(id => track(id, { cardCount: 72 }));
+    const { harness, el } = await setup(() => of(ready));
+    const cards = Array.from(el.querySelectorAll<HTMLElement>('.field-card'));
+    expect(cards.length).toBe(4);
+    expect(el.querySelector('.field-card[aria-disabled], .badge')).toBeNull();
+    expect(el.textContent).not.toContain('Coming soon');
+    expect(cards.map(c => c.querySelector('.count')!.textContent!.trim())).toEqual(Array(4).fill('72 questions'));
+    cards[3].click();
+    harness.detectChanges();
+    expect(cards[3].getAttribute('aria-pressed')).toBe('true');
+    (el.querySelector('button.continue') as HTMLButtonElement).click();
+    await harness.fixture.whenStable();
+    expect(localStorage.getItem(FIELD_STORAGE_KEY)).toBe('marketing');
   });
 
   it('Continue stores the choice and goes to the dashboard', async () => {

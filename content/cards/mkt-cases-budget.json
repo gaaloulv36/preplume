@@ -1,0 +1,158 @@
+[
+  {
+    "id": "mkx-01",
+    "kind": "Technical",
+    "question": "Case: a local coffee roaster wants to launch an online subscription with 6,000 for three months. What is your plan?",
+    "shortAnswer": "I'd start with people who already love the coffee: shop visitors and the email list, then use a small ad budget nearby. With my example assumptions, 6,000 could bring 160 subscribers at 37.50 each, against 60 of margin if they stay six months. So the real question is whether they stay, and I'd watch the second and third deliveries closely.",
+    "answerMarkdown": "**Clarify**\n- Why a subscription: extra income, or steadier sales?\n- What margin is left after coffee, packing and post? How many orders can they roast each week?\n- Do people on the email list have permission to receive offers?\n\n**Diagnose or size**\nMy assumptions: margin 10 a month, average stay six months, so **60 per subscriber**. Break-even is 6,000 / 60 = 100 subscribers.\n\n| Source | Sum | Subscribers |\n|---|---|---|\n| Shop visitors | 800 × 5% | 40 |\n| Email list | 1,500 × 4% | 60 |\n| Local ads | 3,000 / 50 each | 60 |\n| Total | | **160** |\n\n**Plan**\n- Month 1: invite regulars, fix packing and delivery problems.\n- Month 2: full launch by shop cards, tastings and email.\n- Month 3: scale the ads only if early subscribers stay. Try gift subscriptions.\n- Message: \"Freshly roasted, at your door before you run out.\"\n\n**Budget**\n\n| Item | Amount |\n|---|---|\n| Local ads | 3,000 |\n| Tastings and cards | 1,200 |\n| Photos and page | 800 |\n| Welcome offer, 160 × 5 | 800 |\n| Reserve | 200 |\n| Total | **6,000** |\n\n**Measure**\n- Cost per subscriber: 6,000 / 160 = **37.50**.\n- Expected margin: 160 × 60 = 9,600, so 3,600 after marketing.\n- Share receiving a second and third delivery, and reasons for stopping.\n\n**Risks**\n- If they stay only three months, margin is 4,800 and we lose 1,200.\n- Shop customers may simply switch to the subscription, which isn't new income.\n- Late deliveries in the first month damage a local name.\n\n**Interview tip:** Begin with the customers the business already has. It's the cheapest step in most small cases.",
+    "tags": [
+      "launch",
+      "small-budget",
+      "subscription"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "mkx-02",
+    "kind": "Technical",
+    "question": "Case: you sell an ergonomic chair to people working at home and to companies. How would the two marketing plans differ, with 20,000 for each?",
+    "shortAnswer": "The home buyer decides alone and wants to feel sure about comfort, price and returns, so I need reviews, search and an easy trial. A company buys many chairs, involves several people and takes longer, so I need leads, samples and a business case. I'd judge the first on profit per order and the second on deals, not on lead numbers.",
+    "answerMarkdown": "**Clarify**\n- Is the aim profit this quarter or long-term accounts?\n- Can we handle returns at home and installation in offices?\n- Who sells to companies, and how much time do they have?\n\n**Diagnose or size**\nExample assumptions:\n\n| | Home (B2C) | Company (B2B) |\n|---|---|---|\n| Typical order | 1 chair | 25 chairs |\n| Margin per order | 120 | 25 × 80 = 2,000 |\n| Decision | One person, days | Office, finance, staff; weeks |\n| Main doubt | \"Will it suit me?\" | \"Is it worth it, and safe to choose?\" |\n\n**Plan**\n- **Home:** search and shopping ads, honest reviews, size guide, home trial.\n- **Company:** targeted ads, a sample chair for two weeks, two trade events, a customer story with permission, follow-up by sales.\n\n**Budget**\n- **Home, 20,000:** ads 14,000, photos and reviews 4,000, tests 2,000.\n- **Company, 20,000:** ads 8,000, events 7,000, samples 3,000, customer stories 2,000.\n\n**Measure**\n- **Home:** 250 orders at 80 all-in (20,000 / 250). Margin 250 × 120 = 30,000, leaving **10,000**.\n- **Company:** 200 leads at 100 all-in, 10% become deals = 20. Margin 40,000, minus 20,000 marketing and 8,000 sales time (400 per deal), leaving **12,000**, but later.\n- Returns for home, lead quality and deal progress for companies.\n\n**Risks**\n- A high return rate can remove the home profit.\n- One large lost deal changes the B2B result, because 20 is a small number.\n- A public discount for home buyers weakens company prices.\n\n**Interview tip:** B2B buyers are people too. The difference is how many of them must agree, not whether emotion matters.",
+    "tags": [
+      "b2b",
+      "b2c",
+      "planning"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "mkx-03",
+    "kind": "Technical",
+    "question": "Case: launch a personal budgeting app with 50,000 for the first quarter. What would you do?",
+    "shortAnswer": "I'd choose one group with a clear moment of need, such as people moving in together, and prove the funnel with a small spend before releasing the rest. In my example the first year brings 42,000 of margin for 50,000 spent, so the launch depends on renewals. That makes keeping users, not downloads, the number I'd report.",
+    "answerMarkdown": "**Clarify**\n- Is the goal paying users, learning or reach?\n- Which countries, and is the app ready to handle sensitive financial data?\n- What makes it better than a spreadsheet or the bank's own app?\n\n**Diagnose or size**\nExample assumptions: 40 a year, **30 margin** after fees and support.\n- Install costs 2.50. 40% start a trial, 25% of trials pay.\n- Media cost per payer: 2.50 / (0.40 × 0.25) = **25**.\n- 35,000 media = 14,000 installs = 5,600 trials = **1,400 payers**.\n- All-in cost: 50,000 / 1,400 = **35.71** each, above first-year margin.\n\n**Plan**\n1. **Weeks 1 to 4:** test two audiences and three messages. Fix onboarding.\n2. **Weeks 5 to 12:** scale the best pair. Work with a few trusted creators, with clear advertising labels.\n3. **Throughout:** answer reviews and explain data protection in plain words.\n\n**Budget**\n\n| Item | Amount |\n|---|---|\n| Media test | 8,000 |\n| Media scale | 27,000 |\n| Creative | 7,000 |\n| Creators | 5,000 |\n| Research and tracking | 3,000 |\n| Total | **50,000** |\n\nRelease the 27,000 only if media cost per payer stays at or below 30.\n\n**Measure**\n- Cost per payer, trial to paid, use in week four.\n- Year one: 1,400 × 30 = 42,000, so **8,000 below cost**. If half renew, year two adds 21,000, for 13,000 overall.\n\n**Risks**\n- Installs get dearer as spend grows.\n- Renewal is unknown for a year, so use week-four activity as an early sign.\n- Trust: one privacy mistake can end a finance app.\n\n**Interview tip:** Show the point where you would stop. A plan with a gate sounds more senior than a confident forecast.",
+    "tags": [
+      "launch",
+      "app",
+      "stage-gates"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mkx-04",
+    "kind": "Technical",
+    "question": "Case: leads from your main campaign fell from 500 to 300 a month on the same 25,000 budget. Fix it.",
+    "shortAnswer": "I'd break the fall into price, clicks and page conversion before changing anything. In my example, reach costs 25% more and the page converts a quarter worse, with the whole conversion loss on mobile, so a form fault comes first. Repairing it recovers about half the gap, and the rest needs new creative or audiences.",
+    "answerMarkdown": "**Clarify**\n- Did the number of customers fall too, or only leads?\n- What changed: page, tracking, offer, form, targeting, season?\n- Is the definition of a lead the same?\n\n**Diagnose or size**\nExample data:\n\n| | Before | Now |\n|---|---|---|\n| Impressions | 1,000,000 | 800,000 |\n| Cost per thousand | 25.00 | 31.25 |\n| Click rate | 1% | 1% |\n| Clicks | 10,000 | 8,000 |\n| Page conversion | 5% | 3.75% |\n| Leads | 500 | 300 |\n| Cost per lead | 50.00 | 83.33 |\n\n- Check: 0.80 × 0.75 = 0.60, the full 40% fall.\n- By device now: desktop 3,000 clicks at 5% = 150 leads; mobile 5,000 at 3% = 150. Mobile used to convert at 5%.\n\n**Plan**\n1. **Today:** test the form on several phones, compare leads with our own database, and pause mobile spend if the form is broken.\n2. **This week:** fix and retest. At 5% again, 8,000 clicks give **400 leads**.\n3. **Next:** find why reach costs more: competition, season, a narrower audience or tired ads. Try fresh creative and a wider audience.\n\n**Budget**\nKeep 25,000: 18,000 proven audiences, 5,000 new creative and audiences, 2,000 page tests.\n\n**Measure**\n- Leads by device, every day for two weeks.\n- Cost per qualified lead: fixed form gives 25,000 / 400 = 62.50. Returning to 50 needs cheaper reach too.\n- An alert when form completion drops.\n\n**Risks**\n- Changing everything together, so we learn nothing.\n- Chasing cheap leads that sales can't use.\n- Assuming one cause when there are two.\n\n**Interview tip:** Multiply the ratios aloud. Showing that they explain the whole fall is very convincing.",
+    "tags": [
+      "diagnosis",
+      "lead-generation",
+      "funnel"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mkx-05",
+    "kind": "Technical",
+    "question": "Case: split 200,000 for next quarter between paid search, paid social and partnerships.",
+    "shortAnswer": "I'd give each 50,000 to the channel where that next step earns most, not to the one with the best average. In my example that gives search 100,000, social 50,000 and partnerships 50,000, for an expected margin of 315,000. Because these returns are estimates, I'd hold back the last 50,000 until mid-quarter results support it.",
+    "answerMarkdown": "**Clarify**\n- Is the goal margin now, new customers or long-term growth?\n- Are there commitments, minimum spends or capacity limits?\n- Where do the return estimates come from: experiments or attribution?\n\n**Diagnose or size**\nExample: estimated extra margin from each 50,000 step.\n\n| Step | Search | Social | Partnerships |\n|---|---|---|---|\n| 1st | 110,000 | 80,000 | 65,000 |\n| 2nd | 60,000 | 55,000 | 40,000 |\n| 3rd | 30,000 | 35,000 | 20,000 |\n\nIn thousands, the four best steps are 110 + 80 + 65 + 60 = **315**, or 115 after spend. Compare 150 in search and 50 in social: 110 + 60 + 30 + 80 = 280, which is 35 less.\n\n**Plan**\n- Give each channel a clear job: search captures demand, social finds new audiences, partnerships borrow trust.\n- Share messages and timing between them.\n- Run one regional test on the channel we know least.\n\n**Budget**\n\n| Channel | Committed | Held back | Total |\n|---|---|---|---|\n| Search | 50,000 | 50,000 | 100,000 |\n| Social | 50,000 | – | 50,000 |\n| Partnerships | 50,000 | – | 50,000 |\n| Total | **150,000** | **50,000** | **200,000** |\n\n**Measure**\n- Extra margin per step, from tests where possible.\n- At mid-quarter, release the 50,000 to search, or to social if its second step now looks better. At 60,000 and 55,000 the two are close.\n\n**Risks**\n- The estimates are uncertain, so small differences mean little.\n- Channels affect each other: cutting social may weaken search later.\n- Short-term margin undervalues brand building.\n\n**Interview tip:** Say \"the next 50,000\" instead of \"the best channel\". That phrase shows you understand saturation.",
+    "tags": [
+      "budget-allocation",
+      "marginal-return",
+      "channels"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mkx-06",
+    "kind": "Technical",
+    "question": "Case: you spent 120,000 last quarter and won 600 customers. Present the result to the CFO and ask for next quarter's budget.",
+    "shortAnswer": "I'd lead with money, not clicks: 600 customers at 200 each, of which our holdout suggests 450 were truly extra, so about 267 each. First-year margin is 260, so payback takes a little over 12 months. I'd ask for the same 120,000 and move 30,000 out of retargeting, the weakest part.",
+    "answerMarkdown": "**Clarify**\n- Which decision does the CFO need to make today?\n- Which definitions does finance use for a new customer and for margin?\n- Is cash or growth the priority this year?\n\n**Diagnose or size**\nExample figures, with first-year margin of 260 per customer:\n\n| | All customers | Incremental (75%) |\n|---|---|---|\n| Customers | 600 | 450 |\n| Cost each | 200 | 266.67 |\n| First-year margin | 156,000 | 117,000 |\n| After 120,000 spend | +36,000 | −3,000 |\n\nIn this example the holdout also showed retargeting adding the fewest extra customers.\n\nPayback on incremental customers: 120,000 / (450 × 260 / 12) = **12.3 months**.\n\n**Plan**\nOne page, in this order:\n1. The result and the decision needed.\n2. What worked and what didn't.\n3. How sure we are, with the range from the holdout.\n4. What we'll change.\n\n**Budget**\n\n| | Last quarter | Next quarter |\n|---|---|---|\n| Search | 50,000 | 50,000 |\n| Retargeting | 40,000 | 10,000 |\n| Social | 30,000 | 50,000 |\n| Tests | 0 | 10,000 |\n| Total | **120,000** | **120,000** |\n\n**Measure**\n- Incremental customers, cost each and payback in months.\n- Retention at six months, because payback assumes customers stay.\n\n**Risks**\n- The 75% comes from one test, so show the result if it were 65% or 85%.\n- Customers may leave before month 12.\n- Social could do worse at the higher spend, so move the money in two steps.\n\n**Interview tip:** Report the less flattering number yourself. A CFO who finds it later will doubt everything else.",
+    "tags": [
+      "reporting",
+      "cfo",
+      "payback"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mkx-07",
+    "kind": "Technical",
+    "question": "Case: a UK company selling booking software to small clinics wants to enter Germany with 300,000 in the first year. How do you approach it?",
+    "shortAnswer": "I'd treat the first year as a paid test with gates, not a full launch. On my assumptions 120 customers would cost 2,500 each against 2,400 of yearly margin, so it pays back in 12.5 months only if clinics stay. I'd first prove that ten German clinics will use it, pay and recommend it, because local trust and compliance matter more than ad spend.",
+    "answerMarkdown": "**Clarify**\n- Why Germany: existing demand, or just its size?\n- Is the product ready: language, calendar and payment links, health data rules, support hours?\n- What would make us stop?\n\n**Diagnose or size**\nBottom-up, with example assumptions to verify:\n- 60,000 small clinics × 20% with the need and a suitable set-up = 12,000.\n- 1% won in year one = **120 customers**.\n- 3,000 a year at an 80% margin = 2,400 each.\n- Cost: 300,000 / 120 = 2,500. Payback: 2,500 / 200 a month = **12.5 months**.\n\n**Plan**\n1. **Prove (months 1 to 4):** 20 interviews, ten pilot clinics, legal review, native-speaker messaging.\n2. **Repeat (5 to 8):** one region, one specialty, customer stories, a local salesperson, software partners.\n3. **Grow (9 to 12):** search, events and a second region.\n\n**Budget**\n\n| Stage | Amount | Gate to continue |\n|---|---|---|\n| Prove | 60,000 | 7 of 10 pilots active and willing to pay |\n| Repeat | 120,000 | 40 customers in total, cost within plan |\n| Grow | 120,000 | Final review |\n| Total | **300,000** | |\n\n**Measure**\n- Pilot use, sales cycle, win rate, cost per customer, support cost, early cancellations.\n\n**Risks**\n- **Law:** health data needs strong protection, and German rules on unsolicited marketing email are strict, for businesses too. Take local advice.\n- Translating the UK message without checking the local problem.\n- Established local suppliers.\n- The team at home loses focus.\n\n**Interview tip:** Name what would make you leave the market. Few candidates do, and it shows commercial discipline.",
+    "tags": [
+      "market-entry",
+      "localisation",
+      "stage-gates"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mkx-08",
+    "kind": "Technical",
+    "question": "Case: halfway through the year, 400,000 of your budget remains and finance asks you to cut 100,000. What do you cut?",
+    "shortAnswer": "I wouldn't cut everything by a quarter, because the last euro earns very different amounts in each area. I'd take most of it from retargeting and uncommitted events, and protect the channels that still earn more than they cost. I'd also show finance that saving 100,000 costs about 66,000 of margin in my example, so the real short-term gain is nearer 34,000.",
+    "answerMarkdown": "**Clarify**\n- Is this about cash timing or profit? Delaying spend may be enough.\n- What is already contracted and can't be recovered?\n- Which targets go down with the budget?\n\n**Diagnose or size**\nExample, with estimated margin lost per 1 cut:\n\n| Area | Left | Lost per 1 cut | Note |\n|---|---|---|---|\n| Search | 140,000 | 1.0 for the first 15,000, then more | Saturated at the top |\n| Retargeting | 50,000 | 0.6 | Many would buy anyway |\n| Social | 90,000 | 1.1 | Brings new customers |\n| Events | 60,000 | 0.9 | 30,000 can't be refunded |\n| Brand and content | 60,000 | Unknown | Effect appears later |\n\n**Plan**\n- Cut retargeting first, then events we haven't signed, then the weakest search terms.\n- Trim production in brand and content, but keep the activity alive.\n- Tell agencies and sales what stops, and when.\n\n**Budget**\n\n| Area | Cut | New |\n|---|---|---|\n| Search | 15,000 | 125,000 |\n| Retargeting | 40,000 | 10,000 |\n| Social | 0 | 90,000 |\n| Events | 30,000 | 30,000 |\n| Brand and content | 15,000 | 45,000 |\n| Total | **100,000** | **300,000** |\n\n**Measure**\n- Estimated margin lost: 15,000 + 24,000 + 27,000 = **66,000**, plus an unknown brand effect.\n- Compare results monthly with this forecast.\n- Agree which signal would bring money back.\n\n**Risks**\n- The estimates may be wrong, so make the retargeting cut a regional test.\n- Brand damage will be invisible this year. Say so.\n- Cutting too late in the year leaves only bad options.\n\n**Interview tip:** Offer two versions, such as 60,000 and 100,000, and let finance choose with the cost in view.",
+    "tags": [
+      "budget-cut",
+      "prioritisation",
+      "finance"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mkx-09",
+    "kind": "Technical",
+    "question": "Case: a B2B security company needs 2 million in new annual contracts within 12 months. You have 500,000. Build the marketing plan.",
+    "shortAnswer": "I'd work back from the money: 2 million at 50,000 each is 40 deals, so at a 25% win rate we need 160 opportunities. If sales finds half, marketing must bring 80, about 6,250 of budget for each. With a six-month sales cycle they have to exist in the first half, so I'd focus on a named list of accounts with sales.",
+    "answerMarkdown": "**Clarify**\n- What are our real win rate, contract size and sales cycle?\n- Which half does sales generate by itself?\n- Does expansion in current customers count?\n\n**Diagnose or size**\nExample assumptions:\n- 2,000,000 / 50,000 = **40 deals**.\n- 40 / 25% = **160 opportunities**; marketing brings **80**.\n- 40% of qualified meetings become opportunities: 80 / 40% = **200 meetings**.\n- Marketing cost per won deal: 500,000 / 20 = 25,000, against a first-year margin of 40,000 (80%). Sales cost comes on top.\n\n**Plan**\n- Agree 300 target accounts with sales, chosen by fit and timing signals.\n- Prepare messages for the security lead, IT and finance.\n- Expected meetings: named accounts 110, inbound 60, events 30 = **200**.\n- Aim for most of them by month six, or the deals close next year.\n\n**Budget**\n\n| Item | Amount |\n|---|---|\n| Named-account programme | 180,000 |\n| Events and small dinners | 120,000 |\n| Search and useful content | 100,000 |\n| Customer evidence and sales tools | 60,000 |\n| Data and measurement | 40,000 |\n| Total | **500,000** |\n\n**Measure**\n- Weekly: meetings with the right people.\n- Monthly: opportunities, value and stage progress, agreed with sales.\n- Quarterly: win rate and cycle length compared with the plan.\n\n**Risks**\n- At a 20% win rate we'd need 200 opportunities, so check early.\n- Marketing and sales argue over credit. Share one pipeline target.\n- Fear-based security claims damage trust.\n\n**Interview tip:** Mention the sales cycle without being asked. It decides whether the plan can work this year.",
+    "tags": [
+      "b2b",
+      "pipeline",
+      "account-based"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mkx-10",
+    "kind": "Technical",
+    "question": "Case: the CEO of an online homeware shop wants 30% off everything for the peak sales week, with 60,000 for marketing. What do you advise?",
+    "shortAnswer": "I'd show the volume it needs: with a normal margin of 32 per order, 30% off leaves 8, so we'd need four times the orders just to earn the same before paying for ads. I'd offer early access for existing customers, bundles and a smaller discount on selected lines. Then I'd test the idea before the week instead of arguing about it.",
+    "answerMarkdown": "**Clarify**\n- Is the aim profit, new customers or clearing stock?\n- What happened to margin, returns and later sales last year?\n- Can the warehouse handle the volume?\n\n**Diagnose or size**\nExample: a normal week has 5,000 orders at 80, variable cost 48, so margin 32 each = **160,000**.\n\n| Offer | Price | Margin | Orders to match 160,000 | Including 60,000 of ads |\n|---|---|---|---|---|\n| 30% off | 56 | 8 | 20,000 (4.0×) | 27,500 (5.5×) |\n| 15% off | 68 | 20 | 8,000 (1.6×) | 11,000 (2.2×) |\n\n**Plan**\n- Early access for existing customers, where contact is permitted.\n- Deep discounts only on stock we want to clear.\n- Bundles that raise order value, and full price on the strongest products.\n- Two weeks earlier, test 15% against a bundle on a small group.\n\n**Budget**\n\n| Item | Amount |\n|---|---|\n| Search and shopping ads | 25,000 |\n| Social for new customers | 15,000 |\n| Email and customer offers | 5,000 |\n| Creative | 5,000 |\n| Reserve, released daily on margin | 10,000 |\n| Total | **60,000** |\n\n**Measure**\n- Margin after discounts, ads and returns, each day.\n- New customers, and whether they buy again at full price.\n- Sales in the weeks before and after, because people bring purchases forward.\n\n**Risks**\n- Customers learn to wait for discounts.\n- Price claims must be genuine. EU rules, for example, generally tie the \"before\" price to the lowest of the last 30 days.\n- Late delivery costs more than the extra sales earned.\n\n**Interview tip:** Don't just refuse. Show the CEO the multiple and let the number argue.",
+    "tags": [
+      "promotion",
+      "pricing",
+      "ecommerce"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mkx-11",
+    "kind": "Technical",
+    "question": "Case: launch a home-repair marketplace in a new city with 400,000 over six months. How do you plan it?",
+    "shortAnswer": "I'd secure enough reliable tradespeople first, in one district and two trades, because a customer whose request goes unanswered rarely returns. Then I'd grow demand only as fast as requests get filled. In my example each job earns 18 but a paid request costs 20, so the city works only if customers come back, and I'd test that before spending the whole budget.",
+    "answerMarkdown": "**Clarify**\n- What proves success: profit, or evidence that the model repeats?\n- Which trades have frequent, simple jobs?\n- What did the first city teach us?\n\n**Diagnose or size**\nExample assumptions:\n- Month-six target: 2,500 requests, 80% filled = **2,000 jobs**.\n- At 8 jobs each, we need **250 active tradespeople**.\n- A job of 150 with a 15% fee gives 22.50, less 4.50 cost = **18**.\n- A paid request costs 20, so a filled job costs 20 / 0.8 = **25**. At a 50% fill rate it's 40.\n\n**Plan**\n1. **Months 1 to 2:** vet and sign tradespeople; offer early job guarantees.\n2. **Months 2 to 4:** open demand in one district.\n3. **Months 5 to 6:** add districts only where at least 80% of requests are filled.\n\n**Budget**\n\n| Item | Amount |\n|---|---|\n| Tradespeople, 250 × 300 | 75,000 |\n| Demand, 7,500 requests × 20 | 150,000 |\n| Local team and guarantees | 75,000 |\n| Local brand and press | 40,000 |\n| Measurement | 10,000 |\n| Reserve | 50,000 |\n| Total | **400,000** |\n\n**Measure**\n- Fill rate, time to first reply, repeat rate, complaints.\n- 7,500 requests give 6,000 jobs and 108,000 of contribution, so this is an investment.\n- Month six, all requests paid: 2,000 × 18 − 2,500 × 20 = **−14,000**. If 40% of requests come free from repeat customers: 36,000 − 30,000 = **+6,000**, before local team costs.\n\n**Risks**\n- Customers and tradespeople deal directly after the first job.\n- Poor work or safety problems: vet, insure, remove.\n- Averages hide empty districts.\n\n**Interview tip:** Find the number that makes the model work, here repeat use, and build the first gate around it.",
+    "tags": [
+      "marketplace",
+      "launch",
+      "liquidity"
+    ],
+    "level": "olympian"
+  },
+  {
+    "id": "mkx-12",
+    "kind": "Technical",
+    "question": "Case: marketing reports 5 million of revenue from a 1 million budget, but company sales grew by only 1.2 million. The CFO wants to halve the budget. You have 20 minutes. What do you say?",
+    "shortAnswer": "I'd agree that the 5 million isn't proof, then explain that the 1.2 million isn't either, because sales might have fallen without us. In my example a regional test values half the budget at 528,000 of margin against 500,000 saved, so halving roughly breaks even. Cutting only the weakest 200,000 saves 140,000 net, and that's what I'd propose.",
+    "answerMarkdown": "**Clarify**\n- Is the goal cash this year or profit over several?\n- What gross margin should we use? I assume **50%**.\n- What evidence would change the CFO's mind?\n\n**Diagnose or size**\nExample: sales rose from 12.0 to 13.2 million.\n- **5 million** is credit assigned by tracking, including people who'd have bought anyway.\n- **1.2 million** is a change over time, mixing price, season, competitors and marketing.\n- The right question: what would sales be with less marketing? Regions with half the spend sold **8%** less (interval 4% to 12%).\n- Over a year: 13.2 million × 8% = 1.056 million revenue = **528,000 margin** (264,000 to 792,000).\n\n**Plan**\n1. Concede the weak number first.\n2. Show the test and its uncertainty.\n3. Propose a targeted cut instead of half.\n\n**Budget**\nAn earlier test showed retargeting and ads on our own name return 0.30 margin per 1 spent.\n\n| Cut | Saved | Margin lost | Net |\n|---|---|---|---|\n| Weakest 200,000 | 200,000 | 60,000 | **+140,000** |\n| Next 300,000 | 300,000 | 468,000 | **−168,000** |\n| Half, total | 500,000 | 528,000 | **−28,000** |\n\nI'd recommend 800,000, down from 1,000,000.\n\n**Measure**\n- One agreed measure: incremental margin, tested twice a year.\n- Stop reporting attributed revenue as if marketing had caused it.\n\n**Risks**\n- The interval is wide, so halving could also gain money. Admit it.\n- The test may miss slower brand effects.\n- The weakest part may matter more when competitors advertise on our name.\n\n**Interview tip:** Give something real in the first minute. Conceding a bad metric earns trust for the good one.",
+    "tags": [
+      "cfo",
+      "incrementality",
+      "budget-defence"
+    ],
+    "level": "olympian"
+  }
+]

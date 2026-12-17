@@ -1,0 +1,158 @@
+[
+  {
+    "id": "mkg-01",
+    "kind": "Concept",
+    "question": "What does a product marketer do, and how is it different from product management and demand generation?",
+    "shortAnswer": "Product marketing connects the product to its market: who it's for, why they should choose it, how we launch it and what sales needs to win. Product management decides what gets built, and demand generation brings interested people in. The borders vary by company, so I'd ask who owns positioning, pricing and launches here.",
+    "answerMarkdown": "**A simple split**\n\n| Role | Main question | Typical output |\n|---|---|---|\n| Product management | What should we build, and why? | Roadmap, requirements |\n| Product marketing | Who is it for, and why choose it? | Positioning, launch plan, sales material |\n| Demand generation | How do the right people find us? | Campaigns, qualified leads |\n\n**What product marketing usually covers**\n1. **Market understanding:** interviews, win and loss reviews, competitor changes.\n2. **Positioning and messaging:** one clear story that the whole company uses.\n3. **Launches:** the right level of effort for each release.\n4. **Sales support:** presentations, objection answers, training.\n5. **Adoption:** helping customers discover and use what they already have.\n6. **Pricing and packaging input,** often shared with product and finance.\n\n**Example: a new reporting feature**\n- The product manager learns that finance users export data every Friday, and scopes a scheduled report.\n- The product marketer finds that the message \"never build the Friday report again\" works better than \"advanced scheduling\", briefs sales and plans the announcement.\n- Demand generation runs the campaign that uses that message.\n\n**Where friction appears**\n- Product marketing is told about a feature a week before release. Joining early discovery calls prevents this.\n- Sales writes its own slides because the official ones don't help. I'd watch real calls and fix them.\n\n**How success is judged:** win rate in the target segment, adoption of launched features, and whether sales uses the material. Many other things affect these, so I'd explain my contribution with care.\n\n**Interview tip:** Ask how the role is split in their company. The title covers very different jobs.",
+    "tags": [
+      "product-marketing",
+      "roles",
+      "positioning"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "mkg-02",
+    "kind": "Concept",
+    "question": "What is a go-to-market plan, and what decisions must it contain?",
+    "shortAnswer": "A go-to-market plan says how a specific product will reach specific customers and make money. It fixes the target customer, the message, the price, the route to the buyer, who does what and how we'll know it's working. Choosing the first customer group is the most important decision, because the rest follows from it.",
+    "answerMarkdown": "**The decisions, in order**\n1. **Who first?** One group with an urgent problem that we can reach. \"Small businesses\" is too broad; \"independent dental clinics with two to five dentists\" is usable.\n2. **What do they use today?** That's the real competitor, even when it's a spreadsheet.\n3. **Why change?** The message and the proof.\n4. **What do they pay, and how?** Price, plans and trial.\n5. **How do we reach and sell to them?** Self-service, a sales team, partners or a mix.\n6. **Who does what by when?** Product, sales, support, legal and marketing.\n7. **What tells us to go on, change or stop?**\n\n**Example: appointment reminders for dental clinics**\n- First customer: clinics that lose income from missed appointments.\n- Today: the receptionist phones patients.\n- Message: \"Fewer empty chairs, without more phone calls.\"\n- Route: short online demo, plus partnerships with clinic software suppliers.\n- Early signal: clinics that switch reminders on in week one and still use them in week four.\n\n**How it differs from a marketing plan:** a marketing plan usually covers all marketing activity over a period. A go-to-market plan covers one product or market, and includes sales, pricing and support.\n\n**Common mistakes**\n- Planning only launch day, not the months after it.\n- Choosing channels before customers.\n- Support hears about the launch from customers.\n- Copying a competitor whose price and sales cycle are different.\n\n**What it depends on:** price and complexity shape the route. A cheap, simple tool can rarely pay for field sales, while an expensive, risky purchase usually needs people.\n\n**Interview tip:** Use one small example from start to finish rather than listing the headings.",
+    "tags": [
+      "go-to-market",
+      "launch",
+      "planning"
+    ],
+    "level": "junior"
+  },
+  {
+    "id": "mkg-03",
+    "kind": "Technical",
+    "question": "Your product is used by warehouse teams but paid for by finance. How do you build the messaging?",
+    "shortAnswer": "I keep one core promise and translate it for each person, because the user wants an easier day and finance wants a safe investment. Every message needs a proof point, or it doesn't go in. Then I test it in real conversations: if buyers can repeat it in their own words, it's working.",
+    "answerMarkdown": "**Listen first**\n- Interview users, managers and finance people from recent wins and losses.\n- Write down their words for the problem, the trigger and their worry about changing.\n\n**Build a message house (example: a stock-counting app)**\n\n**Core promise:** \"Know what is on your shelves without stopping work to count it.\"\n\n| | Warehouse supervisor | Finance director |\n|---|---|---|\n| Cares about | Fewer late evenings, fewer disputes | Reliable stock value, cost, risk |\n| Message | \"Count one aisle at a time during the shift\" | \"Stock figures you can close the month on\" |\n| Proof | Short demo on a phone | Customer's month-end process before and after |\n| Worry | \"My team won't use it\" | \"What if the roll-out fails?\" |\n| Answer | Trial in one aisle | Staged roll-out, with clear exit terms |\n\n**Keep it honest**\n- Each claim needs evidence: a demonstration, a named customer who has agreed or our own data.\n- If we only have an estimate, we call it one and show the assumptions.\n\n**Make it usable**\n- A one-page version with short, medium and long wording.\n- Where each message belongs: ad, website, first call, business case.\n- A list of words we avoid because customers don't use them.\n\n**Test it**\n1. Read it to people in the segment and ask what they think we do.\n2. Listen to sales calls: do the questions get better?\n3. Compare versions in email or on a page if there's enough volume.\n\n**The user and the buyer aren't the only people.** IT or security may have a veto, so I'd prepare an answer for them too.\n\n**Interview tip:** Show the same promise in two voices. Two unrelated messages would confuse a company where both people meet.",
+    "tags": [
+      "messaging",
+      "personas",
+      "b2b"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mkg-04",
+    "kind": "Technical",
+    "question": "How would you design pricing and packaging for a new B2B software product?",
+    "shortAnswer": "I'd separate three questions: what we charge for, what goes in each plan and how much it costs. The charge should grow with the value the customer gets, plans should match real customer types, and the level should come from what buyers compare us with and would pay. Costs set the floor, but they don't tell me the price.",
+    "answerMarkdown": "**1. What we charge for (the value metric)**\nA good one rises with customer value, is easy to predict and hard to argue about.\n\nFor an invoicing tool:\n- Per user: simple, but teams may share logins and fewer people adopt it.\n- Per invoice: follows value, though the bill can surprise people.\n- Bands of invoices per month: follows value and stays predictable. I'd test this first.\n\n**2. What goes in each plan**\n\n| Plan | For | Reason to upgrade |\n|---|---|---|\n| Start | Freelancer | Invoice volume |\n| Team | Small company | Approvals, accounting link |\n| Business | Several entities | Controls, audit history, support |\n\n- Build each plan around a customer, not around a feature list.\n- Put the feature that delivers first value in every plan.\n- If nearly everyone buys one plan, the boundaries may be wrong.\n\n**3. How much**\n- **Interviews:** what do they use now, and what does the problem cost them?\n- **Structured research:** price sensitivity questions or a conjoint study give a range. Stated willingness isn't the same as paying.\n- **Real behaviour:** quotes, win rates and discounts by segment.\n- **Economics (example):** if a customer costs 900 to win and pays 60 a month at an 80% margin, we earn 48 a month and need 900 / 48 = 18.75 months to recover it. If that's too slow for us, the price, the cost or the segment must change.\n\n**Launch and learn**\n- Start with a few plans, because complexity is hard to remove.\n- Track average price paid, discounts, upgrades and early cancellations.\n- Set a review date, and decide in advance how existing customers will be treated.\n\n**Interview tip:** Start with the value metric. Many candidates jump straight to the number.",
+    "tags": [
+      "pricing",
+      "packaging",
+      "value-metric"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mkg-05",
+    "kind": "Technical",
+    "question": "Sales keeps losing to one competitor. What would you give them, and how would you know it helps?",
+    "shortAnswer": "I'd learn why we lose before making anything, by reviewing lost deals and talking to buyers, not only to the sales team. Then I'd give them a one-page guide: when we win, when we shouldn't compete, the questions that show our strengths and honest answers to objections. I'd judge it by use and by win rate in similar deals.",
+    "answerMarkdown": "**Find the real reason**\n- Read notes and listen to calls from recent wins and losses.\n- Interview some buyers. They often give a different reason from the one in the sales system.\n- Split by segment. We may lose only with large companies, for example.\n\n**A one-page battlecard**\n1. **In one sentence:** how they position themselves and how we differ.\n2. **Where we win:** customer types and needs.\n3. **Where they win:** and when to leave the deal early.\n4. **Questions to ask:** \"Who maintains the integrations after launch?\" opens a subject where we're strong.\n5. **Objections with short answers and proof.**\n6. **Traps:** claims they make, and what is true.\n7. **Date and owner:** old competitor facts damage credibility.\n\n**Stay fair and legal**\n- Use public information and what customers are free to share, never confidential documents.\n- Don't criticise without evidence. Comparative claims have to be accurate, and buyers will check them.\n\n**Make it used**\n- Build it with two or three good salespeople.\n- Practise it in a role-play, instead of only emailing it.\n- Put it where they already work during a call.\n\n**Measure (example)**\n- Before: 12 wins in 60 competitive deals = **20%**.\n- After: 18 wins in 60 = **30%**.\n- That's encouraging, but with samples this small, chance alone could produce such a gap. The deal mix may also have changed, so I'd keep watching and compare similar segments.\n\n**If the product really is weaker,** a better card won't solve it. I'd take the lost-deal evidence to product, and move sales effort to segments where we fit.\n\n**Interview tip:** Include \"when we should walk away\". It shows you understand sales time.",
+    "tags": [
+      "sales-enablement",
+      "battlecards",
+      "competition"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mkg-06",
+    "kind": "Technical",
+    "question": "Sign-ups are healthy, but few new users reach their first success. How do you improve activation?",
+    "shortAnswer": "I define activation as the first action that shows the user got value, and check that people who do it stay longer. Then I watch where new users stop, and remove or delay every step that isn't needed for that first success. Doing an action may go with staying without causing it, so I test the change and judge it on later retention.",
+    "answerMarkdown": "**Define it**\n- For a shared shopping list app, opening the app isn't value. Adding items and having a second person tick one off might be.\n- Look for early actions that separate people who stay from people who leave, then talk to users to check that the action makes sense.\n- **Caution:** keen users may do the action because they're keen. Pushing others to do it won't necessarily make them stay.\n\n**Find the break (example: 1,000 new users)**\n\n| Step | Users | Of previous step |\n|---|---|---|\n| Signed up | 1,000 | – |\n| Created a list | 700 | 70% |\n| Invited someone | 210 | 30% |\n| Shared item ticked off | 147 | 70% |\n\nActivation is 147 / 1,000 = **14.7%**. The invitation step loses most people.\n\n**Ask why**\n- Watch a handful of people use it for the first time.\n- Ask people who stopped. Perhaps they don't want to invite anyone before seeing a finished list.\n\n**Change it**\n1. Offer a ready-made weekly list, so there's something worth sharing.\n2. Move the invitation to after the first items.\n3. Put off profile and notification questions.\n4. Send a reminder linked to what the person left unfinished, if we may contact them.\n\n**Estimate and test**\n- If the invitation step rose from 30% to 40% and the next step held at 70%, 1,000 sign-ups would give 280 invitations and 196 activated users: 19.6%.\n- Run a randomised test, and check week-four retention. Forced invitations could raise the number while annoying people.\n\n**Look before sign-up too:** if an ad promised something else, onboarding can't repair it.\n\n**Interview tip:** Say how you chose the activation event. That's where strong answers differ.",
+    "tags": [
+      "activation",
+      "onboarding",
+      "experimentation"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mkg-07",
+    "kind": "Concept",
+    "question": "When would you choose product-led growth, when sales-led, and can you combine them?",
+    "shortAnswer": "Product-led works when a user can try the product alone, see value quickly and pay without a committee. Sales-led fits when the purchase is expensive, risky or needs several people to agree. Many companies combine them: the product brings users in, and sales helps the accounts whose use shows they're ready for more.",
+    "answerMarkdown": "**What decides it**\n\n| Question | Points to product-led | Points to sales-led |\n|---|---|---|\n| Can one person get value alone? | Yes, quickly | Needs set-up or data migration |\n| Who pays? | The user or a team lead | A committee or procurement |\n| How large is the contract? | Small, many customers | Large, fewer customers |\n| How risky is a mistake? | Low | High, such as payroll |\n\n**What each one costs**\n- Product-led isn't \"free marketing\". It needs investment in onboarding, support content, billing and product analytics.\n- Sales-led brings customer knowledge and larger deals, but the cost of a salesperson must fit the contract. For example, with 30 deals a year and a fully loaded cost of 120,000, each deal carries 4,000 of sales cost. That's hard to justify for a contract worth 1,000 a year.\n\n**Combining them**\n1. People start by themselves.\n2. Define signals that a conversation would help: several teams in one company, a limit reached, questions about security.\n3. Sales offers help with that need. It doesn't chase every sign-up.\n4. Agree who gets credit, or sales and product will compete for the same customer.\n\n**Signs of a wrong choice**\n- Users sign up, then wait for a call to get anything working.\n- Salespeople spend their days on tiny accounts.\n- Large customers want contracts and security answers, and find only a card form.\n\n**What I'd ask first:** contract size, time to first value, who signs, and how the last ten customers really bought.\n\n**Change carefully:** start with one segment and keep the current model running, because revenue depends on it.\n\n**Interview tip:** Avoid treating product-led as more modern. It's a fit with how customers buy, not a badge.",
+    "tags": [
+      "product-led-growth",
+      "sales-led",
+      "business-model"
+    ],
+    "level": "mid"
+  },
+  {
+    "id": "mkg-08",
+    "kind": "Technical",
+    "question": "Design a referral programme for a home fitness app. How do you know whether it's really growing the business?",
+    "shortAnswer": "I'd ask just after a proud moment, make sharing easy and reward both sides with something that costs us little. If 1,000 customers bring 80 friends, the viral factor is 0.08: a useful extra channel, not an endless loop. The real test is how many friends wouldn't have come anyway, so I'd hold out a random group.",
+    "answerMarkdown": "**Is there something to share?** Referrals amplify satisfaction, they don't create it. If people leave in the first month, I'd fix that first.\n\n**Design**\n- **Moment:** after the tenth workout, not at sign-up.\n- **Message:** let the member share their own link, so they choose whom to contact. If we send messages to their contacts ourselves, marketing consent rules may apply.\n- **Reward:** a free month for the member and a longer trial for the friend.\n- **Rules:** reward after the friend's first payment, with limits and checks against fake accounts.\n\n**Example numbers**\n- 1,000 members, 20% invite, 4 invitations each = 800 invitations.\n- 10% become customers = **80 new customers**.\n- Viral factor: 80 / 1,000 = **0.08**. If later groups behave the same, the loop adds 1,000 × 0.08 / (1 − 0.08) = about **87** customers in total, then stops.\n\n**Cost**\n- Reward cost of 15 on each side: 80 × 30 = 2,400, or 30 per referred customer.\n- If a quarter would have joined anyway, 60 are incremental: 2,400 / 60 = **40** each. Compare that with margin and with other channels.\n\n**Measure**\n1. Offer the programme to a random share of members and withhold it from the rest.\n2. Compare new customers connected to each group. Ask every new customer who told them about us, because friends also join without a link.\n3. Compare retention of referred and other customers.\n\n**Risks**\n- Discount hunters, or members who feel that they're selling to friends.\n- The groups can influence each other, for example when both friends are members. Randomising by city helps if there's enough volume.\n\n**Interview tip:** Say that a viral factor below 1 can still be profitable. Then talk about incrementality.",
+    "tags": [
+      "referral",
+      "viral-coefficient",
+      "incentives"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mkg-09",
+    "kind": "Technical",
+    "question": "You want to raise prices by 10% for existing customers. How do you decide, and how do you carry it out?",
+    "shortAnswer": "I'd start with the break-even: at a price of 50 with 10 of variable cost, a 10% rise means we can lose about 11% of customers before contribution falls. Then I'd estimate the likely loss by segment and test on a small group where that's fair. Customers should get early notice, a clear reason and real options.",
+    "answerMarkdown": "**Break-even first (example assumptions)**\n- 10,000 customers at 50 a month, variable cost 10: contribution 40 each, or 400,000.\n- New price 55: contribution 45.\n- Break-even customers: 400,000 / 45 = 8,889, so we could lose about **11.1%**.\n- If an extra 4% leave, 9,600 × 45 = 432,000. That's **32,000 more a month**.\n\nThe loss that counts is the **extra** churn caused by the rise, not the churn we'd have anyway.\n\n**What the sum leaves out**\n- Churn can come later, at renewal.\n- New customers may convert less at the higher price.\n- Downgrades, support load and damaged trust.\n\n**Look by segment**\n\n| Segment | Signal | Action |\n|---|---|---|\n| High use, old low price | Getting strong value | Increase, perhaps in steps |\n| Low use | Likely to review the bill | Help them first, or offer a smaller plan |\n| Under contract | Terms apply | Wait for renewal |\n\n**Learn before the full roll-out**\n- New customers are easier to test, but don't show how existing ones will react.\n- Move one group of existing customers and hold back a similar group.\n\n**Carry it out**\n1. Check contracts and consumer law on notice and the right to cancel.\n2. Give early notice, with the new price, date and reason in plain words.\n3. Offer options: annual payment, another plan or an easy exit.\n4. Prepare support and account managers before the message goes out.\n5. Set a trigger in advance, such as extra churn above 8%, for pausing the next group.\n\n**What it depends on:** how easily customers can switch, how much value has been added and how long prices have been frozen.\n\n**Interview tip:** Give the break-even churn, then say how you'd estimate the likely churn.",
+    "tags": [
+      "price-increase",
+      "break-even",
+      "retention"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mkg-10",
+    "kind": "Concept",
+    "question": "Product releases something every week, and every team wants a big launch. How do you decide what gets attention?",
+    "shortAnswer": "I'd agree launch levels with product and sales, based on how much the release matters to customers and to the business, not on how hard it was to build. The few top-level launches get a full campaign, middle ones reach the customers they help, and small ones go in the release notes. Publishing the rules in advance turns each debate into a quick check.",
+    "answerMarkdown": "**Two questions set the level**\n1. **Customer impact:** does it let people do something new, or win customers we couldn't win before?\n2. **Business impact:** does it affect revenue, retention or our position in the market?\n\n| Level | Example | Effort |\n|---|---|---|\n| 1 | New product, new segment | Full campaign, press, sales training, customer stories |\n| 2 | Important feature for current users | Targeted email, in-product guide, sales note |\n| 3 | Useful improvement | Release notes, help article |\n\n**Plan around capacity:** if a level 1 launch takes the team six weeks, we can do only a few a year. I'd show that limit openly, so choosing one means postponing another.\n\n**Other useful moves**\n- **Bundle:** five small reporting improvements can become one story, \"month end in half the steps\", if that's true and we can prove it.\n- **Separate release from launch:** let the feature run with some customers, collect evidence, then announce it.\n- **Relaunch:** many customers miss good features. Promoting an existing one may bring more than a new release.\n\n**Handle disagreement**\n- Ask the product manager to write the customer headline. If there isn't one, it probably isn't level 1.\n- Give disappointed teams something real: a customer session or a place in the next bundle.\n- One named person settles ties, after hearing product and sales.\n\n**Measure by level**\n- Level 1: pipeline or sign-ups in the target segment.\n- Level 2: share of suitable customers who use it, and still do a month later.\n- Level 3: fewer support questions.\n\n**Interview tip:** Admit that the levels will sometimes be wrong. Explain how you'd upgrade a small release that customers love.",
+    "tags": [
+      "product-launches",
+      "prioritisation",
+      "stakeholders"
+    ],
+    "level": "senior"
+  },
+  {
+    "id": "mkg-11",
+    "kind": "Technical",
+    "question": "The CEO wants to replace your free plan with a 14-day trial because \"only 3% of free users ever pay\". How do you decide?",
+    "shortAnswer": "The 3% is the wrong comparison, because a trial usually brings fewer sign-ups, and a free plan can add late upgrades and invited users. I'd compare total margin per month under both models, including the cost of serving free users. In my example the trial wins, but a few more indirect customers flip it, so I'd test on new sign-ups first.",
+    "answerMarkdown": "**Compare whole models, per month (example assumptions, lifetime margin 600 per customer)**\n\n| | Free plan | Trial |\n|---|---|---|\n| Sign-ups | 5,000 | 2,000 |\n| Pay directly | 3% = 150 | 9% = 180 |\n| Late upgrades and invited users | 40 | 0 |\n| Paying customers | 190 | 180 |\n| Margin | 114,000 | 108,000 |\n| Serving non-payers | 40,000 users × 0.40 = 16,000 | 1,000 |\n| **Result** | **98,000** | **107,000** |\n\n**What this says**\n- The trial converts three times better but wins by only 9,000.\n- The free plan needs (107,000 + 16,000) / 600 = **205** customers to match it, so 55 indirect customers instead of 40. Tracking of invitations and late upgrades is rarely good enough to rule that out.\n- The decision therefore depends on the least certain number.\n\n**What the table ignores:** word of mouth, learning from users, a competitor offering a free plan, and support load.\n\n**Test it**\n1. Randomise new visitors between the two. Keep existing free users as they are.\n2. Show the correct offer before sign-up, or the test misses the fall in sign-ups.\n3. Invitations cross between groups, so randomise by company or region where possible.\n4. Count paying customers and margin per **visitor**, not per sign-up.\n5. Follow both groups for long enough to see late upgrades. Two weeks of data will favour the trial unfairly.\n\n**Consider a third option:** keep the free plan but cut its cost, or move its limit closer to the point where teams get real value.\n\n**If we do remove it:** give existing users notice, a data export and a fair offer.\n\n**Interview tip:** Find the number that flips the decision, then design the test around it.",
+    "tags": [
+      "freemium",
+      "free-trial",
+      "experimentation"
+    ],
+    "level": "olympian"
+  },
+  {
+    "id": "mkg-12",
+    "kind": "Technical",
+    "question": "Net revenue retention is 108% and the board is pleased, but you suspect a problem. How do you investigate, and what would you change?",
+    "shortAnswer": "Net retention mixes losses with expansion, so a few growing accounts can hide many leaving. I'd split it by segment and look at gross retention, which ignores expansion. In my example, large accounts are at 125% and small ones at 82.5%, so the question becomes whether to fix, reprice or stop acquiring small customers.",
+    "answerMarkdown": "**Definitions**, for customers we had 12 months ago:\n- **Net (NRR)** = (start + expansion − downgrades − churn) / start.\n- **Gross (GRR)** = (start − downgrades − churn) / start. It can't exceed 100%.\n\n**Split it (example, annual recurring revenue in millions)**\n\n| | Large | Small | Total |\n|---|---|---|---|\n| Start | 6.0 | 4.0 | 10.0 |\n| Expansion | 1.7 | 0.1 | 1.8 |\n| Downgrades | 0.1 | 0.2 | 0.3 |\n| Churn | 0.1 | 0.6 | 0.7 |\n| End | 7.5 | 3.3 | 10.8 |\n| **NRR** | 125% | 82.5% | **108%** |\n| **GRR** | 96.7% | 80% | **90%** |\n\n**Then ask**\n- How concentrated is the expansion? If three accounts bring most of the 1.7, the 108% is fragile.\n- Is expansion real use, or a price rise that can't be repeated?\n- Do small accounts leave because of fit, onboarding or price?\n- Are newer small cohorts better or worse at the same age?\n\n**Choose by economics, not embarrassment.** A segment with 80% GRR can be fine if customers are cheap to win. If a small account costs 1,500 to win and brings 1,000 of margin a year, it pays back only after 18 months, so early churn hurts.\n\n**Options**\n1. **Fix:** better onboarding, if leavers never reached value.\n2. **Reprice or simplify:** a cheaper plan with lower service cost.\n3. **Retarget:** keep only the small-company types that stay.\n4. **Stop paid acquisition** there, and move the money.\n\nI'd test the first on a random share of new small accounts, judged on six-month retention.\n\n**Tell the board:** show NRR and GRR by segment, plus the share of expansion from the top accounts.\n\n**Interview tip:** Define both measures precisely before you interpret them.",
+    "tags": [
+      "net-revenue-retention",
+      "segmentation",
+      "retention"
+    ],
+    "level": "olympian"
+  }
+]

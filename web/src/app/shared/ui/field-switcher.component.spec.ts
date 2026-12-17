@@ -8,11 +8,11 @@ import { FieldSwitcherComponent } from './field-switcher.component';
 
 const tracks = [...TRACKS, track('data', { name: 'Data Science', icon: 'database' })];
 
-async function setup() {
+async function setup(list = tracks) {
   localStorage.setItem(FIELD_STORAGE_KEY, 'software');
   TestBed.configureTestingModule({
     imports: [FieldSwitcherComponent],
-    providers: [provideRouter([]), { provide: ApiService, useValue: { getTracks: () => of(tracks), getSections: () => of([]) } }],
+    providers: [provideRouter([]), { provide: ApiService, useValue: { getTracks: () => of(list), getSections: () => of([]) } }],
   });
   TestBed.inject(FieldService).load().subscribe();
   const f = TestBed.createComponent(FieldSwitcherComponent);
@@ -51,6 +51,15 @@ describe('FieldSwitcherComponent', () => {
     const change = el.querySelector('[role=menu] a[role=menuitem]')!;
     expect(change.textContent).toContain('Change field');
     expect(change.getAttribute('href')).toBe('/welcome');
+  });
+
+  it('enables every item when no field is coming soon', async () => {
+    const { f, el } = await setup(['software', 'mechanical', 'electrical', 'marketing'].map(id => track(id)));
+    button(el).click();
+    f.detectChanges();
+    expect(el.querySelectorAll('[role=menuitemradio]').length).toBe(4);
+    expect(el.querySelector('[role=menu] [aria-disabled], .soon')).toBeNull();
+    expect(el.querySelector('[role=menu]')!.textContent).not.toContain('Coming soon');
   });
 
   it('ignores disabled items and switches to a ready field', async () => {
