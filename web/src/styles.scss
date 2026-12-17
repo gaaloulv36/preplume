@@ -398,14 +398,16 @@ input[type='radio'] { accent-color: var(--accent); }
     > :last-child { margin-bottom: 0; }
   }
   table { width: 100%; margin: 1.4em 0; border-collapse: collapse; font-size: var(--text-sm); }
-  // Only on narrow screens do tables become horizontally scrollable; on wide ones they keep normal column sizing.
-  @media (max-width: 640px) { table { display: block; overflow-x: auto; } }
   :is(th, td) { padding: var(--space-2) var(--space-3); border: 1px solid var(--border); text-align: left; vertical-align: top; }
   th { background: var(--surface-2); font-weight: 600; }
   code { padding: 0.1em 0.35em; border-radius: var(--radius-sm); background: var(--surface-2); font-size: 0.9em; }
   pre { overflow-x: auto; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface-2); code { padding: 0; background: none; } }
   hr { border: 0; border-top: 1px solid var(--border); margin: 2em 0; }
 }
+
+// Only on narrow screens do tables in rendered markdown (lessons, interviews, study answers) scroll sideways;
+// on wide ones they keep normal column sizing.
+@media (max-width: 640px) { :is(.prose, .answer) table { display: block; overflow-x: auto; } }
 
 // Wide tables scroll inside their own box instead of widening the page.
 .table-scroll {
