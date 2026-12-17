@@ -17,7 +17,8 @@ public sealed class JobMatcher
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .Select(term => new Regex(
                     @"(?<![\w#+.])" + Regex.Escape(term) + @"(?![\w#+])",
-                    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled))
+                    // Interpreted on purpose: compiling several hundred patterns costs seconds and saves only milliseconds per ad.
+                    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
                 .ToArray()))
             .ToArray();
     }
