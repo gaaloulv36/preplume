@@ -1,10 +1,11 @@
 import { Injectable, Signal, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, catchError, map, of, shareReplay } from 'rxjs';
+import { EMPTY, Observable, catchError, forkJoin, map, of, shareReplay } from 'rxjs';
 import { ApiService } from './api.service';
 import { Track } from './api.models';
+import { AuthService } from './auth.service';
 
-/** localStorage key of the chosen field (track) id. */
+/** localStorage key of the chosen field (track) id, in builds without login only. */
 export const FIELD_STORAGE_KEY = 'preplume:field';
 /** Track features that gate pages and navigation. */
 export const CODE_JUDGE = 'codeJudge';
@@ -18,9 +19,18 @@ function readStored(): string | null {
   }
 }
 
+function storeLocally(id: string): void {
+  try {
+    localStorage.setItem(FIELD_STORAGE_KEY, id);
+  } catch {
+    // Storage can be unavailable (privacy mode); the choice then lasts for this session only.
+  }
+}
+
 /**
- * The selected field (internally a track). The choice lives in localStorage like the theme; an
- * unknown or not-ready stored id falls back to the first ready field once the tracks are loaded.
+ * The selected field (internally a track). The choice is saved to the user's account; without login
+ * (the demo) it lives in localStorage. An unknown or not-ready stored id falls back to the first
+ * ready field once the tracks are loaded.
  * Tracks load on demand (`load()`): the shell, the picker and the feature guard ask for them.
  *
  * Start-up: until /api/tracks answers, `trackId` is null and pages send no field-scoped request,
@@ -30,8 +40,9 @@ function readStored(): string | null {
 export class FieldService {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
 
-  private readonly stored = signal<string | null>(readStored());
+  private readonly stored = signal<string | null>(this.auth.required ? null : readStored());
   private readonly list = signal<Track[]>([]);
   private readonly loaded = signal(false);
   private readonly loadFailed = signal(false);
@@ -42,7 +53,7 @@ export class FieldService {
   readonly ready: Signal<boolean> = this.loaded.asReadonly();
   /** True when the last attempt to load the tracks failed (a later `load()` retries). */
   readonly failed: Signal<boolean> = this.loadFailed.asReadonly();
-  /** Whether the user picked a field before (the first-run picker shows until then). */
+  /** Whether the user picked a field before (the first-run picker shows until then). With login, known after `load()`. */
   readonly hasChosen = computed(() => this.stored() !== null);
   /** The selected ready field, or the first ready one; null until the tracks have loaded. */
   readonly current = computed<Track | null>(() => {
@@ -55,10 +66,12 @@ export class FieldService {
    */
   readonly trackId = computed<string | null>(() => (this.loaded() ? (this.current()?.id ?? null) : null));
 
-  /** Loads the tracks once; completes (without throwing) even when the request fails. */
+  /** Loads the tracks and the user's saved choice once; completes (without throwing) even when the request fails. */
   load(): Observable<void> {
-    this.load$ ??= this.api.getTracks().pipe(
-      map(tracks => {
+    const choice$ = this.auth.required ? this.api.getSettings().pipe(map(s => s.fieldId)) : of(this.stored());
+    this.load$ ??= forkJoin([this.api.getTracks(), choice$]).pipe(
+      map(([tracks, choice]) => {
+        this.stored.set(choice);
         this.list.set(tracks);
         this.loaded.set(true);
         this.loadFailed.set(false);
@@ -81,19 +94,23 @@ export class FieldService {
 
   /**
    * Stores the choice. The current page is kept when it still makes sense; a code tool the new
-   * field lacks, or a section outside it, goes to the dashboard instead.
+   * field lacks, or a section outside it, goes to the dashboard instead. The field changes once the
+   * choice is saved; the result errors, and nothing changes, when saving fails.
    */
-  select(id: string): void {
+  select(id: string): Observable<void> {
     const tracks = this.list();
-    if (tracks.length > 0 && !tracks.some(t => t.id === id && t.status === 'ready')) return;
-    const changed = id !== this.trackId();
-    try {
-      localStorage.setItem(FIELD_STORAGE_KEY, id);
-    } catch {
-      // Storage can be unavailable (privacy mode); the choice then lasts for this session only.
-    }
-    this.stored.set(id);
-    if (changed) this.keepOrLeavePage();
+    if (tracks.length > 0 && !tracks.some(t => t.id === id && t.status === 'ready')) return EMPTY;
+    const saved$: Observable<unknown> = this.auth.required ? this.api.saveSettings({ fieldId: id }) : of(storeLocally(id));
+    const done$ = saved$.pipe(
+      map(() => {
+        const changed = id !== this.trackId();
+        this.stored.set(id);
+        if (changed) this.keepOrLeavePage();
+      }),
+      shareReplay(1),
+    );
+    done$.subscribe({ error: () => undefined }); // saves even when the caller does not wait
+    return done$;
   }
 
   private keepOrLeavePage(): void {

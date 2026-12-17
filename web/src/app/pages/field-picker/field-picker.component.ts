@@ -54,9 +54,12 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
             </li>
           }
         </ul>
-        <button type="button" class="btn continue" [disabled]="!selected()" (click)="continue()">
+        <button type="button" class="btn continue" [disabled]="!selected() || saving()" (click)="continue()">
           Continue <app-icon name="arrow-right" [size]="16" />
         </button>
+        @if (saveFailed()) {
+          <p class="error" role="alert">Could not save your choice. Please try again.</p>
+        }
       }
     </div>
   `,
@@ -94,6 +97,8 @@ export class FieldPickerComponent {
 
   private readonly choice = signal<string | null>(null);
   protected readonly failed = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly saveFailed = signal(false);
   /** The user's pick, else the current field (the first ready one on first run). */
   protected readonly selected = computed(() => this.choice() ?? this.field.current()?.id ?? null);
   protected readonly accent = (t: Track) => fieldAccent(t.accent);
@@ -104,8 +109,13 @@ export class FieldPickerComponent {
   }
 
   protected retry(): void {
+    // Sent here only because the saved choice could not be loaded: somebody who has one goes on.
+    const recovering = this.field.failed();
     this.failed.set(false);
-    this.field.load().subscribe(() => this.failed.set(this.field.tracks().length === 0));
+    this.field.load().subscribe(() => {
+      this.failed.set(this.field.tracks().length === 0);
+      if (recovering && this.field.hasChosen()) void this.router.navigateByUrl('/');
+    });
   }
 
   protected pick(t: Track): void {
@@ -115,7 +125,14 @@ export class FieldPickerComponent {
   protected continue(): void {
     const id = this.selected();
     if (!id) return;
-    this.field.select(id);
-    void this.router.navigateByUrl('/');
+    this.saving.set(true);
+    this.saveFailed.set(false);
+    this.field.select(id).subscribe({
+      next: () => void this.router.navigateByUrl('/'),
+      error: () => {
+        this.saving.set(false);
+        this.saveFailed.set(true);
+      },
+    });
   }
 }

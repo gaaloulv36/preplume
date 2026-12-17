@@ -25,6 +25,9 @@ public class ApiFactory(string? contentRoot = null) : WebApplicationFactory<Prog
     /// <summary>A software section, a core section and a coming-soon (mechanical) section, each with cards.</summary>
     public static string TracksContentRoot => Path.Combine(AppContext.BaseDirectory, "TracksContent");
 
+    /// <summary>Most tests are not about login; they act as <see cref="TestUser"/> without a token.</summary>
+    protected virtual bool SignInAutomatically => true;
+
     public HttpClient CreateClientFor(string userId)
     {
         var client = CreateClient();
@@ -45,14 +48,17 @@ public class ApiFactory(string? contentRoot = null) : WebApplicationFactory<Prog
         // Not Development: user-secrets hold the developer's real database and must never reach a test.
         builder.UseEnvironment("Testing");
         builder.UseSetting("Content:Root", contentRoot ?? TestContentRoot);
+        builder.UseSetting("Auth:Url", "https://auth.example.com/neondb/auth");
         builder.UseSetting("ConnectionStrings:Default", ConnectionString);
         builder.UseSetting("ConnectionStrings:Migrations", OwnerConnectionString);
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Time);
+            if (!SignInAutomatically) return;
             services.RemoveAll<ICurrentUser>();
             services.AddSingleton<ICurrentUser, TestUser>();
+            services.AddAuthorizationBuilder().SetFallbackPolicy(null);
         });
     }
 

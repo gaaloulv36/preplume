@@ -1,7 +1,7 @@
 # 0001: Store progress in Neon PostgreSQL
 
 - **Status:** accepted, 2026-12-17
-- **Scope:** replaces the local SQLite database. Per-user data was added on top of it; login comes next.
+- **Scope:** replaces the local SQLite database. Per-user data and login were added on top of it.
 
 ## Context
 
@@ -9,7 +9,7 @@ Preplume is moving from a single-user local app to a hosted one with accounts. I
 
 ## Decision
 
-Use **Neon Free** for the database, reached only through the ASP.NET Core API with EF Core. Use **Neon Auth** for login in a later phase, with Firebase Auth as the fallback.
+Use **Neon Free** for the database, reached only through the ASP.NET Core API with EF Core. Use **Neon Auth** for login, with Firebase Auth as the fallback. Users sign in with Google or an emailed code; there are no passwords.
 
 - Supabase Free pauses a project after a week of low activity and has no backups. Neon suspends after 5 idle minutes and wakes on the next connection.
 - Firestore, Appwrite and Convex would require rewriting the data layer. PocketBase still uses SQLite and needs its own server.
@@ -35,4 +35,4 @@ Neon Auth is therefore usable with a small adapter. This still has to be confirm
 - The app runs with a restricted login and row-level security. It sets the user per database session, so it needs a direct connection, not the pooled one.
 - Remote connections always verify the server's certificate.
 - Questions, lessons and problems stay in `content/`: they are versioned source files, not user data.
-- **The API has no login yet. Do not expose it to the internet** until accounts are added and the code judge is isolated or disabled.
+- **Do not expose the app to the internet** until the code judge is isolated or disabled.

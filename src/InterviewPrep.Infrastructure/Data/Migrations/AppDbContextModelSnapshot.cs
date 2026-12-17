@@ -195,6 +195,20 @@ namespace InterviewPrep.Infrastructure.Data.Migrations
                     b.ToTable("Submissions");
                 });
 
+            modelBuilder.Entity("InterviewPrep.Infrastructure.Data.UserSettings", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("FieldId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("UserSettings");
+                });
+
             modelBuilder.Entity("InterviewPrep.Infrastructure.Data.XpEvent", b =>
                 {
                     b.Property<long>("Id")

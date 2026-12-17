@@ -23,6 +23,14 @@ public class ReviewStateEntity : IUserOwned
     public DateTime LastReviewedUtc { get; set; }
 }
 
+/// <summary>One row per user, written when they first choose a field. No row means they have not chosen yet.</summary>
+public class UserSettings : IUserOwned
+{
+    public required string UserId { get; set; }
+    /// <summary>The chosen track id from content/tracks.json.</summary>
+    public required string FieldId { get; set; }
+}
+
 public class LessonProgress : IUserOwned
 {
     public required string UserId { get; set; }

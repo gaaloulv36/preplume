@@ -43,6 +43,7 @@ This is process isolation with a timeout, **not** a security sandbox: user code 
 | `ReviewStates` | SM-2 state per card (ease, interval, repetitions, due date, last review). |
 | `Submissions` | Every judge submission (problem, code, status, time). |
 | `Sessions`, `SessionQuestions`, `SessionAnswers` | Mock interviews, their ordered questions, your answers and self-scores. |
+| `UserSettings` | The field each user chose. No row until they choose one. |
 | `LessonProgress` | Completed soft-skills lessons. |
 | `XpEvents` | Append-only XP ledger for Mythic Ranks: one row per reward with an idempotency `Key` that is unique per user, `Kind`, `Xp`, `OccurredUtc`. Totals, today's XP and the rank are sums over it, so ranks never drop. Rows with `backfill:` keys credit progress that predates the ledger; a zero-XP row records a reward deliberately withheld. |
 
@@ -51,7 +52,9 @@ Every row has a `UserId`, and keys are unique per user. Two independent checks k
 1. `AppDbContext` filters every query by the current user (`ICurrentUser`) and refuses to save other users' rows.
 2. PostgreSQL row-level security compares `UserId` with `app.user_id`, which `UserSessionInterceptor` sets whenever a connection opens. The app's login cannot bypass it and only has the permissions each table needs.
 
-There is no login yet, so `LocalUser` is the single user, with the id `local`.
+The current user is the `sub` of a Neon Auth token (`SignedInUser`). `NeonAuthentication` checks its EdDSA signature, issuer, audience and expiry, and a fallback policy requires a confirmed email address on every endpoint except `/api/health` and `/api/config`. A new endpoint is therefore protected unless it opts out. Tokens last 15 minutes, so one already issued stays valid that long after signing out.
+
+In the web app, `AuthService` restores the session and keeps the token in memory, and `authInterceptor` adds it to API calls.
 
 Storage is UTC, while "today" (due cards, streaks, daily goal) is the user's day: the browser sends its time zone in `X-Time-Zone`, and `UserClock` falls back to the server's zone.
 
@@ -62,6 +65,7 @@ A card counts as **mastered** when its review interval reaches 6 days or more; s
 | Method | Route | Purpose |
 |---|---|---|
 | GET | `/api/progress` | Dashboard data: per-topic and per-section stats, problems, lessons, streak. |
+| GET / PUT | `/api/settings` | The user's chosen field: `{ fieldId }`, null until they choose. |
 | GET | `/api/sections`, `/api/sections/{id}` | Sections with their topics and mastery stats. |
 | GET | `/api/cards?topicId&sectionId&kind` | Cards (filters combine). |
 | GET | `/api/cards/due?topicId&sectionId&limit` | Due and unseen cards, oldest first. |
@@ -84,7 +88,7 @@ The four write endpoints above (card review, problem submit, lesson complete, se
 A **field** (internally a *track*) sits above sections. `content/tracks.json` lists them with an icon, an accent token, a description, feature flags (`codeJudge`, `ilExplorer`) and a status (`ready` or `coming-soon`); each section in `sections.json` names its track, and the reserved track `core` (Soft Skills) is shown in every field.
 
 - **API.** `GET /api/tracks` returns the tracks with card and due counts. An optional `?track=` filters `/api/sections`, `/api/cards`, `/api/cards/due`, `/api/progress`, `POST /api/sessions` and `POST /api/match` to that field plus core; no `track` means every field (the old behaviour), and an unknown or coming-soon track is a 400. Rewards and ranks are never filtered. The demo interceptor mirrors this.
-- **Selection.** `FieldService` (web) stores the chosen id in `localStorage` (`preplume:field`, try/catch like the theme) and falls back to the first ready field when the stored one is unknown or not ready. Until `/api/tracks` answers, `trackId` is null and pages send no field-scoped request; they load once the stored id is confirmed ready (or replaced by the fallback), so a stale id never causes a 400 and one field never flashes another field's data. If the tracks fail to load, pages show their error state. No DB setting.
+- **Selection.** `FieldService` (web) saves the chosen id to the user's account (`UserSettings`, through `GET`/`PUT /api/settings`) and falls back to the first ready field when the stored one is unknown or not ready. Until `/api/tracks` answers, `trackId` is null and pages send no field-scoped request; they load once the stored id is confirmed ready (or replaced by the fallback), so a stale id never causes a 400 and one field never flashes another field's data. If the tracks fail to load, pages show their error state. A user without a `UserSettings` row has not chosen yet, so `fieldChosenGuard` sends them to `/welcome`. The demo has no accounts and keeps the choice in `localStorage` (`preplume:field`).
 - **First run.** Until a field is stored, a `canMatch` guard sends every route to `/welcome`, a full-screen picker (coming-soon fields shown but disabled).
 - **Switcher.** A menu button under the sidebar brand (icon-only on the tablet rail) following the ARIA menu-button pattern: focus moves into the menu, arrow keys/Home/End skip disabled fields, Escape or a choice returns focus to the button. Switching keeps the page and pages re-fetch with the new `track`; a code tool the new field lacks, or a section outside it, goes to the dashboard.
 - **Adaptive UI.** Algorithms and .NET Internals need `codeJudge`, IL Explorer needs `ilExplorer`: the nav hides them otherwise, and `/problems*` and `/il` render `<app-not-in-field>` through a feature `canMatch` guard. The dashboard hero names the field and its stats are field-scoped; XP, rank, streak and daily goal stay global. Field accents (`--field-violet|orange|yellow|pink`) appear only on the switcher, picker cards and the dashboard hero.

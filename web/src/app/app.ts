@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { IsActiveMatchOptions, NavigationEnd, Params, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { AuthService } from './core/auth.service';
 import { RewardsService, formatXp } from './core/rewards.service';
 import { CODE_JUDGE, FieldService, IL_EXPLORER } from './core/field.service';
 import { ThemeService } from './core/theme.service';
@@ -49,6 +50,7 @@ const PREFIX_MATCH: IsActiveMatchOptions = { paths: 'subset', queryParams: 'igno
 export class App {
   protected readonly theme = inject(ThemeService);
   protected readonly demoMode = inject(DEMO_MODE);
+  protected readonly auth = inject(AuthService);
   protected readonly rewards = inject(RewardsService);
   private readonly field = inject(FieldService);
   protected readonly fmt = formatXp;
@@ -93,21 +95,38 @@ export class App {
       .filter(g => g.items.length > 0);
   });
 
-  /** The first-run picker takes the whole screen, without the sidebar. */
-  protected readonly bare = computed(() => this.url().split(/[?#]/)[0] === '/welcome');
+  /** Signing in and the first-run picker take the whole screen, without the sidebar. */
+  protected readonly bare = computed(() => !this.auth.ready() || ['/welcome', '/sign-in'].includes(this.url().split(/[?#]/)[0]));
+  protected readonly signOutFailed = signal(false);
 
   /** Phone layout: whether the sidebar drawer is open (ignored on wider screens). */
   protected readonly navOpen = signal(false);
 
   constructor() {
-    // Load the rank once for the sidebar chip; failures are quiet (the chip just stays hidden).
-    this.rewards.refresh();
-    // The field switcher and the adaptive navigation need the tracks.
-    this.field.load().subscribe();
+    if (this.auth.ready()) this.loadShell();
+    else {
+      const waiting = effect(() => {
+        if (!this.auth.ready()) return;
+        waiting.destroy();
+        untracked(() => this.loadShell());
+      });
+    }
     // Picking a destination in the drawer closes it.
     this.router.events
       .pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed())
       .subscribe(() => this.navOpen.set(false));
+  }
+
+  private loadShell(): void {
+    // Load the rank once for the sidebar chip; failures are quiet (the chip just stays hidden).
+    this.rewards.refresh();
+    // The field switcher and the adaptive navigation need the tracks.
+    this.field.load().subscribe();
+  }
+
+  protected signOut(): void {
+    this.signOutFailed.set(false);
+    this.auth.signOut().catch(() => this.signOutFailed.set(true));
   }
 
   protected toggleNav(): void {

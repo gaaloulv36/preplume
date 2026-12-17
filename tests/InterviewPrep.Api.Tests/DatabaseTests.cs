@@ -22,12 +22,13 @@ public class DatabaseTests
             await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
             {
                 b.UseEnvironment("Testing");
+                b.UseSetting("Auth:Url", "https://auth.example.com/neondb/auth");
                 b.UseSetting("Content:Root", ApiFactory.TestContentRoot);
                 b.UseSetting("ConnectionStrings:Default", TestPostgres.AsApp(connectionString));
                 b.UseSetting("ConnectionStrings:Migrations", connectionString);
             });
             using var client = factory.CreateClient();
-            Assert.That((await client.GetAsync("/api/progress")).StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That((await client.GetAsync("/api/health")).StatusCode, Is.EqualTo(HttpStatusCode.OK));
         }
         finally
         {

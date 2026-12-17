@@ -31,6 +31,7 @@ dotnet publish src/InterviewPrep.Api -c Release -o publish
 cd publish
 $env:Content__Root = "..\content"
 $env:ConnectionStrings__Default = "<restricted login's connection string>"
+$env:Auth__Url = "<Neon Auth URL>"
 dotnet InterviewPrep.Api.dll --urls http://localhost:5080
 ```
 
@@ -44,7 +45,8 @@ Docker Desktop must be running.
 ```powershell
 docker build -t preplume .
 $env:ConnectionStrings__Default = "<restricted login's connection string>"
-docker run -p 5080:5080 -e ConnectionStrings__Default preplume
+$env:Auth__Url = "<Neon Auth URL>"
+docker run -p 5080:5080 -e ConnectionStrings__Default -e Auth__Url preplume
 ```
 
 Then open http://localhost:5080.
@@ -101,7 +103,24 @@ User-secrets are only read in the Development environment, which `dotnet run` us
 
 Both `postgresql://` URLs and `Host=...;Username=...` strings work. Connections to remote servers always verify the server's certificate.
 
-### Change the schema
+## Login
+
+Users sign in through [Neon Auth](https://neon.com/docs/auth/overview), with Google or a code sent by email. The API accepts its tokens and only serves signed-in users with a confirmed email address. It does not start without this setting, so it cannot run open by mistake.
+
+1. In the Neon console, open **Auth** and enable it.
+2. Copy the Auth URL (`https://....neonauth.../neondb/auth`) and store it:
+
+   ```powershell
+   dotnet user-secrets set "Auth:Url" "<Neon Auth URL>" --project src/InterviewPrep.Api
+   ```
+
+The URL is not a secret. `GET /api/config` gives it to the web app. Elsewhere, set the `Auth__Url` environment variable.
+
+On localhost, Google and email work with Neon's shared credentials. Before going online, add your own Google OAuth client, a mail server and your domain: see Neon's [production checklist](https://neon.com/docs/auth/production-checklist).
+
+The demo build has no login. Its data stays in the browser.
+
+## Change the schema
 
 Edit the entities, then create a migration and commit it:
 
@@ -116,6 +135,7 @@ A table that holds user data must implement `IUserOwned`, have a query filter in
 
 ## Troubleshooting
 
+- **The API stops with "Set Auth:Url"**: follow [Login](#login).
 - **The API stops with "No database is configured"**: follow [Connect to Neon](#connect-to-neon).
 - **`dotnet test` fails with file-lock errors on Windows** — a running API (`dotnet run`) locks `src/InterviewPrep.Api/bin`. Stop it first.
 - **Dashboard says "Could not reach the API"** — the API isn't running on :5080, or the dev server was started without the proxy (`npx ng serve` picks up `proxy.conf.json` automatically).

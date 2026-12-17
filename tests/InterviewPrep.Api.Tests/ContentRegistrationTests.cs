@@ -29,6 +29,7 @@ public class ContentRegistrationTests
             await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
             {
                 b.UseEnvironment("Testing");
+                b.UseSetting("Auth:Url", "https://auth.example.com/neondb/auth");
                 b.UseSetting("ConnectionStrings:Default", TestPostgres.AsApp(connectionString));
                 b.UseSetting("ConnectionStrings:Migrations", connectionString);
             });

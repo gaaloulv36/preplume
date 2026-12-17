@@ -13,7 +13,7 @@
 
 ---
 
-Preplume is a single-user web app for preparing job interviews in your field: technical questions, behavioral practice and mock interviews. Its first complete field, Software Engineering, was built around one engineer's profile (.NET, architecture, AI engineering), and all content is plain files you can extend. No accounts and no LLM calls. Your progress is stored in your own Neon PostgreSQL database. The API has no login yet, so run it on your own machine only.
+Preplume is a web app for preparing job interviews in your field: technical questions, behavioral practice and mock interviews. Its first complete field, Software Engineering, was built around one engineer's profile (.NET, architecture, AI engineering), and all content is plain files you can extend. No LLM calls. You sign in with Google or an emailed code, and progress is stored per account in your own Neon PostgreSQL database. It is not ready for a public server yet: the code judge runs submitted code without isolation.
 
 ### Fields
 
@@ -44,7 +44,7 @@ Try the backend-free demo at **https://gaaloulv36.github.io/preplume/**. It is t
 
 ## Quick start
 
-Prerequisites: **.NET 10 SDK**, **Node 24** and a free **Neon** project. First, [connect the API to Neon](docs/development.md#connect-to-neon).
+Prerequisites: **.NET 10 SDK**, **Node 24** and a free **Neon** project. First, [connect the API to Neon](docs/development.md#connect-to-neon) and [set up login](docs/development.md#login).
 
 ```powershell
 # terminal 1 — API on http://localhost:5080

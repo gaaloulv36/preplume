@@ -86,6 +86,12 @@
         <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" [size]="18" />
         <span class="label">{{ theme.theme() === 'dark' ? 'Light mode' : 'Dark mode' }}</span>
       </button>
+      @if (auth.user(); as user) {
+        <button type="button" class="theme-toggle sign-out" (click)="signOut()" [title]="'Sign out ' + user.email" [attr.aria-label]="'Sign out ' + user.email">
+          <app-icon name="log-out" [size]="18" />
+          <span class="label">{{ signOutFailed() ? 'Sign-out failed, try again' : 'Sign out' }}</span>
+        </button>
+      }
     </div>
   </aside>
 

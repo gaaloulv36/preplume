@@ -22,7 +22,7 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 COPY --from=build /app/publish ./
 COPY content/ /app/content/
-# ConnectionStrings__Default must be supplied at run time; never bake it into the image.
+# ConnectionStrings__Default and Auth__Url must be supplied at run time; never bake the connection string into the image.
 ENV ASPNETCORE_URLS=http://+:5080 \
     Content__Root=/app/content
 USER $APP_UID

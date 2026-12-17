@@ -268,6 +268,11 @@ export type TrackStatus = 'ready' | 'coming-soon';
 /** The reserved track of sections shown in every field. */
 export const CORE_TRACK = 'core';
 
+/** `fieldId` is null until the user chooses a field. */
+export interface UserSettings {
+  fieldId: string | null;
+}
+
 /** A field (internally a track), e.g. Software Engineering. Counts cover the field plus core; 0 while coming soon. */
 export interface Track {
   id: string;

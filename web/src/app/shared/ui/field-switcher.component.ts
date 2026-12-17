@@ -39,6 +39,9 @@ import { IconComponent } from './icon.component';
       <span class="name">{{ name() }}</span>
       <app-icon class="chev" name="chevron-down" [size]="16" />
     </button>
+    @if (saveFailed()) {
+      <p class="failed" role="alert">Could not change the field. Try again.</p>
+    }
     @if (open()) {
       <div class="menu" id="field-menu" role="menu" aria-label="Fields" [style.top.px]="pos().top" [style.left.px]="pos().left"
         (keydown)="onMenuKey($event)">
@@ -93,6 +96,7 @@ import { IconComponent } from './icon.component';
       &:hover:not([aria-disabled]), &:focus-visible { background: var(--surface-2); outline: none; text-decoration: none; }
       &[aria-disabled] { cursor: not-allowed; color: var(--text-muted); .bubble { opacity: 0.55; } }
     }
+    .failed { margin: var(--space-1) 0 0; color: var(--bad); font-size: var(--text-xs); }
     .item-name { flex: 1; min-width: 0; }
     .soon { font-size: var(--text-xs); color: var(--text-muted); white-space: nowrap; }
     .tick { color: var(--good); }
@@ -109,6 +113,7 @@ export class FieldSwitcherComponent {
   private readonly cdr = inject(ChangeDetectorRef);
 
   protected readonly open = signal(false);
+  protected readonly saveFailed = signal(false);
   protected readonly pos = signal({ top: 0, left: 0 });
   protected readonly name = computed(() => this.field.current()?.name ?? 'Choose a field');
   protected readonly accent = (t: Track | null) => fieldAccent(t?.accent);
@@ -128,7 +133,8 @@ export class FieldSwitcherComponent {
 
   protected choose(t: Track): void {
     if (t.status !== 'ready') return;
-    this.field.select(t.id);
+    this.saveFailed.set(false);
+    this.field.select(t.id).subscribe({ error: () => this.saveFailed.set(true) });
     this.close(true);
   }
 

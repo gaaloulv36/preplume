@@ -1,18 +1,20 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { ApiService } from '../../core/api.service';
+import { fakeAuth } from '../../core/auth.fixtures';
+import { AUTH_CLIENT } from '../../core/auth.service';
 import { FIELD_STORAGE_KEY, FieldService } from '../../core/field.service';
 import { TRACKS, track } from '../../core/field.fixtures';
 import { FieldSwitcherComponent } from './field-switcher.component';
 
 const tracks = [...TRACKS, track('data', { name: 'Data Science', icon: 'database' })];
 
-async function setup() {
+async function setup(providers: unknown[] = [], api = {}) {
   localStorage.setItem(FIELD_STORAGE_KEY, 'software');
   TestBed.configureTestingModule({
     imports: [FieldSwitcherComponent],
-    providers: [provideRouter([]), { provide: ApiService, useValue: { getTracks: () => of(tracks), getSections: () => of([]) } }],
+    providers: [provideRouter([]), { provide: ApiService, useValue: { getTracks: () => of(tracks), getSections: () => of([]), ...api } }, ...(providers as [])],
   });
   TestBed.inject(FieldService).load().subscribe();
   const f = TestBed.createComponent(FieldSwitcherComponent);
@@ -69,6 +71,27 @@ describe('FieldSwitcherComponent', () => {
     expect(localStorage.getItem(FIELD_STORAGE_KEY)).toBe('data');
     expect(el.querySelector('[role=menu]')).toBeNull();
     expect(button(el).textContent).toContain('Data Science');
+  });
+
+  it('saves the new field to the account, and says so when that fails', async () => {
+    const saveSettings = vi.fn().mockReturnValueOnce(throwError(() => new Error('down'))).mockReturnValue(of({ fieldId: 'data' }));
+    const { f, el } = await setup(
+      [{ provide: AUTH_CLIENT, useValue: () => Promise.resolve(fakeAuth(null)) }],
+      { getSettings: () => of({ fieldId: 'software' }), saveSettings },
+    );
+    const chooseData = () => {
+      button(el).click();
+      f.detectChanges();
+      el.querySelectorAll<HTMLElement>('[role=menuitemradio]')[2].click();
+      f.detectChanges();
+    };
+    chooseData();
+    expect(button(el).textContent).toContain('Software Engineering');
+    expect(el.querySelector('[role=alert]')).not.toBeNull();
+    chooseData();
+    expect(saveSettings).toHaveBeenLastCalledWith({ fieldId: 'data' });
+    expect(button(el).textContent).toContain('Data Science');
+    expect(el.querySelector('[role=alert]')).toBeNull();
   });
 
   it('closes on an outside click', async () => {

@@ -10,6 +10,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser u
     public DbSet<Submission> Submissions => Set<Submission>();
     public DbSet<ReviewStateEntity> ReviewStates => Set<ReviewStateEntity>();
 
+    public DbSet<UserSettings> UserSettings => Set<UserSettings>();
+
     public DbSet<LessonProgress> LessonProgress => Set<LessonProgress>();
 
     public DbSet<XpEvent> XpEvents => Set<XpEvent>();
@@ -24,6 +26,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser u
         {
             e.HasKey(r => new { r.UserId, r.CardId });
             e.HasQueryFilter(r => r.UserId == CurrentUserId);
+        });
+
+        modelBuilder.Entity<UserSettings>(e =>
+        {
+            e.HasKey(s => s.UserId);
+            e.HasQueryFilter(s => s.UserId == CurrentUserId);
         });
 
         modelBuilder.Entity<LessonProgress>(e =>

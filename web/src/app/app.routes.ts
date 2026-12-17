@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
-import { CanMatchFn, Router, Routes } from '@angular/router';
+import { CanActivateFn, CanMatchFn, Router, Routes } from '@angular/router';
 import { map } from 'rxjs';
+import { AuthService } from './core/auth.service';
 import { CODE_JUDGE, FieldService, IL_EXPLORER } from './core/field.service';
 import { NotInFieldComponent } from './shared/ui/not-in-field.component';
 import { DashboardComponent } from './pages/dashboard/dashboard.component';
@@ -16,10 +17,35 @@ const ranks = () => import('./pages/ranks/ranks.component').then(m => m.RanksCom
 const softLesson = () => import('./pages/soft-skills/lesson.component').then(m => m.LessonComponent);
 
 const fieldPicker = () => import('./pages/field-picker/field-picker.component').then(m => m.FieldPickerComponent);
+const signIn = () => import('./pages/sign-in/sign-in.component').then(m => m.SignInComponent);
+
+/** Everything but the sign-in page needs a user. The page asked for is kept in `to`. */
+export const signedInGuard: CanMatchFn = () => {
+  const auth = inject(AuthService);
+  if (auth.ready()) return true;
+  const router = inject(Router);
+  const to = router.currentNavigation()?.extractedUrl.toString() ?? '/';
+  const toSignIn = router.createUrlTree(['/sign-in'], { queryParams: to === '/' ? {} : { to } });
+  // When the sign-in service is down, the sign-in page says so as soon as it is used.
+  return auth.restore().then(signedIn => signedIn || toSignIn, () => toSignIn);
+};
+
+/** Somebody already signed in, or just back from Google, goes on to the page they wanted. */
+export const signedOutGuard: CanActivateFn = route => {
+  const auth = inject(AuthService);
+  const next = inject(Router).parseUrl(route.queryParamMap.get('to') ?? '/');
+  if (auth.ready()) return next;
+  return auth.restore().then(signedIn => (signedIn ? next : true), () => true);
+};
 
 /** First run: until a field is chosen, every route goes to the picker. */
-export const fieldChosenGuard: CanMatchFn = () =>
-  inject(FieldService).hasChosen() || inject(Router).createUrlTree(['/welcome']);
+export const fieldChosenGuard: CanMatchFn = () => {
+  const field = inject(FieldService);
+  const picker = inject(Router).createUrlTree(['/welcome']);
+  if (field.hasChosen()) return true;
+  // With login, the choice is on the server. If it cannot be loaded, the picker offers a retry.
+  return inject(AuthService).required ? field.load().pipe(map(() => field.hasChosen() || picker)) : picker;
+};
 
 /** Matches only when the current field has the feature (waits for the tracks to load). */
 export function requireFeature(feature: string): CanMatchFn {
@@ -78,7 +104,8 @@ const appRoutes: Routes = [
 ];
 
 export const routes: Routes = [
-  { path: 'welcome', loadComponent: fieldPicker, title: 'Choose your field' },
-  { path: '', canMatch: [fieldChosenGuard], children: appRoutes },
+  { path: 'sign-in', loadComponent: signIn, canActivate: [signedOutGuard], title: 'Sign in' },
+  { path: 'welcome', canMatch: [signedInGuard], loadComponent: fieldPicker, title: 'Choose your field' },
+  { path: '', canMatch: [signedInGuard, fieldChosenGuard], children: appRoutes },
   { path: '**', redirectTo: '' },
 ];

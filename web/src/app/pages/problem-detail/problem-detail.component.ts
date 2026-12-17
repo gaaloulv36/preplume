@@ -2,6 +2,7 @@ import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
+import { AuthService } from '../../core/auth.service';
 import { RewardsService } from '../../core/rewards.service';
 import { Difficulty, ProblemDetail, RunResult, RunStatus } from '../../core/api.models';
 import { DEMO_MODE } from '../../demo/demo-mode';
@@ -15,9 +16,9 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
 const DRAFT_DEBOUNCE_MS = 500;
 
-function readDraft(id: string): string | null {
+function readDraft(key: string): string | null {
   try {
-    return localStorage.getItem(`draft:${id}`);
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
@@ -150,6 +151,7 @@ export class ProblemDetailComponent implements OnDestroy {
   private readonly api = inject(ApiService);
   private readonly route = inject(ActivatedRoute);
   protected readonly demo = inject(DEMO_MODE);
+  private readonly auth = inject(AuthService);
   private readonly rewards = inject(RewardsService);
 
   protected readonly problem = signal<ProblemDetail | null>(null);
@@ -209,7 +211,7 @@ export class ProblemDetailComponent implements OnDestroy {
     clearTimeout(this.draftTimer);
     this.draftTimer = undefined;
     try {
-      localStorage.removeItem(`draft:${p.id}`);
+      localStorage.removeItem(this.draftKey(p.id));
     } catch {
       /* storage unavailable */
     }
@@ -251,6 +253,12 @@ export class ProblemDetailComponent implements OnDestroy {
     });
   }
 
+  /** Drafts stay in the browser, so they carry the user: two people may share it. */
+  private draftKey(problemId: string): string {
+    const user = this.auth.user();
+    return user ? `draft:${user.id}:${problemId}` : `draft:${problemId}`;
+  }
+
   private flushDraft(): void {
     if (this.draftTimer === undefined) return;
     clearTimeout(this.draftTimer);
@@ -258,7 +266,7 @@ export class ProblemDetailComponent implements OnDestroy {
     const p = this.problem();
     if (!p) return;
     try {
-      localStorage.setItem(`draft:${p.id}`, this.code());
+      localStorage.setItem(this.draftKey(p.id), this.code());
     } catch {
       /* storage unavailable */
     }
@@ -278,7 +286,7 @@ export class ProblemDetailComponent implements OnDestroy {
       next: p => {
         if (seq !== this.requestSeq) return;
         this.problem.set(p);
-        this.code.set(readDraft(p.id) ?? p.lastSubmissionCode ?? p.starterCode);
+        this.code.set(readDraft(this.draftKey(p.id)) ?? p.lastSubmissionCode ?? p.starterCode);
         this.loading.set(false);
       },
       error: () => {

@@ -26,6 +26,7 @@ import {
   SolutionResponse,
   SubmitResponse,
   Track,
+  UserSettings,
 } from './api.models';
 
 function params(values: Record<string, string | number | undefined | null>): HttpParams {
@@ -59,6 +60,15 @@ const enc = encodeURIComponent;
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
+
+  /** The signed-in user's saved choices; `fieldId` is null until they choose a field. */
+  getSettings(): Observable<UserSettings> {
+    return this.http.get<UserSettings>('/api/settings');
+  }
+
+  saveSettings(settings: { fieldId: string }): Observable<UserSettings> {
+    return this.http.put<UserSettings>('/api/settings', settings);
+  }
 
   /** Every field with its card and due counts. */
   getTracks(): Observable<Track[]> {

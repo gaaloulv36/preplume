@@ -17,7 +17,7 @@ public class UserIsolationTests
     private const string Solution = "public class Solution { public int[] TwoSum(int[] nums, int target) => new[] { 7, 7 }; }";
 
     private static readonly string[] UserTables =
-        ["LessonProgress", "ReviewStates", "SessionAnswers", "SessionQuestions", "Sessions", "Submissions", "XpEvents"];
+        ["LessonProgress", "ReviewStates", "SessionAnswers", "SessionQuestions", "Sessions", "Submissions", "UserSettings", "XpEvents"];
 
     private static async Task<JsonElement> Post(HttpClient c, string url, object? body = null)
     {
@@ -31,6 +31,7 @@ public class UserIsolationTests
     /// <summary>Puts a row in every table for the user; returns the session id and the card left unanswered.</summary>
     private static async Task<(string Session, string Card)> Fill(HttpClient c)
     {
+        Assert.That((await c.PutAsJsonAsync("/api/settings", new { fieldId = "software" })).IsSuccessStatusCode, Is.True);
         await Post(c, "/api/soft-skills/lessons/first-lesson/complete");
         await Post(c, "/api/cards/cs-async-await/review", new { grade = "Good" });
         await Post(c, "/api/problems/two-sum/submit", new { code = Solution });
@@ -49,7 +50,7 @@ public class UserIsolationTests
         using var bob = factory.CreateClientFor("bob");
         string[] urls = ["/api/progress", "/api/sections", "/api/sections/dotnet", "/api/tracks", "/api/cards", "/api/cards/due",
             "/api/soft-skills/lessons", "/api/soft-skills/lessons/first-lesson", "/api/problems", "/api/problems/two-sum",
-            "/api/sessions", "/api/rewards"];
+            "/api/sessions", "/api/rewards", "/api/settings"];
         async Task<string[]> Snapshot(HttpClient c) => await Task.WhenAll(urls.Select(async u =>
             $"{u} {await (await c.GetAsync(u)).Content.ReadAsStringAsync()}"));
 
@@ -157,6 +158,7 @@ public class UserIsolationTests
             using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
             {
                 b.UseEnvironment("Testing");
+                b.UseSetting("Auth:Url", "https://auth.example.com/neondb/auth");
                 b.UseSetting("Content:Root", ApiFactory.TestContentRoot);
                 b.UseSetting("ConnectionStrings:Default", owner);
                 b.UseSetting("ConnectionStrings:Migrations", owner);
