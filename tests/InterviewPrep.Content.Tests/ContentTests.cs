@@ -809,6 +809,82 @@ public class ContentTests
         Assert.That(scoped.Where(id => id.StartsWith("mkt-")), Is.Empty);
     }
 
+    private const string GardenCentreAd = """
+            Marketing Manager, regional garden-centre group (hybrid)
+            We are looking for a hands-on Marketing Manager to lead our small marketing team of three.
+            You will develop and deliver the annual marketing plan, working with store managers and our external agency.
+            You will run seasonal campaigns across email, social media, print and local radio, and manage our loyalty programme.
+            You will keep the website up to date, oversee our Instagram and Facebook pages and grow our customer database.
+            You will own a budget of 250,000 and report on results to the board each month.
+            You bring at least four years' marketing experience, strong copywriting skills and a good eye for design. A CIM qualification is welcome.
+            """;
+
+    private const string FurnitureDigitalAd = """
+            Digital Marketing Executive, online furniture retailer
+            Reporting to the Head of Marketing, you will manage day-to-day activity on Google Ads and Meta, and support our SEO and content plans.
+            You will build and send weekly newsletters in Mailchimp, schedule social posts and brief our designer.
+            You will monitor website traffic and conversion rate in GA4, run A/B tests on landing pages and prepare weekly performance reports with CPA and return on ad spend.
+            You will work with influencers and affiliates to reach new audiences.
+            You have one to two years of experience in digital marketing, ideally in e-commerce, and are confident with Excel.
+            """;
+
+    private const string HrSoftwareProductMarketingAd = """
+            Product Marketing Manager, HR software scale-up
+            You will own positioning, messaging and launches for our payroll module across three European markets.
+            You will run customer interviews and competitor analysis, and turn what you learn into clear value propositions.
+            You will lead go-to-market for new features with product, sales and customer success, and create sales decks, battle cards and case studies.
+            You will advise on pricing and packages, track win rates and product adoption, and work with the demand gen team on campaigns.
+            You have 4+ years in B2B SaaS marketing and are comfortable presenting to executives.
+            """;
+
+    private const string MarketingCoordinatorAd = """
+            Marketing Coordinator
+            Join our marketing department to plan events, update brochures, manage our social media accounts and write blog posts and press releases.
+            You will help with market research, coordinate suppliers and keep the campaign calendar on track.
+            You have a marketing degree or similar and are organised, creative and good with people.
+            """;
+
+    private const string TravelFrontEndAd = """
+            Front-End Engineer (React), travel booking site
+            You will build accessible, fast pages in React and TypeScript, and work on our design system and component library.
+            You will improve page speed and SEO, set up tracking in Google Analytics and run A/B tests with product managers.
+            You will work with our copywriter, our content strategist and the product marketing team on landing pages for new campaigns.
+            You will write unit tests with Jest and deploy through GitHub Actions to AWS.
+            """;
+
+    private const string MartechIntegrationsAd = """
+            Software Engineer, Marketing Technology Integrations
+            You will design C# and .NET services that connect our platform to HubSpot, Salesforce Marketing Cloud, Braze and the Google Ads API.
+            You will build event pipelines on Kafka and PostgreSQL that feed customer segments to our email marketing and marketing automation tools.
+            You will own REST APIs and webhooks, handle rate limits and consent flags, and support the marketing analytics team with clean data.
+            You will run services in Docker and Kubernetes on Azure.
+            """;
+
+    // Ads written by the reviewer before seeing what they match. The expected topics are what each ad honestly hits.
+    [TestCase(GardenCentreAd, new[] { "mkt-strategy-brand", "mkt-digital-channels", "mkt-content-social", "mkt-cases-budget" }, TestName = "{m}(GardenCentreAd)")]
+    [TestCase(FurnitureDigitalAd, new[] { "mkt-digital-channels", "mkt-analytics-metrics", "mkt-content-social" }, TestName = "{m}(FurnitureDigitalAd)")]
+    [TestCase(HrSoftwareProductMarketingAd, new[] { "mkt-digital-channels", "mkt-product-growth" }, TestName = "{m}(HrSoftwareProductMarketingAd)")]
+    [TestCase(MarketingCoordinatorAd, new[] { "mkt-strategy-brand", "mkt-content-social" }, TestName = "{m}(MarketingCoordinatorAd)")]
+    public void JobMatcher_OrdinaryMarketingAd_ScopedToMarketing_HitsExactlyTheseTopics(string ad, string[] expected)
+    {
+        var match = new JobMatcher(Catalog.Value.Topics).Match(ad, TopicIdsFor("marketing"));
+
+        Assert.That(match.Strengths.Concat(match.Gaps).Select(h => h.TopicId).Where(id => id.StartsWith("mkt-")), Is.EquivalentTo(expected));
+    }
+
+    // Software ads that mention marketing colleagues or tools hit marketing topics only when no field is given.
+    [TestCase(TravelFrontEndAd, new[] { "mkt-content-social", "mkt-product-growth" }, TestName = "{m}(TravelFrontEndAd)")]
+    [TestCase(MartechIntegrationsAd, new[] { "mkt-digital-channels", "mkt-analytics-metrics" }, TestName = "{m}(MartechIntegrationsAd)")]
+    public void JobMatcher_SoftwareAdWithMarketingWords_HitsMarketingOnlyWhenUnscoped(string ad, string[] unscopedMarketing)
+    {
+        var matcher = new JobMatcher(Catalog.Value.Topics);
+        var unscoped = matcher.Match(ad);
+        var scoped = matcher.Match(ad, TopicIdsFor("software"));
+
+        Assert.That(unscoped.Strengths.Concat(unscoped.Gaps).Select(h => h.TopicId).Where(id => id.StartsWith("mkt-")), Is.EquivalentTo(unscopedMarketing));
+        Assert.That(scoped.Strengths.Concat(scoped.Gaps).Select(h => h.TopicId), Is.Not.Empty.And.None.StartsWith("mkt-"));
+    }
+
     [Test]
     public void JobMatcher_FrontEndAd_HitsNoMarketingTopic()
     {
@@ -817,7 +893,7 @@ public class ContentTests
             Senior Front-End Developer
             You will build fast landing pages in Angular and TypeScript, and own technical SEO and Core Web Vitals.
             You will instrument Google Analytics and Google Tag Manager, run A/B testing and improve conversion.
-            You will work on conversion rate optimization and web analytics with our marketing manager and copywriters.
+            You will work on conversion rate optimization and web analytics with our marketing manager and our copywriter.
             You will render content from a headless CMS and follow our brand guidelines and value proposition.
             We are a digital marketing agency with a product-led growth mindset and go-to-market teams in Berlin.
             SEO, content, landing pages, conversion, analytics, campaigns, funnels, social media and email matter to us.
@@ -926,7 +1002,6 @@ public class ContentTests
     [TestCase("You have experience with content calendar.", "mkt-content-social")]
     [TestCase("You have experience with editorial calendar.", "mkt-content-social")]
     [TestCase("You have experience with copywriting.", "mkt-content-social")]
-    [TestCase("You have experience with copywriter.", "mkt-content-social")]
     [TestCase("You have experience with creative briefs.", "mkt-content-social")]
     [TestCase("You have experience with social media marketing.", "mkt-content-social")]
     [TestCase("You have experience with social media management.", "mkt-content-social")]
@@ -971,6 +1046,31 @@ public class ContentTests
     [TestCase("You have experience with market entry plans.", "mkt-cases-budget")]
     [TestCase("You have experience with b2b marketing.", "mkt-cases-budget")]
     [TestCase("You have experience with b2c marketing.", "mkt-cases-budget")]
+    [TestCase("Hello, marketing coordinator.", "mkt-strategy-brand")]
+    [TestCase("Hello, hands-on marketing manager.", "mkt-strategy-brand")]
+    [TestCase("Hello, marketing experience.", "mkt-strategy-brand")]
+    [TestCase("Hello, marketing degree.", "mkt-strategy-brand")]
+    [TestCase("Hello, marketing qualification.", "mkt-strategy-brand")]
+    [TestCase("Hello, cim qualification.", "mkt-strategy-brand")]
+    [TestCase("Hello, experience in digital marketing.", "mkt-digital-channels")]
+    [TestCase("Hello, influencers and affiliates.", "mkt-digital-channels")]
+    [TestCase("Hello, seasonal campaigns.", "mkt-digital-channels")]
+    [TestCase("Hello, weekly newsletters.", "mkt-digital-channels")]
+    [TestCase("Hello, demand gen.", "mkt-digital-channels")]
+    [TestCase("Hello, campaign results.", "mkt-analytics-metrics")]
+    [TestCase("Hello, marketing performance.", "mkt-analytics-metrics")]
+    [TestCase("Hello, as a copywriter.", "mkt-content-social")]
+    [TestCase("Hello, looking for a copywriter.", "mkt-content-social")]
+    [TestCase("Hello, senior copywriter.", "mkt-content-social")]
+    [TestCase("Hello, experienced copywriter.", "mkt-content-social")]
+    [TestCase("Hello, marketing copywriter.", "mkt-content-social")]
+    [TestCase("Hello, our social media accounts.", "mkt-content-social")]
+    [TestCase("Hello, social posts.", "mkt-content-social")]
+    [TestCase("Hello, write blog posts.", "mkt-content-social")]
+    [TestCase("Hello, campaign calendar.", "mkt-content-social")]
+    [TestCase("Hello, battle cards.", "mkt-product-growth")]
+    [TestCase("Hello, sales decks.", "mkt-product-growth")]
+    [TestCase("Hello, pricing and packages.", "mkt-product-growth")]
     [TestCase("You have experience with degree in marketing.", "mkt-strategy-brand")]
     [TestCase("You have experience with marketing communications.", "mkt-strategy-brand")]
     [TestCase("Hello, as marketing manager.", "mkt-strategy-brand")]
